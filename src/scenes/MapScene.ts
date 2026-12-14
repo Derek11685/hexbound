@@ -1,6 +1,7 @@
 import Phaser from "phaser";
-import { setupView, text, goldText, View } from "../ui/view";
-import { button, iconButton, drawBack, drawSpeaker, drawSword, panel, modal, GOLD } from "../ui/widgets";
+import { setupView, text, goldText, View, shakeCam } from "../ui/view";
+import { button, iconButton, drawBack, drawGear, drawSword, panel, modal, GOLD } from "../ui/widgets";
+import { openSettings } from "../ui/settings";
 import { save, totalStars, persist } from "../meta/save";
 import { sfx } from "../audio/sfx";
 import { economy, BoosterId } from "../meta/economy";
@@ -95,7 +96,7 @@ export class MapScene extends Phaser.Scene {
     const totalMax = CHAPTERS.reduce((a, c) => a + c.levels.length * 3, 0);
     const sub = text(this, W / 2, top + 46, "Chapter " + this.chapter + "   ★ " + totalStars() + "/" + totalMax, 11, { color: "#e7d3a3" });
     const back = iconButton(this, 28, top + 32, 17, drawBack, () => this.go("Title"));
-    const snd = iconButton(this, W - 28, top + 32, 17, (g) => drawSpeaker(g, sfx.sfxOn), () => { sfx.setSfx(!sfx.sfxOn); drawSpeaker((snd as any).icon, sfx.sfxOn); });
+    const snd = iconButton(this, W - 28, top + 32, 17, drawGear, () => { if (this.popup) return; const mm = openSettings(this, W, H, { yOff: this.scrollY, depth: 120, onClose: () => (this.popup = null) }); this.popup = mm.c; });
     this.header.add([hp, title, sub, back, snd]);
     // chapter arrows
     const maxCh = save.unlocked >= CHAPTERS[1].levels[0].id ? 2 : 1;
@@ -143,6 +144,7 @@ export class MapScene extends Phaser.Scene {
     return button(this, x, y, 104, 34, label, cb, "purple", 13);
   }
   private go(scene: string, data?: object) {
+    this.tweens.add({ targets: this.cameras.main, zoom: this.cameras.main.zoom * 1.05, duration: 300, ease: "Sine.easeIn" });
     this.cameras.main.fadeOut(300, 5, 3, 12);
     this.cameras.main.once("camerafadeoutcomplete", () => this.scene.start(scene, data));
   }
@@ -218,7 +220,7 @@ export class MapScene extends Phaser.Scene {
     if (st === "locked") { sfx.invalid(); this.toast("Collect " + need + " stars to open this chest (" + totalStars() + " so far)"); return; }
     if (st === "open") { this.toast("Already opened"); return; }
     const res = openChest(cn.id); if (!res) return;
-    sfx.chest(); this.cameras.main.shake(200, 0.006);
+    sfx.chest(); shakeCam(this, 200, 0.006);
     const { W, H } = this.v;
     const m = modal(this, W, H, 320, 330);
     m.c.y = this.scrollY; m.c.setDepth(120); this.popup = m.c;

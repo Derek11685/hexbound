@@ -2,11 +2,12 @@
 export interface SaveData {
   v: 1; stars: Record<number, number>; best: Record<number, number>; unlocked: number;
   sfx: boolean; music: boolean; seenTutorials: string[];
-  gold: number; xp: number; heroLevels: number[]; chests: string[]; daily: { date: string; done: boolean }; chapter: number; starter: boolean;
+  shake: "off" | "low" | "full"; musicVol: number; sfxVol: number; gold: number; xp: number; heroLevels: number[]; chests: string[]; daily: { date: string; done: boolean }; chapter: number; starter: boolean;
 }
 const KEY = "hexbound.save.v1";
 function load(): SaveData {
-  const fresh: SaveData = { v: 1, stars: {}, best: {}, unlocked: 1, sfx: true, music: true, seenTutorials: [], gold: 0, xp: 0, heroLevels: [1, 1, 1], chests: [], daily: { date: "", done: false }, chapter: 1, starter: false };
+  const reduced = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const fresh: SaveData = { shake: reduced ? "off" : "low", musicVol: 0.8, sfxVol: 1, v: 1, stars: {}, best: {}, unlocked: 1, sfx: true, music: true, seenTutorials: [], gold: 0, xp: 0, heroLevels: [1, 1, 1], chests: [], daily: { date: "", done: false }, chapter: 1, starter: false };
   try { const raw = localStorage.getItem(KEY); if (raw) return { ...fresh, ...JSON.parse(raw) }; } catch { /* private mode */ }
   return fresh;
 }

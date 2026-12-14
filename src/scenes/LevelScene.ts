@@ -1,5 +1,6 @@
 import Phaser from "phaser";
-import { setupView, text, goldText, View, tween, wait, buzz } from "../ui/view";
+import { setupView, text, goldText, View, tween, wait, buzz, shakeCam, punchScale } from "../ui/view";
+import { openSettings } from "../ui/settings";
 import { panel, button, iconButton, drawBars, drawPanel, modal, GOLD } from "../ui/widgets";
 import { GEM_PAL } from "../ui/textures";
 import { sfx } from "../audio/sfx";
@@ -265,7 +266,7 @@ export class LevelScene extends Phaser.Scene {
   }
   private makePortal(c: number, r: number, id: number) {
     const p = this.pos(c, r), cs = this.cellSize();
-    const img = this.add.image(p.x, p.y, "portal").setDisplaySize(cs.w, cs.h).setTint(PORTAL_TINT[id % PORTAL_TINT.length] || 0xffffff);
+    const img = this.add.image(p.x, p.y, "portal").setDisplaySize(cs.w * 1.04, cs.h * 1.04).setTint(PORTAL_TINT[id % PORTAL_TINT.length] || 0xffffff);
     const glow = this.add.image(p.x, p.y, "glow").setDisplaySize(this.S * 2.4, this.S * 2.4).setTint(PORTAL_TINT[id % PORTAL_TINT.length] || 0xffffff).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.35);
     const tint = PORTAL_TINT[id % PORTAL_TINT.length] || 0xffffff;
     const rim = this.add.image(p.x, p.y, "ring").setDisplaySize(this.S * 1.95, this.S * 1.95).setTint(tint).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.85);
@@ -274,6 +275,11 @@ export class LevelScene extends Phaser.Scene {
     this.tweens.add({ targets: glow, alpha: 0.25, duration: 800, yoyo: true, repeat: -1 });
     this.tweens.add({ targets: rim, alpha: 0.4, scale: rim.scale * 0.9, duration: 700, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     this.tweens.add({ targets: img, scale: img.scale * 0.93, duration: 1200, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+    // spinning swirl + a pair letter so linked portals are easy to match up (also helps colour-blind players)
+    const swirl = this.add.image(p.x, p.y, "ring").setDisplaySize(this.S * 1.5, this.S * 1.5).setTint(0xffffff).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5);
+    this.lOver.add(swirl); this.tweens.add({ targets: swirl, angle: 360, duration: 2600, repeat: -1 });
+    const tag = text(this, p.x - this.S * 0.78, p.y + this.S * 0.5, "ABCD"[(id - 1) % 4] ?? "", Math.max(11, this.S * 0.5), { fontStyle: "900", color: "#ffffff", stroke: "#" + tint.toString(16).padStart(6, "0"), strokeThickness: 3 });
+    this.lOver.add(tag);
   }
 
   private makeGemView(gem: Gem, x: number, y: number): GemView {
@@ -309,15 +315,20 @@ export class LevelScene extends Phaser.Scene {
     if (!t) { if (v.badge) { this.tweens.killTweensOf(v.badge); v.badge.destroy(); v.badge = undefined; } return; }
     const S = this.S;
     if (!v.badge) {
-      const b = this.add.container(S * 0.5, S * 0.45);
-      const bg = this.add.image(0, 0, "runebomb").setDisplaySize(S * 1.05, S * 0.92);
-      const n = text(this, 0, 1, "", S * 0.62, { fontStyle: "900", color: "#ffdd88", stroke: "#000", strokeThickness: 3 });
-      b.add([bg, n]); v.box.add(b); v.badge = b;
+      const sz = Math.max(S * 1.3, 30);
+      const b = this.add.container(S * 0.42, S * 0.4);
+      const halo = this.add.image(0, 0, "glow").setDisplaySize(sz * 1.7, sz * 1.7).setTint(0xff5a2d).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.7);
+      const bg = this.add.graphics();
+      bg.fillStyle(0x1b0a06, 0.95).fillCircle(0, 0, sz * 0.46); bg.lineStyle(2.5, 0xff8a3d, 1).strokeCircle(0, 0, sz * 0.46); bg.lineStyle(1, 0xffe0a0, 0.7).strokeCircle(0, 0, sz * 0.38);
+      const n = text(this, 0, 1, "", Math.max(S * 0.82, 15), { fontStyle: "900", color: "#ffdd88", stroke: "#000", strokeThickness: 4 });
+      b.add([halo, bg, n]); v.box.add(b); v.badge = b;
     }
-    const n = v.badge.list[1] as Phaser.GameObjects.Text;
+    if (v.box.parentContainer === null && this.lGems.exists(v.box)) this.lGems.bringToTop(v.box);
+    const n = v.badge.list[2] as Phaser.GameObjects.Text;
     n.setText(String(t)).setColor(t <= 3 ? "#ff6a5a" : "#ffdd88");
     this.tweens.killTweensOf(v.badge); v.badge.setScale(1);
-    if (t <= 3) this.tweens.add({ targets: v.badge, scale: 1.25, duration: 300, yoyo: true, repeat: -1 });
+    (v.badge.list[0] as Phaser.GameObjects.Image).setAlpha(t <= 3 ? 0.95 : 0.45);
+    if (t <= 3) this.tweens.add({ targets: v.badge, scale: 1.2, duration: 260, yoyo: true, repeat: -1 });
   }
 
   private buildEmitters() {
@@ -395,8 +406,8 @@ export class LevelScene extends Phaser.Scene {
     for (const t of e.idle) t.stop();
     const sx = e.img.scaleX, sy = e.img.scaleY;
     e.idle = [
-      this.tweens.add({ targets: e.img, scaleY: sy * 1.035, scaleX: sx * 0.985, duration: 1400 + Math.random() * 300, yoyo: true, repeat: -1, ease: "Sine.inOut" }),
-      this.tweens.add({ targets: e.img, y: e.y - (this.isBoss ? 5 : 3), duration: 2100, yoyo: true, repeat: -1, ease: "Sine.inOut" }),
+      this.tweens.add({ targets: e.img, scaleY: sy * (this.isBoss ? 1.03 : 1.06), scaleX: sx * (this.isBoss ? 0.99 : 0.96), duration: 900 + Math.random() * 300, yoyo: true, repeat: -1, ease: "Sine.inOut" }),
+      this.tweens.add({ targets: e.img, y: e.y - (this.isBoss ? 5 : 5), angle: this.isBoss ? 0 : 1.6, duration: 1700, yoyo: true, repeat: -1, ease: "Sine.inOut" }),
     ];
   }
   private refreshEnemy(instant = false) {
@@ -459,7 +470,10 @@ export class LevelScene extends Phaser.Scene {
     this.burst(this.fx.coins, 10, e.x, e.y - e.h * 0.5);
     this.burst(this.fx.stars, 10, e.x, e.y - e.h * 0.5);
     old.setTintFill(0xffffff);
-    this.tweens.add({ targets: old, alpha: 0, scaleY: old.scaleY * 0.2, scaleX: old.scaleX * 1.3, duration: 380, ease: "Quad.in", onComplete: () => old.destroy() });
+    old.setOrigin(0.5, 1);
+    this.time.delayedCall(70, () => { if (old.active) old.setTintFill(0x8a4fd0); });
+    for (let k = 0; k < 4; k++) this.time.delayedCall(k * 90, () => { this.burst(this.fx.shadow, 5, e.x + (Math.random() - 0.5) * e.h * 0.4, e.y - e.h * (0.15 + k * 0.22)); this.burst(this.fx.glow, 3, e.x + (Math.random() - 0.5) * e.h * 0.4, e.y - e.h * (0.15 + k * 0.22)); });
+    this.tweens.add({ targets: old, alpha: 0, y: old.y - 22, scaleY: old.scaleY * 0.55, scaleX: old.scaleX * 1.12, angle: 6, duration: 520, ease: "Quad.in", onComplete: () => old.destroy() });
     this.tweens.add({ targets: oldShadow, alpha: 0, duration: 300, onComplete: () => oldShadow.destroy() });
     const t = goldText(text(this, e.x, e.y - e.h * 0.55, "DEFEATED!", 24, { deco: true, fontStyle: "900", stroke: "#2a0a00", strokeThickness: 6 }));
     this.lTop.add(t); t.setScale(0.3);
@@ -795,6 +809,7 @@ export class LevelScene extends Phaser.Scene {
         this.refreshEnemy();
         if (pet) await this.bossAttack(pet);
       }
+      if (!this.isBoss && this.g.movesMade % 4 === 0 && this.g.enemyHp > 0) this.lunge();
       const am = this.g.afterMove();
       await this.animateHazards(am);
       if (am.portals.length) await this.resolve(null, []);
@@ -945,10 +960,13 @@ export class LevelScene extends Phaser.Scene {
   /** Camera punch-zoom + shake, scaled to the combo. */
   private punch(zoom: number, shake: number) {
     const cam = this.cameras.main, z = this.v.z;
-    this.tweens.killTweensOf(cam);
-    cam.setZoom(z);
-    this.tweens.add({ targets: cam, zoom: z * (1 + zoom), duration: 70, yoyo: true, ease: "Quad.out", onComplete: () => cam.setZoom(z) });
-    if (shake > 3) cam.shake(120 + shake * 18, Math.min(0.014, shake * 0.0009));
+    const ps = punchScale();
+    if (ps > 0) {
+      this.tweens.killTweensOf(cam);
+      cam.setZoom(z);
+      this.tweens.add({ targets: cam, zoom: z * (1 + zoom * ps), duration: 110, yoyo: true, ease: "Sine.easeOut", onComplete: () => cam.setZoom(z) });
+    }
+    if (shake > 3) shakeCam(this, 120 + shake * 18, Math.min(0.014, shake * 0.0009));
   }
 
   private async animateGravity(gr: GravityResult) {
@@ -1271,6 +1289,18 @@ export class LevelScene extends Phaser.Scene {
       this.punch(0.02, 6);
     }
   }
+  /** Minion lunges toward the board (idle menace / when the player is losing). */
+  private lunge() {
+    const e = this.enemy; if (!e || this.isBoss || this.ended) return;
+    for (const t of e.idle) t.pause();
+    const img = e.img, sy = img.scaleY, sx = img.scaleX;
+    this.tweens.chain({ targets: img, tweens: [
+      { scaleY: sy * 0.86, scaleX: sx * 1.1, duration: 140, ease: "Sine.easeOut" },
+      { scaleY: sy * 1.2, scaleX: sx * 1.18, y: e.y + 12, duration: 120, ease: "Back.easeOut" },
+      { scaleY: sy, scaleX: sx, y: e.y, duration: 260, ease: "Sine.easeInOut" },
+    ], onComplete: () => { for (const t of e.idle) t.resume(); } });
+    if (this.g.movesMade % 8 === 0) sfx.roar(ENEMIES[this.g.enemyId]?.roar ?? "roar_beast"); else sfx.play("whoosh", { vol: 0.3, rate: 0.7 });
+  }
   private freezeBoss() {
     const img = this.enemy.img;
     img.setTint(0x9fdcff);
@@ -1282,7 +1312,7 @@ export class LevelScene extends Phaser.Scene {
     const e = this.enemy, img = e.img;
     const wyrm = this.def.boss?.art === "boss_wyrm";
     sfx.roar(this.def.boss?.roar ?? "roar_dragon"); buzz([60, 40, 80]);
-    this.cameras.main.shake(600, 0.01);
+    shakeCam(this, 600, 0.01);
     img.setTint(wyrm ? 0x9fdcff : 0xd6a0ff);
     await tween(this, { targets: e.box, y: -10, duration: 260, yoyo: true, ease: "Quad.out" });
     img.clearTint();
@@ -1346,7 +1376,7 @@ export class LevelScene extends Phaser.Scene {
     this.tweens.addCounter({ from: 0, to: 1, duration: 700, onUpdate: (tw) => { const v = tw.getValue() ?? 0; const c = Math.round(v * 255); spot.setTint(Phaser.Display.Color.GetColor(c, c, c)); } });
     await wait(this, 500);
     sfx.roar(this.def.boss?.roar ?? "roar_dragon"); buzz([80, 40, 120]);
-    cam.shake(900, 0.012);
+    shakeCam(this, 900, 0.012);
     this.burst(this.fx.shadow, 30, e.x, e.y);
     const name = goldText(text(this, W / 2, e.y + 50, this.def.boss!.name.toUpperCase(), 28, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 7, shadow: { offsetX: 0, offsetY: 4, color: "#000", blur: 10, fill: true, stroke: true } }));
     if (name.width > W - 20) name.setScale((W - 20) / name.width);
@@ -1403,7 +1433,7 @@ export class LevelScene extends Phaser.Scene {
       this.burst(this.fx.shadow, 40, e.x, e.y); this.burst(this.fx.stars, 30, e.x, e.y); this.burst(this.fx.fire, 30, e.x, e.y);
       e.img.setTintFill(0xffffff);
       this.tweens.add({ targets: e.img, alpha: 0, scale: e.img.scale * 1.2, duration: 1000 });
-      this.cameras.main.shake(900, 0.014);
+      shakeCam(this, 900, 0.014);
       sfx.enemyDie();
     }
     await this.banner(this.isBoss ? this.def.boss!.name.replace(/^The /, "") + " Slain!" : "Level Complete!", this.g.movesLeft > 0 ? "Hero Finale: leftover moves become blasters!" : "", 800);
@@ -1466,7 +1496,7 @@ export class LevelScene extends Phaser.Scene {
           c.add(st);
           this.tweens.add({ targets: st, scale: sc, alpha: 1, angle: 0, delay: 450 + i * 380, duration: 300, ease: "Cubic.in", onComplete: () => {
             sfx.star(i); buzz(25); this.burst(this.fx.stars, 18, sx, sy); this.burst(this.fx.fire, 8, sx, sy);
-            this.cameras.main.shake(140, 0.006);
+            shakeCam(this, 140, 0.006);
             this.tweens.add({ targets: st, scale: sc * 1.15, duration: 90, yoyo: true });
           } });
         }
@@ -1511,6 +1541,7 @@ export class LevelScene extends Phaser.Scene {
     return ALL_LEVELS[i + 1];
   }
   private go(scene: string, data?: object) {
+    this.tweens.add({ targets: this.cameras.main, zoom: this.cameras.main.zoom * 1.05, duration: 300, ease: "Sine.easeIn" });
     this.cameras.main.fadeOut(300, 5, 3, 12);
     this.cameras.main.once("camerafadeoutcomplete", () => this.scene.start(scene, data));
   }
@@ -1518,19 +1549,15 @@ export class LevelScene extends Phaser.Scene {
     if (this.ended) return;
     const wasBusy = this.busy; this.busy = true;
     const { W, H } = this.v;
-    const pw = 290, ph = 360;
+    const pw = 290, ph = 340;
     const m = modal(this, W, H, pw, ph, this.lTop);
     const { c, py } = m;
-    const t = goldText(text(this, W / 2, py + 44, "Paused", 26, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 }));
+    const t = goldText(text(this, W / 2, py + 46, "Paused", 26, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 }));
     c.add(t);
     const close = () => m.close(() => { this.busy = wasBusy; this.resetIdle(); });
-    c.add(button(this, W / 2, py + 100, 200, 46, "RESUME", close, "gold", 18));
-    c.add(button(this, W / 2, py + 154, 200, 46, "RESTART", () => this.go("Level", { id: this.def.id }), "purple", 17));
-    c.add(button(this, W / 2, py + 208, 200, 46, "WORLD MAP", () => this.go("Map", { chapter: this.def.chapter ?? 1 }), "purple", 17));
-    const sl = () => "SFX: " + (sfx.sfxOn ? "ON" : "OFF");
-    const ml = () => "MUSIC: " + (sfx.musicOn ? "ON" : "OFF");
-    const sb = button(this, W / 2 - 62, py + 270, 112, 40, sl(), () => { sfx.setSfx(!sfx.sfxOn); (sb.list[3] as Phaser.GameObjects.Text).setText(sl()); }, "purple", 14);
-    const mb = button(this, W / 2 + 62, py + 270, 112, 40, ml(), () => { sfx.setMusic(!sfx.musicOn); (mb.list[3] as Phaser.GameObjects.Text).setText(ml()); }, "purple", 14);
-    c.add([sb, mb]);
+    c.add(button(this, W / 2, py + 104, 210, 46, "RESUME", close, "gold", 18));
+    c.add(button(this, W / 2, py + 160, 210, 46, "SETTINGS", () => openSettings(this, W, H, { layer: this.lTop }), "purple", 17));
+    c.add(button(this, W / 2, py + 216, 210, 46, "RESTART", () => this.go("Level", { id: this.def.id }), "purple", 17));
+    c.add(button(this, W / 2, py + 272, 210, 46, "WORLD MAP", () => this.go("Map", { chapter: this.def.chapter ?? 1 }), "purple", 17));
   }
 }

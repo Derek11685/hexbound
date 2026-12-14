@@ -92,6 +92,7 @@ export function drawSword(g: Phaser.GameObjects.Graphics) {
 export function modal(scene: Phaser.Scene, W: number, H: number, pw: number, ph: number, layer?: Phaser.GameObjects.Layer) {
   const c = scene.add.container(0, 0);
   layer?.add(c);
+  sfx.play("whoosh", { vol: 0.22, rate: 1.4 });
   const dim = scene.add.rectangle(W / 2, H / 2, W, H, 0x05030c, 0.72).setInteractive();
   const px = (W - pw) / 2, py = (H - ph) / 2;
   const fr = panel(scene, px, py, pw, ph, "panel");
@@ -101,4 +102,11 @@ export function modal(scene: Phaser.Scene, W: number, H: number, pw: number, ph:
   fr.setScale(fr.scaleX * 0.85);
   scene.tweens.add({ targets: fr, scale: fr.scaleX / 0.85, duration: 320, ease: "Back.out" });
   return { c, px, py, close: (cb?: () => void) => scene.tweens.add({ targets: c, alpha: 0, duration: 160, onComplete: () => { c.destroy(); cb?.(); } }) };
+}
+
+export function drawGear(g: Phaser.GameObjects.Graphics) {
+  g.fillStyle(0xf7e7c0, 1);
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; g.fillCircle(Math.cos(a) * 9, Math.sin(a) * 9, 2.6); }
+  g.fillCircle(0, 0, 8.2);
+  g.fillStyle(0x2a1a48, 1).fillCircle(0, 0, 3.6);
 }

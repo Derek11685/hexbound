@@ -26,8 +26,8 @@ class AudioMan {
     if (!AC) return;
     this.ctx = new AC();
     const comp = this.ctx.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 3; comp.connect(this.ctx.destination);
-    this.sfxBus = this.ctx.createGain(); this.sfxBus.gain.value = save.sfx ? 0.9 : 0; this.sfxBus.connect(comp);
-    this.musicBus = this.ctx.createGain(); this.musicBus.gain.value = save.music ? 0.55 : 0; this.musicBus.connect(comp);
+    this.sfxBus = this.ctx.createGain(); this.sfxBus.gain.value = save.sfx ? 0.9 * save.sfxVol : 0; this.sfxBus.connect(comp);
+    this.musicBus = this.ctx.createGain(); this.musicBus.gain.value = save.music ? 0.55 * save.musicVol : 0; this.musicBus.connect(comp);
   }
   /** Fetch + decode every SFX (small files) and read the music manifest. */
   async preload(base: string) {
@@ -76,10 +76,12 @@ class AudioMan {
     this.cur = { key: file, el, gain };
     if (this.unlocked && save.music) el.play().catch(() => {});
   }
-  setSfx(on: boolean) { save.sfx = on; persist(); if (this.ctx) this.sfxBus.gain.setTargetAtTime(on ? 0.9 : 0, this.ctx.currentTime, 0.05); }
+  setSfx(on: boolean) { save.sfx = on; persist(); if (this.ctx) this.sfxBus.gain.setTargetAtTime(on ? 0.9 * save.sfxVol : 0, this.ctx.currentTime, 0.05); }
+  setSfxVol(v: number) { save.sfxVol = v; persist(); if (this.ctx && save.sfx) this.sfxBus.gain.setTargetAtTime(0.9 * v, this.ctx.currentTime, 0.03); }
+  setMusicVol(v: number) { save.musicVol = v; persist(); if (this.ctx && save.music) this.musicBus.gain.setTargetAtTime(0.55 * v, this.ctx.currentTime, 0.05); }
   setMusic(on: boolean) {
     save.music = on; persist();
-    if (this.ctx) this.musicBus.gain.setTargetAtTime(on ? 0.55 : 0, this.ctx.currentTime, 0.2);
+    if (this.ctx) this.musicBus.gain.setTargetAtTime(on ? 0.55 * save.musicVol : 0, this.ctx.currentTime, 0.2);
     if (on && this.cur?.el.paused && this.unlocked) this.cur.el.play().catch(() => {});
     if (!on) this.cur?.el.pause();
   }

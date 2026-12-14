@@ -1,6 +1,7 @@
 import Phaser from "phaser";
-import { setupView, text, goldText } from "../ui/view";
-import { button, iconButton, drawSpeaker, drawNote } from "../ui/widgets";
+import { setupView, text, goldText, shakeCam } from "../ui/view";
+import { button, iconButton, drawGear } from "../ui/widgets";
+import { openSettings } from "../ui/settings";
 import { sfx } from "../audio/sfx";
 import { save } from "../meta/save";
 import { CHAPTERS } from "../meta/progression";
@@ -40,7 +41,7 @@ export class TitleScene extends Phaser.Scene {
     this.tweens.add({ targets: shine, x: W + 80, duration: 1400, delay: 1200, repeat: -1, repeatDelay: 3500 });
     const tag = text(this, W / 2, top + 222, "MATCH  ·  CHARGE  ·  DEFEAT", 14, { color: "#e9d6a8", stroke: "#000", strokeThickness: 3 });
     logo.setScale(1.8).setAlpha(0);
-    this.tweens.add({ targets: logo, scale: 1, alpha: 1, duration: 700, delay: 200, ease: "Cubic.in", onComplete: () => { this.cameras.main.shake(180, 0.006); sfx.star(0); } });
+    this.tweens.add({ targets: logo, scale: 1, alpha: 1, duration: 700, delay: 200, ease: "Cubic.in", onComplete: () => { shakeCam(this, 180, 0.006); sfx.star(0); } });
     tag.setAlpha(0); this.tweens.add({ targets: tag, alpha: 1, delay: 900, duration: 500 });
 
     // hero line-up
@@ -63,8 +64,7 @@ export class TitleScene extends Phaser.Scene {
     const ch = CHAPTERS[(save.chapter ?? 1) - 1] ?? CHAPTERS[0];
     text(this, W / 2, py + 52, "Chapter " + ch.id + " · " + ch.name, 13, { color: "#cdb98a", stroke: "#000", strokeThickness: 2 });
 
-    const snd = iconButton(this, W - 30, v.top + 30, 17, (g) => drawSpeaker(g, sfx.sfxOn), () => { sfx.setSfx(!sfx.sfxOn); drawSpeaker((snd as any).icon, sfx.sfxOn); });
-    const mus = iconButton(this, W - 74, v.top + 30, 17, (g) => drawNote(g, sfx.musicOn), () => { sfx.setMusic(!sfx.musicOn); drawNote((mus as any).icon, sfx.musicOn); });
+    iconButton(this, W - 30, v.top + 30, 17, drawGear, () => openSettings(this, W, H));
     text(this, W / 2, H - v.bottom - 14, "v0.2 · music & art made for Hexbound", 10, { color: "#8a7aa8" });
     this.cameras.main.fadeIn(600, 5, 3, 12);
   }

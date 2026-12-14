@@ -7,17 +7,19 @@ import { TitleScene } from "./scenes/TitleScene";
 import { MapScene } from "./scenes/MapScene";
 import { LevelScene } from "./scenes/LevelScene";
 import { HeroesScene } from "./scenes/HeroesScene";
+import { measure, watchViewport } from "./ui/viewport";
 
 // Render at the device's real pixel density, then scale the canvas back down with CSS zoom: crisp on retina.
 const dpr = Math.min(window.devicePixelRatio || 1, 3);
-const size = () => ({ w: Math.round(window.innerWidth * dpr), h: Math.round(window.innerHeight * dpr) });
-const s = size();
+const s0 = measure();
+const appEl = document.getElementById("app");
+if (appEl) { appEl.style.width = s0.w + "px"; appEl.style.height = s0.h + "px"; }
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: "app",
-  width: s.w,
-  height: s.h,
+  width: Math.round(s0.w * dpr),
+  height: Math.round(s0.h * dpr),
   backgroundColor: "#120a1f",
   scale: { mode: Phaser.Scale.NONE, zoom: 1 / dpr },
   render: { antialias: true, powerPreference: "high-performance" },
@@ -26,20 +28,17 @@ const game = new Phaser.Game({
   scene: [BootScene, TitleScene, MapScene, LevelScene, HeroesScene],
 });
 
-let t: number | undefined;
-window.addEventListener("resize", () => {
-  clearTimeout(t);
-  t = window.setTimeout(() => {
-    const n = size();
-    if (n.w === game.scale.width && n.h === game.scale.height) return;
-    game.scale.resize(n.w, n.h);
-    game.scale.setZoom(1 / dpr);
-    // simple scenes just rebuild; the level keeps state and only re-fits the camera
-    for (const sc of game.scene.getScenes(true)) {
-      if (sc.scene.key === "Title" || sc.scene.key === "Map" || sc.scene.key === "Heroes") sc.scene.restart();
-      else sc.cameras.main.setZoom(n.w / 390);
-    }
-  }, 200);
+watchViewport((w, h) => {
+  const nw = Math.round(w * dpr), nh = Math.round(h * dpr);
+  if (nw === game.scale.width && nh === game.scale.height) return;
+  game.scale.resize(nw, nh);
+  game.scale.setZoom(1 / dpr);
+  // simple scenes just rebuild; the level keeps its state and only re-fits the camera
+  for (const sc of game.scene.getScenes(true)) {
+    const k = sc.scene.key;
+    if (k === "Title" || k === "Map" || k === "Heroes") sc.scene.restart(k === "Map" ? { chapter: (sc as any).chapter } : undefined);
+    else if (k === "Level") sc.cameras.main.setZoom(nw / 390);
+  }
 });
 document.addEventListener("gesturestart", (e) => e.preventDefault());
 document.addEventListener("dblclick", (e) => e.preventDefault());
