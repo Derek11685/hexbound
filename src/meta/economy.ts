@@ -27,10 +27,11 @@ export interface AdProvider { rewardedReady(placement: string): boolean; showRew
 /** Season / battle pass progression. */
 export interface PassProvider { xp(): number; addXp(n: number, reason: string): void; premium(): boolean; }
 
+import { mirrorEconomy } from "./save";
 const LS = "hexbound.economy.v1";
 type Store = { currency: Record<string, number>; boosters: Record<string, number>; passXp: number };
 function read(): Store { try { return { currency: {}, boosters: {}, passXp: 0, ...JSON.parse(localStorage.getItem(LS) || "{}") }; } catch { return { currency: {}, boosters: {}, passXp: 0 }; } }
-function write(s: Store) { try { localStorage.setItem(LS, JSON.stringify(s)); } catch { /* ignore */ } }
+function write(s: Store) { try { localStorage.setItem(LS, JSON.stringify(s)); } catch { /* ignore */ } mirrorEconomy(); }
 
 class LocalWallet implements Wallet {
   balance(id: CurrencyId) { return read().currency[id] ?? 0; }

@@ -1,7 +1,15 @@
 {
   "_note": "Music per chapter. Each chapter can list map / battle / boss .m4a files in this folder. A missing entry falls back to Chapter 1's track, so a new chapter only needs the entries it has.",
   "chapters": {
-    "1": { "map": "map.m4a", "battle": "battle.m4a", "boss": "boss.m4a" },
-    "2": { "battle": "ch2_battle.m4a", "boss": "ch2_boss.m4a" }
+    "1": {
+      "map": "map.m4a",
+      "battle": "battle.m4a",
+      "boss": "boss.m4a"
+    },
+    "2": {
+      "map": "ch2_map.m4a",
+      "battle": "ch2_battle.m4a",
+      "boss": "ch2_boss.m4a"
+    }
   }
 }

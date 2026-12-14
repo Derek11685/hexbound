@@ -4,9 +4,10 @@ import { text, goldText } from "./view";
 import { button, modal, GOLD } from "./widgets";
 import { save, persist } from "../meta/save";
 import { sfx } from "../audio/sfx";
+import { openBackup, openRestore } from "./backup";
 
 export const CREDITS_TEXT: { h: string; t: string }[] = [
-  { h: "Music", t: "Original score made for Hexbound on Suno: map, battle and boss themes, plus the Frostfang Peaks battle and Frost Wyrm boss themes." },
+  { h: "Music", t: "Original score made for Hexbound on Suno: map, battle and boss themes, plus the Frostfang Peaks map, battle and Frost Wyrm boss themes." },
   { h: "Sound effects", t: "\"100 CC0 SFX\" and \"80 CC0 RPG SFX\" by rubberduck (CC0)\n\"Magic SFX Sample\" by ViRiX (CC-BY 3.0)\n\"Fantasy Sound Effects Library\" by Little Robot Sound Factory (CC-BY 3.0)\n\"Won! (Orchestral winning jingle)\" by spuispuin (CC-BY 4.0)\nSource: opengameart.org" },
   { h: "Art", t: "Characters, gems, frames and backgrounds generated for Hexbound with AI image tools, then cut out and edited for the game." },
   { h: "Tech", t: "Built with Phaser 3 (MIT). Fonts: Cinzel and Cinzel Decorative (SIL OFL)." },
@@ -37,7 +38,7 @@ function slider(scene: Phaser.Scene, c: Phaser.GameObjects.Container, x0: number
 }
 
 export function openSettings(scene: Phaser.Scene, W: number, H: number, o: Opts = {}) {
-  const pw = 340, ph = 470;
+  const pw = 340, ph = 520;
   const m = modal(scene, W, H, pw, ph, o.layer);
   const { c, px, py } = m;
   c.y = o.yOff ?? 0; if (o.depth) c.setDepth(o.depth);
@@ -64,11 +65,13 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, o: Opts 
   };
   row("Music", py + 206, () => save.music, () => sfx.setMusic(!save.music), () => save.musicVol, (v) => sfx.setMusicVol(v), () => {});
   row("Sound effects", py + 284, () => save.sfx, () => sfx.setSfx(!save.sfx), () => save.sfxVol, (v) => sfx.setSfxVol(v), () => sfx.play("gem2", { vol: 0.8 }));
-  c.add(button(scene, W / 2, py + 358, 190, 42, "CREDITS", () => openCredits(scene, W, H, o), "purple", 16));
-  c.add(button(scene, W / 2, py + 408, 190, 42, "DONE", () => m.close(o.onClose), "gold", 17));
+  c.add(button(scene, W / 2 - 78, py + 352, 146, 38, "BACK UP PROGRESS", () => openBackup(), "purple", 12));
+  c.add(button(scene, W / 2 + 78, py + 352, 146, 38, "RESTORE PROGRESS", () => openRestore(), "purple", 12));
+  c.add(button(scene, W / 2, py + 400, 190, 40, "CREDITS", () => openCredits(scene, W, H, o), "purple", 16));
+  c.add(button(scene, W / 2, py + 448, 190, 40, "DONE", () => m.close(o.onClose), "gold", 17));
   // tiny display diagnostics (helps check full-screen sizing on a real phone)
   const lm = lastMeasure, cv = scene.game.canvas.getBoundingClientRect(), sa = getComputedStyle(document.getElementById("safe")!);
-  const diag = (lm ? "screen " + lm.screen.join("x") + " | view " + window.innerWidth + "x" + window.innerHeight + " | game " + Math.round(cv.width) + "x" + Math.round(cv.height) : "") + " | inset " + (parseFloat(sa.paddingTop) || 0) + "/" + (parseFloat(sa.paddingBottom) || 0) + (lm?.standalone ? " | app" : " | tab") + " | v0.6";
+  const diag = (lm ? "screen " + lm.screen.join("x") + " | view " + window.innerWidth + "x" + window.innerHeight + " | game " + Math.round(cv.width) + "x" + Math.round(cv.height) : "") + " | inset " + (parseFloat(sa.paddingTop) || 0) + "/" + (parseFloat(sa.paddingBottom) || 0) + (lm?.standalone ? " | app" : " | tab") + " | v0.6.2";
   c.add(text(scene, W / 2, py + ph - 14, diag, 8, { color: "#7d70a0", fontStyle: "400", fontFamily: "Georgia, serif" }));
   return m;
 }

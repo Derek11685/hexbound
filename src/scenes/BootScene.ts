@@ -3,6 +3,7 @@ import { makeTextures } from "../ui/textures";
 import { setupView, text } from "../ui/view";
 import { sfx } from "../audio/sfx";
 import { grantStarter, DAILY_ID } from "../meta/progression";
+import { initStorage, saveStatus } from "../meta/save";
 
 const V1 = ["title_bg", "map_bg", "level_bg", "hero_aldric", "hero_lumi", "hero_borin", "boss_dragon", "boss_icon", "emblem"];
 const V2 = ["box", "boss_wyrm", "btn_gold", "btn_purple", "chest", "chest_open", "corrupt", "forest_bg2", "frost_bg", "frost_map", "frostwolf", "goblin", "iceimp", "iconbtn", "node", "node_locked", "portal", "runebomb", "shadowwolf", "socket", "star", "thornbeast", "ui_card", "ui_panel", "ui_topbar", "wyrm_icon", "yeti", "tablet", "tablet_gem", "hammer", "swapicon", "shuffleicon", "stone1", "stone2"];
@@ -28,6 +29,9 @@ export class BootScene extends Phaser.Scene {
   }
   async create() {
     makeTextures(this);
+    // reconcile localStorage with the IndexedDB backup before anything writes progress
+    await Promise.race([initStorage(), new Promise((r) => setTimeout(r, 3000))]);
+    (window as any).__saveStatus = saveStatus;
     grantStarter();
     const audio = sfx.preload(import.meta.env.BASE_URL + "audio/");
     try {
