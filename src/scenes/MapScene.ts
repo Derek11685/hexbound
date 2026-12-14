@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { setupView, text, goldText, View, shakeCam, setCamFree } from "../ui/view";
+import { setupView, text, goldText, View, shakeCam, goScene, settleCam } from "../ui/view";
 import { button, iconButton, drawBack, drawGear, drawSword, panel, modal, GOLD } from "../ui/widgets";
 import { openSettings } from "../ui/settings";
 import { save, totalStars, persist } from "../meta/save";
@@ -140,15 +140,12 @@ export class MapScene extends Phaser.Scene {
     if (auto) { const d = levelById(auto); if (d && d.id <= save.unlocked) this.time.delayedCall(350, () => this.openPopup(d)); }
   }
 
+  update() { settleCam(this); }
+
   private arrowBtn(x: number, y: number, label: string, cb: () => void) {
     return button(this, x, y, 104, 34, label, cb, "purple", 13);
   }
-  private go(scene: string, data?: object) {
-    setCamFree(this, true);
-    this.tweens.add({ targets: this.cameras.main, zoom: this.cameras.main.zoom * 1.05, duration: 300, ease: "Sine.easeIn" });
-    this.cameras.main.fadeOut(300, 5, 3, 12);
-    this.cameras.main.once("camerafadeoutcomplete", () => this.scene.start(scene, data));
-  }
+  private go(scene: string, data?: object) { goScene(this, scene, data); }
   private applyScroll() {
     setupView(this, this.scrollY);
     if (this.header) this.header.y = this.scrollY;

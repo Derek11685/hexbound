@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { setupView, text, goldText, shakeCam } from "../ui/view";
+import { setupView, text, goldText, shakeCam, goScene, settleCam } from "../ui/view";
 import { button, iconButton, drawGear } from "../ui/widgets";
 import { openSettings } from "../ui/settings";
 import { sfx } from "../audio/sfx";
@@ -8,6 +8,7 @@ import { CHAPTERS } from "../meta/progression";
 
 export class TitleScene extends Phaser.Scene {
   constructor() { super("Title"); }
+  update() { settleCam(this); }
   create() {
     const v = setupView(this);
     const { W, H } = v;
@@ -57,15 +58,14 @@ export class TitleScene extends Phaser.Scene {
     const py = H - v.bottom - H * 0.19;
     const play = button(this, W / 2, py, 230, 66, save.unlocked > 1 ? "CONTINUE" : "PLAY", () => {
       sfx.whoosh();
-      this.cameras.main.fadeOut(350, 5, 3, 12);
-      this.cameras.main.once("camerafadeoutcomplete", () => this.scene.start("Map"));
+      goScene(this, "Map", undefined, { fade: 350, zoom: false });
     }, "gold", 26);
     this.tweens.add({ targets: play, scale: 1.05, duration: 900, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     const ch = CHAPTERS[(save.chapter ?? 1) - 1] ?? CHAPTERS[0];
     text(this, W / 2, py + 52, "Chapter " + ch.id + " · " + ch.name, 13, { color: "#cdb98a", stroke: "#000", strokeThickness: 2 });
 
     iconButton(this, W - 30, v.top + 30, 17, drawGear, () => openSettings(this, W, H));
-    text(this, W / 2, H - v.bottom - 14, "v0.5 · music & art made for Hexbound", 10, { color: "#8a7aa8" });
+    text(this, W / 2, H - v.bottom - 14, "v0.6 · music & art made for Hexbound", 10, { color: "#8a7aa8" });
     this.cameras.main.fadeIn(600, 5, 3, 12);
   }
 }

@@ -1,4 +1,6 @@
-// Recorded sound effects (Web Audio buffers) + streamed music loops with crossfades.
+// Recorded sound effects and music, all through ONE Web Audio context (no HTMLAudio: iOS pauses media elements on its own).
+// Music: encoded files are cached (small), only the current and incoming tracks are decoded, loops use buffer loop points,
+// switches crossfade only once the new track is decoded (never silence), and a watchdog + gesture/visibility hooks keep it alive.
 // Music files live in public/audio/music/ and are listed in tracks.json, so they can be swapped without code changes.
 import { save, persist } from "../meta/save";
 
@@ -16,8 +18,17 @@ class AudioMan {
   private last = new Map<string, number>();
   private chapters: Record<string, TrackTable> = {};
   private base = "";
-  private cur: { key: string; el: HTMLAudioElement; gain: GainNode } | null = null;
+  private cur: { file: string; src: AudioBufferSourceNode; gain: GainNode; at: number } | null = null;
   private wanted: string | null = null;
+  private wantedFile: string | null = null;
+  private enc = new Map<string, Promise<ArrayBuffer>>();
+  private dec = new Map<string, AudioBuffer>();
+  private loops = new Map<string, [number, number]>();
+  private loading: string | null = null;
+  private seq = 0;
+  private hooked = false;
+  /** Test/diagnostic counters. */
+  stats = { starts: 0, restarts: 0, resumes: 0, decodeFails: 0 };
   private unlocked = false;
 
   get sfxOn() { return save.sfx; }
@@ -47,13 +58,45 @@ class AudioMan {
       try { const ab = await (await fetch(base + "sfx/" + n + ".m4a")).arrayBuffer(); this.buf.set(n, await new Promise<AudioBuffer>((res, rej) => this.ctx!.decodeAudioData(ab, res, rej))); } catch { /* missing sound is non-fatal */ }
     }));
   }
-  /** Call from any user gesture: iOS only starts audio inside one. */
+  /** Call from any user gesture: iOS only starts or resumes audio inside one. */
   unlock() {
     this.ensure(); if (!this.ctx) return;
-    if (this.ctx.state !== "running") this.ctx.resume();
+    this.hook();
+    this.resume();
     if (!this.unlocked) { const b = this.ctx.createBufferSource(); b.buffer = this.ctx.createBuffer(1, 1, 22050); b.connect(this.ctx.destination); b.start(0); this.unlocked = true; }
-    if (this.cur && this.cur.el.paused && save.music) this.cur.el.play().catch(() => {});
-    else if (!this.cur && this.wanted) { const [ch, kind] = this.wanted.split(":"); this.musicFor(Number(ch), kind as MusicKind); }
+    this.ensureMusic();
+  }
+  private resume() {
+    const c = this.ctx; if (!c || document.hidden) return;
+    if (c.state !== "running") { this.stats.resumes++; c.resume().catch(() => { /* not allowed yet: the next gesture retries */ }); }
+  }
+  /** Gesture, visibility and focus hooks plus a watchdog: music comes back after interruptions, locks and app switches. */
+  private hook() {
+    if (this.hooked || !this.ctx) return; this.hooked = true;
+    const g = () => this.unlock();
+    for (const ev of ["pointerdown", "touchstart", "touchend", "mousedown", "keydown"]) window.addEventListener(ev, g, { capture: true, passive: true });
+    document.addEventListener("visibilitychange", () => {
+      if (!this.ctx) return;
+      if (document.hidden) { this.ctx.suspend().catch(() => {}); }
+      else { this.resume(); this.ensureMusic(); }
+    });
+    window.addEventListener("pageshow", () => { this.resume(); this.ensureMusic(); });
+    window.addEventListener("focus", () => { this.resume(); this.ensureMusic(); });
+    // iOS uses the non-standard "interrupted" state (calls, Siri, other audio): try to come back when it ends
+    this.ctx.addEventListener("statechange", () => { const st = this.ctx!.state as string; if ((st === "interrupted" || st === "suspended") && !document.hidden) window.setTimeout(() => this.resume(), 400); });
+    window.setInterval(() => { if (!document.hidden) { this.resume(); this.ensureMusic(); } }, 1500);
+  }
+  /** Watchdog body: if music should be playing but no live source plays the wanted track, (re)start it. */
+  private ensureMusic() {
+    if (!this.ctx || !this.wantedFile) return;
+    if (this.cur && this.cur.file === this.wantedFile) return;
+    if (this.loading === this.wantedFile) return;
+    if (!this.cur && this.stats.starts > 0) this.stats.restarts++;
+    this.load(this.wantedFile);
+  }
+  /** Diagnostics for tests and the settings readout. */
+  musicState() {
+    return { wanted: this.wanted, wantedFile: this.wantedFile, playing: this.cur?.file ?? null, ctx: this.ctx?.state ?? "none", musicOn: save.music, bus: this.musicBus?.gain.value ?? 0, decoded: [...this.dec.keys()], loading: this.loading, ...this.stats };
   }
   play(name: SfxName, o: { rate?: number; vol?: number; delay?: number } = {}) {
     if (!this.ctx || !save.sfx) return;
@@ -79,20 +122,60 @@ class AudioMan {
   }
   private playTrack(wanted: string, file: string | undefined) {
     this.wanted = wanted;
-    this.ensure(); if (!this.ctx) return;
-    if (!file) return;
-    if (this.cur?.key === file) { if (this.cur.el.paused && save.music && this.unlocked) this.cur.el.play().catch(() => {}); return; }
-    const el = new Audio(this.base + "music/" + file);
-    el.loop = true; el.preload = "auto"; (el as any).playsInline = true; el.crossOrigin = "anonymous";
-    const gain = this.ctx.createGain(); gain.gain.value = 0.0001;
-    try { this.ctx.createMediaElementSource(el).connect(gain); } catch { /* fallback: element plays directly */ }
-    gain.connect(this.musicBus);
-    const now = this.ctx.currentTime;
-    gain.gain.setValueAtTime(0.0001, now); gain.gain.exponentialRampToValueAtTime(1, now + 1.6);
+    this.ensure(); if (!this.ctx || !file) return;
+    this.hook();
+    this.wantedFile = file;
+    if (this.cur?.file === file) return; // already playing: keep going, no restart
+    this.load(file);
+  }
+  private fetchEnc(file: string) {
+    let p = this.enc.get(file);
+    if (!p) {
+      p = fetch(this.base + "music/" + file).then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.arrayBuffer(); });
+      this.enc.set(file, p);
+      p.catch(() => this.enc.delete(file));
+    }
+    return p;
+  }
+  private async load(file: string) {
+    const my = ++this.seq; this.loading = file;
+    try {
+      let buf = this.dec.get(file);
+      if (!buf) {
+        const ab = (await this.fetchEnc(file)).slice(0); // decode detaches its input: keep the cached copy intact
+        buf = await new Promise<AudioBuffer>((res, rej) => this.ctx!.decodeAudioData(ab, res, rej));
+        this.loops.set(file, findLoop(buf));
+      }
+      if (my !== this.seq || file !== this.wantedFile) { if (this.cur?.file !== file) this.prune(); return; } // superseded
+      this.dec.set(file, buf);
+      this.startBuffer(file, buf);
+    } catch { this.stats.decodeFails++; } finally { if (my === this.seq) this.loading = null; }
+  }
+  private startBuffer(file: string, buf: AudioBuffer) {
+    const c = this.ctx!; const now = c.currentTime;
+    const src = c.createBufferSource(); src.buffer = buf; src.loop = true;
+    const [ls, le] = this.loops.get(file) ?? [0, buf.duration];
+    src.loopStart = ls; src.loopEnd = le;
+    const gain = c.createGain();
+    gain.gain.setValueAtTime(0.0001, now); gain.gain.linearRampToValueAtTime(1, now + 1.2);
+    src.connect(gain); gain.connect(this.musicBus);
+    src.start(now, ls);
+    this.stats.starts++;
     const old = this.cur;
-    if (old) { old.gain.gain.cancelScheduledValues(now); old.gain.gain.setValueAtTime(old.gain.gain.value || 1, now); old.gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.4); setTimeout(() => { old.el.pause(); old.el.src = ""; }, 1600); }
-    this.cur = { key: file, el, gain };
-    if (this.unlocked && save.music) el.play().catch(() => {});
+    const me = { file, src, gain, at: now };
+    src.onended = () => { if (this.cur === me) this.cur = null; try { gain.disconnect(); } catch { /* gone */ } };
+    this.cur = me;
+    if (old) {
+      old.src.onended = null;
+      old.gain.gain.cancelScheduledValues(now); old.gain.gain.setValueAtTime(Math.max(0.0001, old.gain.gain.value), now); old.gain.gain.linearRampToValueAtTime(0.0001, now + 1.2);
+      try { old.src.stop(now + 1.3); } catch { /* already stopped */ }
+      window.setTimeout(() => { try { old.gain.disconnect(); } catch { /* gone */ } this.prune(); }, 1500);
+    }
+    this.prune();
+  }
+  /** Keep decoded PCM only for the playing and the wanted track (a decoded song is ~40 MB). */
+  private prune() {
+    for (const k of [...this.dec.keys()]) if (k !== this.cur?.file && k !== this.wantedFile) this.dec.delete(k);
   }
   setSfx(on: boolean) { save.sfx = on; persist(); if (this.ctx) this.sfxBus.gain.setTargetAtTime(on ? 0.9 * save.sfxVol : 0, this.ctx.currentTime, 0.05); }
   setSfxVol(v: number) { save.sfxVol = v; persist(); if (this.ctx && save.sfx) this.sfxBus.gain.setTargetAtTime(0.9 * v, this.ctx.currentTime, 0.03); }
@@ -100,8 +183,7 @@ class AudioMan {
   setMusic(on: boolean) {
     save.music = on; persist();
     if (this.ctx) this.musicBus.gain.setTargetAtTime(on ? 0.55 * save.musicVol : 0, this.ctx.currentTime, 0.2);
-    if (on && this.cur?.el.paused && this.unlocked) this.cur.el.play().catch(() => {});
-    if (!on) this.cur?.el.pause();
+    if (on) { this.resume(); this.ensureMusic(); }
   }
 
   // ---- layered game sounds ----
@@ -146,4 +228,13 @@ class AudioMan {
   whoosh() { this.play("whoosh", { vol: 0.6 }); }
   tick() { this.play("tick", { vol: 0.5 }); }
 }
+/** Loop points that skip AAC encoder priming silence at the start and padding at the end. */
+function findLoop(b: AudioBuffer): [number, number] {
+  const d = b.getChannelData(0), sr = b.sampleRate, lim = Math.min(d.length, Math.floor(sr * 0.25));
+  let a = 0; while (a < lim && Math.abs(d[a]) < 1e-4) a++;
+  let e = d.length - 1; const lo = d.length - lim; while (e > lo && Math.abs(d[e]) < 1e-4) e--;
+  if (a >= lim) a = 0; if (e <= lo) e = d.length - 1;
+  return [a / sr, (e + 1) / sr];
+}
+
 export const sfx = new AudioMan();

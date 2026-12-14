@@ -68,7 +68,7 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, o: Opts 
   c.add(button(scene, W / 2, py + 408, 190, 42, "DONE", () => m.close(o.onClose), "gold", 17));
   // tiny display diagnostics (helps check full-screen sizing on a real phone)
   const lm = lastMeasure, cv = scene.game.canvas.getBoundingClientRect(), sa = getComputedStyle(document.getElementById("safe")!);
-  const diag = (lm ? "screen " + lm.screen.join("x") + " | view " + window.innerWidth + "x" + window.innerHeight + " | game " + Math.round(cv.width) + "x" + Math.round(cv.height) : "") + " | inset " + (parseFloat(sa.paddingTop) || 0) + "/" + (parseFloat(sa.paddingBottom) || 0) + (lm?.standalone ? " | app" : " | tab") + " | v0.5";
+  const diag = (lm ? "screen " + lm.screen.join("x") + " | view " + window.innerWidth + "x" + window.innerHeight + " | game " + Math.round(cv.width) + "x" + Math.round(cv.height) : "") + " | inset " + (parseFloat(sa.paddingTop) || 0) + "/" + (parseFloat(sa.paddingBottom) || 0) + (lm?.standalone ? " | app" : " | tab") + " | v0.6";
   c.add(text(scene, W / 2, py + ph - 14, diag, 8, { color: "#7d70a0", fontStyle: "400", fontFamily: "Georgia, serif" }));
   return m;
 }

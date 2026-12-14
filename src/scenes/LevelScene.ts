@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { setupView, text, goldText, View, tween, wait, buzz, shakeCam, punchCam, setCamFree, setCamRest, settleCam, camRest, camBusy, stopCamFx } from "../ui/view";
+import { setupView, text, goldText, View, tween, wait, buzz, shakeCam, punchCam, setCamFree, setCamRest, settleCam, camRest, camBusy, stopCamFx, goScene } from "../ui/view";
 import { openSettings } from "../ui/settings";
 import { panel, button, iconButton, drawBars, drawPanel, modal, GOLD } from "../ui/widgets";
 import { GEM_PAL } from "../ui/textures";
@@ -1554,12 +1554,7 @@ export class LevelScene extends Phaser.Scene {
     const i = ALL_LEVELS.findIndex((l) => l.id === this.def.id);
     return ALL_LEVELS[i + 1];
   }
-  private go(scene: string, data?: object) {
-    stopCamFx(this); setCamFree(this, true);
-    this.tweens.add({ targets: this.cameras.main, zoom: this.cameras.main.zoom * 1.05, duration: 300, ease: "Sine.easeIn" });
-    this.cameras.main.fadeOut(300, 5, 3, 12);
-    this.cameras.main.once("camerafadeoutcomplete", () => this.scene.start(scene, data));
-  }
+  private go(scene: string, data?: object) { goScene(this, scene, data); }
   private openMenu() {
     if (this.ended) return;
     const wasBusy = this.busy; this.busy = true;

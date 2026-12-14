@@ -8,6 +8,8 @@ import { MapScene } from "./scenes/MapScene";
 import { LevelScene } from "./scenes/LevelScene";
 import { HeroesScene } from "./scenes/HeroesScene";
 import { initialSize, watchViewport } from "./ui/viewport";
+import { inTransition } from "./ui/view";
+import { sfx } from "./audio/sfx";
 
 // Render at the device's real pixel density, then scale the canvas back down with CSS zoom: crisp on retina.
 const dpr = Math.min(window.devicePixelRatio || 1, 3);
@@ -26,8 +28,10 @@ const game = new Phaser.Game({
   scene: [BootScene, TitleScene, MapScene, LevelScene, HeroesScene],
 });
 
-watchViewport((w, h) => {
-  // only real screen-size changes get here (debounced and confirmed); every scene does a full relayout
+let pendingSize: { w: number; h: number } | null = null;
+const applySize = (w: number, h: number) => {
+  // never relayout in the middle of a scene change: wait until the new scene has laid out (latest size wins)
+  if (inTransition()) { const first = !pendingSize; pendingSize = { w, h }; if (first) { const retry = () => { if (inTransition()) { window.setTimeout(retry, 300); return; } const p = pendingSize!; pendingSize = null; applySize(p.w, p.h); }; window.setTimeout(retry, 300); } return; }
   const nw = Math.round(w * dpr), nh = Math.round(h * dpr);
   if (nw === game.scale.width && nh === game.scale.height) return;
   game.scale.resize(nw, nh);
@@ -38,7 +42,9 @@ watchViewport((w, h) => {
     if (k === "Title" || k === "Map" || k === "Heroes") sc.scene.restart(k === "Map" ? { chapter: (sc as any).chapter } : undefined);
     else if (k === "Level") (sc as any).relayout?.();
   }
-});
+};
+// only real screen-size changes get here (debounced and confirmed); every scene does a full relayout
+watchViewport(applySize);
 document.addEventListener("gesturestart", (e) => e.preventDefault());
 document.addEventListener("dblclick", (e) => e.preventDefault());
 
@@ -46,3 +52,4 @@ if (import.meta.env.PROD && "serviceWorker" in navigator && location.protocol ==
   window.addEventListener("load", () => navigator.serviceWorker.register(import.meta.env.BASE_URL + "sw.js").catch(() => {}));
 }
 (window as any).__hexbound = game;
+(window as any).__sfx = sfx;

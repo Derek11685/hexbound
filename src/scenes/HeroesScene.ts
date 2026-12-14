@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { setupView, text, goldText, View } from "../ui/view";
+import { setupView, text, goldText, View, goScene, settleCam } from "../ui/view";
 import { button, iconButton, drawBack, panel, GOLD } from "../ui/widgets";
 import { save } from "../meta/save";
 import { sfx } from "../audio/sfx";
@@ -81,8 +81,8 @@ export class HeroesScene extends Phaser.Scene {
     });
     this.cameras.main.fadeIn(300, 5, 3, 12);
   }
+  update() { settleCam(this); }
   private go() {
-    this.cameras.main.fadeOut(250, 5, 3, 12);
-    this.cameras.main.once("camerafadeoutcomplete", () => this.scene.start("Map", { chapter: this.chapter }));
+    goScene(this, "Map", { chapter: this.chapter }, { fade: 250, zoom: false });
   }
 }

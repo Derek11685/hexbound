@@ -21,6 +21,7 @@ export function safeArea(): { top: number; bottom: number } {
 
 export function setupView(scene: Phaser.Scene, scrollY = 0): View {
   const cam = scene.cameras.main;
+  if (!leaving.has(scene)) { const f = fxOf(scene); if (f.rest.free) f.rest.free = false; transitionDone(); }
   const z = scene.scale.width / DW;
   ZOOM = z;
   const H = scene.scale.height / z;
@@ -67,6 +68,37 @@ export function buzz(ms: number | number[]) {
 /** 0 when screen shake is off, 1 for Low, 2 for Full. */
 export function shakeLevel() { return save.shake === "off" ? 0 : save.shake === "low" ? 1 : 2; }
 
+// ---------- scene transitions ----------
+const leaving = new WeakSet<Phaser.Scene>();
+let transitionUntil = 0;
+/** True while a scene change is in flight: the viewport watcher waits instead of measuring/relayouting. */
+export function inTransition() { return performance.now() < transitionUntil; }
+function transitionDone() { transitionUntil = 0; }
+/**
+ * Leaves "from" for scene "key" exactly once: repeated taps are ignored, the camera fades out (optional
+ * zoom-in), then the target starts once and every other running scene (besides the target) is stopped.
+ */
+export function goScene(from: Phaser.Scene, key: string, data?: object, o: { fade?: number; zoom?: boolean } = {}) {
+  if (leaving.has(from)) return false;
+  leaving.add(from);
+  const fade = o.fade ?? 300;
+  transitionUntil = performance.now() + fade + 2500;
+  stopCamFx(from); setCamFree(from, true);
+  const cam = from.cameras.main;
+  if (o.zoom !== false) from.tweens.add({ targets: cam, zoom: cam.zoom * 1.05, duration: fade, ease: "Sine.easeIn" });
+  let done = false;
+  const start = () => {
+    if (done) return; done = true;
+    const sm = from.game.scene;
+    for (const sc of sm.getScenes(true)) if (sc !== from && sc.scene.key !== key && sc.scene.key !== "Boot") sm.stop(sc.scene.key);
+    from.scene.start(key, data);
+  };
+  cam.once("camerafadeoutcomplete", start);
+  cam.fadeOut(fade, 5, 3, 12);
+  from.time.delayedCall(fade + 400, start); // safety: the fade event can be lost if the camera was reset
+  return true;
+}
+
 // ---------- camera rest state ----------
 // Every scene's camera has one fixed rest pose (zoom + centre). Shake and punch are pure offsets from it,
 // computed fresh each frame and always ending exactly on it, so overlapping effects can never leave the view
@@ -80,7 +112,9 @@ function fxOf(scene: Phaser.Scene): CamFx {
     f = { rest: { z: 1, cx: 0, cy: 0, free: false }, sx: 0, sy: 0, pz: 0 };
     camFx.set(scene, f);
     const ff = f;
-    scene.events.on(Phaser.Scenes.Events.SHUTDOWN, () => { ff.shake?.stop(); ff.punch?.stop(); ff.shake = ff.punch = undefined; ff.sx = ff.sy = ff.pz = 0; });
+    // Scene objects are reused by Phaser across restarts: every run must start from a clean camera state.
+    // (v0.4 bug: "free" stayed true after a scene left via go(), so the next run never set its zoom -> world drawn at 1/dpr.)
+    scene.events.on(Phaser.Scenes.Events.SHUTDOWN, () => { ff.shake?.stop(); ff.punch?.stop(); ff.shake = ff.punch = undefined; ff.sx = ff.sy = ff.pz = 0; ff.rest.free = false; leaving.delete(scene); });
   }
   return f;
 }

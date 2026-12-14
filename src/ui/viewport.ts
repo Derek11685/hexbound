@@ -19,7 +19,8 @@ const fakeVh = Number(params.get("vh")) || 0;
 
 export interface Measure { w: number; h: number; layout: number; vh: number; ext: number; screen: [number, number]; standalone: boolean; }
 export function measure(): Measure {
-  const w = Math.round(window.innerWidth || document.documentElement.clientWidth);
+  // layout-viewport width (pinch zoom and visualViewport changes don't affect it)
+  let w = Math.round(document.documentElement.clientWidth || window.innerWidth);
   const layout = fakeVh || Math.round(Math.max(window.innerHeight, probeH("100%")));
   const vh = fakeVh || Math.round(probeH("100vh"));
   const ext = fakeVh ? fakeVh + (Number((params.get("inset") || "0").split(",")[0]) || 0) : Math.round(probeH("calc(100vh + env(safe-area-inset-top))"));
@@ -32,8 +33,9 @@ export function measure(): Measure {
     const cap = portrait ? sh : sw;
     // largest signal, but never taller than the physical screen
     h = Math.max(layout, vh, ext);
-    if (fullW) h = Math.min(Math.max(h, cap), cap);
+    if (fullW) { h = Math.min(Math.max(h, cap), cap); w = portrait ? sw : sh; }
   }
+  if (w < 200 || h < 200) { w = Math.max(w, lastMeasure?.w ?? w); h = Math.max(h, lastMeasure?.h ?? h); } // never trust a collapsed size
   return { w, h: Math.round(h), layout, vh, ext, screen: [sw, sh], standalone };
 }
 export let lastMeasure: Measure | null = null;
