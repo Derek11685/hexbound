@@ -1,0 +1,9 @@
+{
+  "appId": "com.derek11685.hexbound",
+  "appName": "Hexbound",
+  "webDir": "dist",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#120a1f"
+  }
+}

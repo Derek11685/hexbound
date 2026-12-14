@@ -1,0 +1,31 @@
+// Auto-tunes move limits and star thresholds with the greedy bot. Writes back to chapter1.json.
+import fs from "node:fs";
+import { Game } from "../src/engine/game";
+import { makeRng } from "../src/engine/rng";
+import { LevelDef } from "../src/engine/types";
+import { playFull } from "./bot";
+const path = new URL("../src/data/chapter1.json", import.meta.url);
+const data = JSON.parse(fs.readFileSync(path, "utf8"));
+const RUNS = 40;
+const target = (id: number) => (id <= 3 ? 0.97 : id <= 10 ? 0.85 : id <= 20 ? 0.72 : 0.6);
+for (const def of data.levels as LevelDef[]) {
+  // find the smallest move count reaching the target win rate
+  let lo = 8, hi = 40, best = 40;
+  while (lo <= hi) {
+    const m = (lo + hi) >> 1;
+    const d = { ...def, moves: m };
+    let w = 0;
+    for (let i = 0; i < RUNS; i++) if (playFull(d, 77 + i * 131).win) w++;
+    if (w / RUNS >= target(def.id)) { best = m; hi = m - 1; } else lo = m + 1;
+  }
+  def.moves = Math.max(best, 12);
+  const scores: number[] = [];
+  let w = 0;
+  for (let i = 0; i < RUNS; i++) { const r = playFull(def, 9000 + i * 17); if (r.win) { w++; scores.push(r.score); } }
+  scores.sort((a, b) => a - b);
+  const q = (p: number) => Math.round(scores[Math.floor(p * (scores.length - 1))] / 500) * 500;
+  def.stars = [500, q(0.45), q(0.85)] as any;
+  def.stars[0] = Math.max(500, Math.round(scores[0] * 0.6 / 500) * 500);
+  console.log(def.id, def.name, "moves", def.moves, "win", (w / RUNS * 100).toFixed(0) + "%", "stars", def.stars.join("/"));
+}
+fs.writeFileSync(path, JSON.stringify(data, null, 1));

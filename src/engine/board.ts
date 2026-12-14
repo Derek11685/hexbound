@@ -1,0 +1,473 @@
+import { AXES, RING, Dir, step, hexDist, areAdjacent } from "./hex";
+import { Rng, pick, shuffleInPlace } from "./rng";
+import { Cell, Gem, LevelDef, Special, key, unkey, Pos } from "./types";
+
+export interface Blast {
+  kind: "line" | "bomb" | "prism" | "cross" | "thickcross" | "bigbomb" | "all" | "spell";
+  c: number; r: number;
+  axis?: number; radius?: number; color?: number;
+  targets?: Pos[];
+}
+export interface StepResult {
+  removed: { gem: Gem; c: number; r: number }[];
+  created: { gem: Gem; c: number; r: number }[];
+  transformed: { gem: Gem; c: number; r: number }[];
+  blasts: Blast[];
+  iceHits: { c: number; r: number; left: number }[];
+  stoneHits: { c: number; r: number; left: number }[];
+  chainHits: { c: number; r: number; left: number }[];
+  matchCells: Pos[];
+  collected: number[];   // per colour
+  gemsCleared: number;
+  points: number;
+  specialsMade: number;
+}
+export interface GravityResult {
+  moves: { gem: Gem; from: Pos; to: Pos }[];
+  spawns: { gem: Gem; to: Pos; fromRow: number }[];
+}
+interface Group { cells: Set<number>; maxLen: number; maxAxis: number; axes: Set<number>; cluster: boolean; color: number; }
+
+const POINTS_PER_GEM = 60;
+const SPECIAL_BONUS = [0, 120, 200, 400];
+
+export class Board {
+  static CLUSTERS = true;
+  static BOMB_RADIUS = 1;
+  /** Chance that a refilled gem avoids creating a free match (keeps cascades exciting but not endless). */
+  static REFILL_AVOID = 0.5;
+  cols: number; rows: number; nColors: number;
+  cells: Cell[][] = [];
+  private nextId = 1;
+  constructor(public def: LevelDef, public rng: Rng) {
+    this.rows = def.layout.length;
+    this.cols = Math.max(...def.layout.map((l) => l.length));
+    this.nColors = def.colors;
+    for (let c = 0; c < this.cols; c++) {
+      this.cells[c] = [];
+      for (let r = 0; r < this.rows; r++) {
+        const ch = def.layout[r][c] ?? ".";
+        this.cells[c][r] = {
+          c, r, exists: ch !== ".", gem: null,
+          ice: ch === "i" ? 1 : ch === "I" ? 2 : 0,
+          stone: ch === "s" ? 1 : ch === "S" ? 2 : 0,
+          chain: ch === "c" ? 1 : 0,
+        };
+      }
+    }
+    this.fillInitial();
+  }
+
+  // ---------- basics ----------
+  get(c: number, r: number): Cell | undefined {
+    if (c < 0 || r < 0 || c >= this.cols || r >= this.rows) return undefined;
+    const cell = this.cells[c][r];
+    return cell.exists ? cell : undefined;
+  }
+  inBounds(c: number, r: number) { return c >= 0 && r >= 0 && c < this.cols && r < this.rows; }
+  all(): Cell[] { const out: Cell[] = []; for (const col of this.cells) for (const cell of col) if (cell.exists) out.push(cell); return out; }
+  newGem(color?: number, special: Special = Special.None, axis = 0): Gem {
+    return { id: this.nextId++, color: color ?? Math.floor(this.rng() * this.nColors), special, axis };
+  }
+  movable(cell: Cell | undefined): cell is Cell & { gem: Gem } {
+    return !!cell && !!cell.gem && cell.stone === 0 && cell.chain === 0;
+  }
+  matchable(cell: Cell | undefined, color: number): boolean {
+    return !!cell && !!cell.gem && cell.stone === 0 && cell.gem.special !== Special.Prism && cell.gem.color === color;
+  }
+  canSwap(a: Pos, b: Pos): boolean {
+    return areAdjacent(a.c, a.r, b.c, b.r) && this.movable(this.get(a.c, a.r)) && this.movable(this.get(b.c, b.r));
+  }
+  count(fn: (c: Cell) => boolean) { return this.all().filter(fn).length; }
+  iceLeft() { return this.all().reduce((s, c) => s + c.ice, 0); }
+  stoneLeft() { return this.all().reduce((s, c) => s + c.stone, 0); }
+  chainLeft() { return this.all().reduce((s, c) => s + c.chain, 0); }
+
+  private fillInitial() {
+    for (const cell of this.all()) if (cell.stone === 0) cell.gem = this.newGem();
+    this.removeStartingMatches();
+    if (!this.findMove()) this.shuffle();
+  }
+  private removeStartingMatches() {
+    for (let guard = 0; guard < 200; guard++) {
+      const groups = this.findGroups();
+      if (!groups.length) return;
+      for (const g of groups) {
+        const cells = [...g.cells];
+        const cell = unkey(pick(this.rng, cells));
+        const gem = this.cells[cell.c][cell.r].gem!;
+        gem.color = (gem.color + 1 + Math.floor(this.rng() * (this.nColors - 1))) % this.nColors;
+      }
+    }
+  }
+
+  // ---------- matching ----------
+  findGroups(): Group[] {
+    const runs: { cells: number[]; axis: number; color: number; cluster: boolean }[] = [];
+    for (const cell of this.all()) {
+      if (!cell.gem || cell.stone || cell.gem.special === Special.Prism) continue;
+      const color = cell.gem.color;
+      for (let a = 0; a < 3; a++) {
+        const d = AXES[a];
+        const [pc, pr] = step(cell.c, cell.r, d, -1);
+        if (this.matchable(this.get(pc, pr), color)) continue; // not the start of a run
+        const run = [key(cell.c, cell.r)];
+        let [nc, nr] = step(cell.c, cell.r, d);
+        while (this.matchable(this.get(nc, nr), color)) { run.push(key(nc, nr)); [nc, nr] = step(nc, nr, d); }
+        if (run.length >= 3) runs.push({ cells: run, axis: a, color, cluster: false });
+      }
+      if (!Board.CLUSTERS) continue;
+      // hex "cluster": a rhombus of 4 same-coloured gems (two touching triangles) -> bomb
+      for (let i = 0; i < 6; i++) {
+        const d1 = RING[i], d2 = RING[(i + 1) % 6];
+        const p1 = step(cell.c, cell.r, d1), p2 = step(cell.c, cell.r, d2);
+        const p3 = step(p1[0], p1[1], d2);
+        if (this.matchable(this.get(...p1), color) && this.matchable(this.get(...p2), color) && this.matchable(this.get(...p3), color)) {
+          runs.push({ cells: [key(cell.c, cell.r), key(...p1), key(...p2), key(...p3)], axis: -1, color, cluster: true });
+        }
+      }
+    }
+    // merge runs that share cells
+    const groups: Group[] = [];
+    const owner = new Map<number, Group>();
+    for (const run of runs) {
+      const touching = new Set<Group>();
+      for (const k of run.cells) { const g = owner.get(k); if (g) touching.add(g); }
+      let g: Group;
+      if (touching.size === 0) {
+        g = { cells: new Set(), maxLen: 0, maxAxis: 0, axes: new Set(), cluster: false, color: run.color };
+        groups.push(g);
+      } else {
+        const list = [...touching];
+        g = list[0];
+        for (const other of list.slice(1)) {
+          other.cells.forEach((k) => g.cells.add(k));
+          other.axes.forEach((a) => g.axes.add(a));
+          if (other.maxLen > g.maxLen) { g.maxLen = other.maxLen; g.maxAxis = other.maxAxis; }
+          g.cluster ||= other.cluster;
+          groups.splice(groups.indexOf(other), 1);
+        }
+      }
+      for (const k of run.cells) { g.cells.add(k); owner.set(k, g); }
+      g.cells.forEach((k) => owner.set(k, g));
+      if (run.cluster) g.cluster = true;
+      else {
+        g.axes.add(run.axis);
+        if (run.cells.length > g.maxLen) { g.maxLen = run.cells.length; g.maxAxis = run.axis; }
+      }
+    }
+    return groups;
+  }
+
+  /** Swap two gems. Returns null (and swaps back) if the swap makes nothing happen. */
+  trySwap(a: Pos, b: Pos): { special: StepResult | null } | null {
+    if (!this.canSwap(a, b)) return null;
+    const ca = this.cells[a.c][a.r], cb = this.cells[b.c][b.r];
+    const ga = ca.gem!, gb = cb.gem!;
+    ca.gem = gb; cb.gem = ga;
+    // special interactions that fire even without a match
+    if (ga.special === Special.Prism || gb.special === Special.Prism || (ga.special !== Special.None && gb.special !== Special.None)) {
+      return { special: this.specialSwap(cb, ca) };
+    }
+    const groups = this.findGroups();
+    const hit = groups.some((g) => g.cells.has(key(a.c, a.r)) || g.cells.has(key(b.c, b.r)));
+    if (!hit) { ca.gem = ga; cb.gem = gb; return null; }
+    return { special: null };
+  }
+
+  private emptyStep(): StepResult {
+    return { removed: [], created: [], transformed: [], blasts: [], iceHits: [], stoneHits: [], chainHits: [], matchCells: [], collected: new Array(6).fill(0), gemsCleared: 0, points: 0, specialsMade: 0 };
+  }
+
+  /** Find matches and clear them. preferred = cells the player just swapped (specials spawn there). */
+  step(cascade: number, preferred: Pos[] = []): StepResult | null {
+    const groups = this.findGroups();
+    if (!groups.length) return null;
+    const res = this.emptyStep();
+    const toClear: number[] = [];
+    const create = new Map<number, Gem>();
+    const matchSet = new Set<number>();
+    for (const g of groups) {
+      g.cells.forEach((k) => { toClear.push(k); matchSet.add(k); });
+      let special = Special.None, axis = 0;
+      if (g.maxLen >= 5) special = Special.Prism;
+      else if (g.axes.size >= 2 || g.cluster) special = Special.Bomb;
+      else if (g.maxLen === 4) { special = Special.Line; axis = g.maxAxis; }
+      if (special !== Special.None) {
+        const cellsArr = [...g.cells];
+        let at = cellsArr.find((k) => preferred.some((p) => key(p.c, p.r) === k));
+        if (at === undefined) {
+          // pick the cell shared by most runs, else the middle one
+          at = cellsArr[Math.floor(cellsArr.length / 2)];
+        }
+        // only place on a cell that can hold a free gem
+        const pc = unkey(at);
+        const cell = this.cells[pc.c][pc.r];
+        if (cell.chain === 0 && !create.has(at)) {
+          create.set(at, this.newGem(g.color, special, axis));
+          res.points += SPECIAL_BONUS[special];
+          res.specialsMade++;
+        }
+      }
+    }
+    res.matchCells = [...matchSet].map(unkey);
+    this.clear(toClear, res, cascade, matchSet);
+    for (const [k, gem] of create) {
+      const p = unkey(k);
+      const cell = this.cells[p.c][p.r];
+      if (cell.stone === 0 && !cell.gem) { cell.gem = gem; res.created.push({ gem, ...p }); }
+    }
+    return res;
+  }
+
+  /** Clear a set of cells, chaining special gems. */
+  private clear(initial: number[], res: StepResult, cascade: number, matchSet: Set<number> = new Set(), triggered: Set<number> = new Set()) {
+    const queue = [...initial];
+    const seen = new Set<number>();
+    while (queue.length) {
+      const k = queue.shift()!;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      const { c, r } = unkey(k);
+      const cell = this.get(c, r);
+      if (!cell) continue;
+      if (cell.stone > 0) { cell.stone--; res.stoneHits.push({ c, r, left: cell.stone }); res.points += 40; continue; }
+      if (cell.chain > 0) { cell.chain--; res.chainHits.push({ c, r, left: cell.chain }); res.points += 40; continue; }
+      const gem = cell.gem;
+      if (!gem) continue;
+      if (cell.ice > 0) { cell.ice--; res.iceHits.push({ c, r, left: cell.ice }); res.points += 50; }
+      if (gem.special !== Special.None && !triggered.has(gem.id)) {
+        triggered.add(gem.id);
+        const targets = this.effectTargets(gem, c, r, res);
+        for (const t of targets) queue.push(t);
+      }
+      cell.gem = null;
+      res.removed.push({ gem, c, r });
+      if (gem.special !== Special.Prism) res.collected[gem.color]++;
+      res.gemsCleared++;
+      res.points += POINTS_PER_GEM * cascade;
+    }
+    // matches also crack stones / chains next to them
+    const hitNeighbours = new Set<number>();
+    matchSet.forEach((k) => {
+      const { c, r } = unkey(k);
+      for (const d of RING) {
+        const [nc, nr] = step(c, r, d);
+        const nk = key(nc, nr);
+        const n = this.get(nc, nr);
+        if (!n || seen.has(nk) || hitNeighbours.has(nk)) continue;
+        if (n.stone > 0) { hitNeighbours.add(nk); n.stone--; res.stoneHits.push({ c: nc, r: nr, left: n.stone }); res.points += 40; }
+      }
+    });
+  }
+
+  lineCells(c: number, r: number, a: number): number[] {
+    const out = [key(c, r)];
+    for (const sign of [1, -1]) {
+      const d: Dir = [AXES[a][0] * sign, AXES[a][1] * sign];
+      let [nc, nr] = step(c, r, d);
+      while (this.inBounds(nc, nr) || this.nearBounds(nc, nr)) {
+        if (this.inBounds(nc, nr)) out.push(key(nc, nr));
+        [nc, nr] = step(nc, nr, d);
+      }
+    }
+    return out;
+  }
+  private nearBounds(c: number, r: number) { return c >= -1 && c <= this.cols && r >= -2 && r <= this.rows + 1; }
+  radiusCells(c: number, r: number, rad: number): number[] {
+    const out: number[] = [];
+    for (const cell of this.all()) if (hexDist(c, r, cell.c, cell.r) <= rad) out.push(key(cell.c, cell.r));
+    return out;
+  }
+  colorCells(color: number): number[] {
+    return this.all().filter((cl) => cl.gem && cl.gem.special !== Special.Prism && cl.gem.color === color && cl.stone === 0).map((cl) => key(cl.c, cl.r));
+  }
+  mostCommonColor(): number {
+    const n = new Array(this.nColors).fill(0);
+    for (const cl of this.all()) if (cl.gem && cl.gem.special !== Special.Prism && !cl.stone) n[cl.gem.color]++;
+    return n.indexOf(Math.max(...n));
+  }
+
+  private effectTargets(gem: Gem, c: number, r: number, res: StepResult): number[] {
+    if (gem.special === Special.Line) {
+      res.blasts.push({ kind: "line", c, r, axis: gem.axis });
+      return this.lineCells(c, r, gem.axis);
+    }
+    if (gem.special === Special.Bomb) {
+      res.blasts.push({ kind: "bomb", c, r, radius: Board.BOMB_RADIUS });
+      return this.radiusCells(c, r, Board.BOMB_RADIUS);
+    }
+    const color = this.mostCommonColor();
+    const t = this.colorCells(color);
+    res.blasts.push({ kind: "prism", c, r, color, targets: t.map(unkey) });
+    return t;
+  }
+
+  /** Prism swaps and special+special combos. a = where the first gem ended up, b = the other. */
+  private specialSwap(target: Cell, other: Cell): StepResult {
+    const res = this.emptyStep();
+    const g1 = target.gem!, g2 = other.gem!;
+    const triggered = new Set<number>([g1.id, g2.id]);
+    const { c, r } = target;
+    const s1 = g1.special, s2 = g2.special;
+    let cells: number[] = [];
+    const isP = (s: Special) => s === Special.Prism;
+    if (isP(s1) && isP(s2)) {
+      res.blasts.push({ kind: "all", c, r });
+      cells = this.all().map((cl) => key(cl.c, cl.r));
+      res.points += 5000;
+    } else if (isP(s1) || isP(s2)) {
+      const prismCell = isP(s1) ? target : other;
+      const otherGem = isP(s1) ? g2 : g1;
+      const color = otherGem.color;
+      const t = this.colorCells(color);
+      if (otherGem.special === Special.Line || otherGem.special === Special.Bomb) {
+        // every gem of that colour becomes the same special, then they all fire
+        for (const k of t) {
+          const p = unkey(k);
+          const gem = this.cells[p.c][p.r].gem!;
+          if (gem.id === otherGem.id) continue;
+          gem.special = otherGem.special;
+          gem.axis = Math.floor(this.rng() * 3);
+          res.transformed.push({ gem, ...p });
+        }
+        triggered.delete(otherGem.id);
+        res.points += 1500;
+      }
+      res.blasts.push({ kind: "prism", c: prismCell.c, r: prismCell.r, color, targets: t.map(unkey) });
+      cells = [key(prismCell.c, prismCell.r), ...t];
+    } else {
+      const has = (s: Special) => s1 === s || s2 === s;
+      if (has(Special.Line) && !has(Special.Bomb)) {
+        res.blasts.push({ kind: "cross", c, r });
+        cells = [0, 1, 2].flatMap((a) => this.lineCells(c, r, a));
+      } else if (has(Special.Line) && has(Special.Bomb)) {
+        res.blasts.push({ kind: "thickcross", c, r });
+        const set = new Set<number>();
+        for (const n of [key(c, r), ...this.radiusCells(c, r, 1)]) {
+          const p = unkey(n);
+          for (let a = 0; a < 3; a++) this.lineCells(p.c, p.r, a).forEach((k) => set.add(k));
+        }
+        cells = [...set];
+      } else {
+        res.blasts.push({ kind: "bigbomb", c, r, radius: 2 });
+        cells = this.radiusCells(c, r, 2);
+      }
+      res.points += 800;
+      cells.push(key(other.c, other.r));
+    }
+    this.clear(cells, res, 1, new Set(), triggered);
+    return res;
+  }
+
+  /** Clear arbitrary cells (spells, finale). Specials in them fire. */
+  trigger(cells: Pos[], blast?: Blast): StepResult {
+    const res = this.emptyStep();
+    if (blast) res.blasts.push(blast);
+    this.clear(cells.map((p) => key(p.c, p.r)), res, 1);
+    return res;
+  }
+
+  // ---------- gravity ----------
+  gravity(): GravityResult {
+    const out: GravityResult = { moves: [], spawns: [] };
+    for (let c = 0; c < this.cols; c++) {
+      // walk bottom -> top, splitting the column into segments at fixed blockers
+      let segment: Cell[] = [];
+      let segIndex = 0;
+      const flush = (topOpen: boolean) => {
+        if (!segment.length) return;
+        const gems = segment.map((cl) => cl.gem).filter((g): g is Gem => !!g);
+        const before = new Map<number, Pos>();
+        segment.forEach((cl) => { if (cl.gem) before.set(cl.gem.id, { c: cl.c, r: cl.r }); });
+        segment.forEach((cl) => (cl.gem = null));
+        gems.forEach((g, i) => {
+          const cl = segment[i];
+          cl.gem = g;
+          const from = before.get(g.id)!;
+          if (from.r !== cl.r) out.moves.push({ gem: g, from, to: { c: cl.c, r: cl.r } });
+        });
+        const topRow = segment[segment.length - 1].r;
+        let n = 0;
+        for (let i = gems.length; i < segment.length; i++) {
+          const cl = segment[i];
+          const g = this.newGem(this.refillColor(cl));
+          cl.gem = g;
+          n++;
+          out.spawns.push({ gem: g, to: { c: cl.c, r: cl.r }, fromRow: (topOpen ? Math.min(-1, topRow - 1) : topRow - 1) - (n - 1) });
+        }
+        segment = [];
+        segIndex++;
+      };
+      for (let r = this.rows - 1; r >= 0; r--) {
+        const cell = this.cells[c][r];
+        if (!cell.exists) continue;
+        if (cell.stone > 0 || cell.chain > 0) { flush(false); continue; }
+        segment.push(cell);
+      }
+      flush(true);
+    }
+    return out;
+  }
+
+  private wouldMatch(cell: Cell, color: number): boolean {
+    for (const d of AXES) {
+      let n = 1;
+      for (const sign of [1, -1]) {
+        let [nc, nr] = step(cell.c, cell.r, d, sign);
+        while (this.matchable(this.get(nc, nr), color)) { n++; [nc, nr] = step(nc, nr, d, sign); }
+      }
+      if (n >= 3) return true;
+    }
+    return false;
+  }
+  private refillColor(cell: Cell): number {
+    const base = Math.floor(this.rng() * this.nColors);
+    if (this.rng() >= Board.REFILL_AVOID) return base;
+    for (let i = 0; i < this.nColors; i++) { const col = (base + i) % this.nColors; if (!this.wouldMatch(cell, col)) return col; }
+    return base;
+  }
+
+  // ---------- moves / shuffle ----------
+  findMove(): [Pos, Pos] | null {
+    for (const cell of this.all()) {
+      if (!this.movable(cell)) continue;
+      for (const d of RING.slice(0, 3)) {
+        const [nc, nr] = step(cell.c, cell.r, d);
+        const n = this.get(nc, nr);
+        if (!this.movable(n)) continue;
+        const ga = cell.gem!, gb = n.gem!;
+        if (ga.special === Special.Prism || gb.special === Special.Prism || (ga.special && gb.special)) return [{ c: cell.c, r: cell.r }, { c: nc, r: nr }];
+        cell.gem = gb; n.gem = ga;
+        const groups = this.findGroups();
+        cell.gem = ga; n.gem = gb;
+        const ka = key(cell.c, cell.r), kb = key(nc, nr);
+        if (groups.some((g) => g.cells.has(ka) || g.cells.has(kb))) return [{ c: cell.c, r: cell.r }, { c: nc, r: nr }];
+      }
+    }
+    return null;
+  }
+  /** Rearrange movable gems until there are no matches and at least one move. Returns moved gems. */
+  shuffle(): { gem: Gem; to: Pos }[] {
+    const cells = this.all().filter((cl) => this.movable(cl));
+    for (let tries = 0; tries < 60; tries++) {
+      const gems = shuffleInPlace(this.rng, cells.map((cl) => cl.gem!));
+      cells.forEach((cl, i) => (cl.gem = gems[i]));
+      if (tries > 30) for (const cl of cells) if (!cl.gem!.special && this.rng() < 0.3) cl.gem!.color = Math.floor(this.rng() * this.nColors);
+      if (!this.findGroups().length && this.findMove()) break;
+    }
+    if (this.findGroups().length) this.removeStartingMatches();
+    return cells.map((cl) => ({ gem: cl.gem!, to: { c: cl.c, r: cl.r } }));
+  }
+
+  /** Boss attack: petrify random plain gems. */
+  petrify(n: number): { gem: Gem; c: number; r: number }[] {
+    const cands = shuffleInPlace(this.rng, this.all().filter((cl) => this.movable(cl) && cl.gem!.special === Special.None && cl.ice === 0));
+    const out: { gem: Gem; c: number; r: number }[] = [];
+    for (const cl of cands.slice(0, n)) { out.push({ gem: cl.gem!, c: cl.c, r: cl.r }); cl.gem = null; cl.stone = 1; }
+    return out;
+  }
+  randomPlainGems(n: number): Cell[] {
+    return shuffleInPlace(this.rng, this.all().filter((cl) => this.movable(cl) && cl.gem!.special === Special.None)).slice(0, n);
+  }
+}
