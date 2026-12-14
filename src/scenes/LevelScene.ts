@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { setupView, text, goldText, View, tween, wait, buzz, shakeCam, punchScale } from "../ui/view";
+import { setupView, text, goldText, View, tween, wait, buzz, shakeCam, punchCam, setCamFree, setCamRest, settleCam, camRest, camBusy, stopCamFx } from "../ui/view";
 import { openSettings } from "../ui/settings";
 import { panel, button, iconButton, drawBars, drawPanel, modal, GOLD } from "../ui/widgets";
 import { GEM_PAL } from "../ui/textures";
@@ -959,14 +959,27 @@ export class LevelScene extends Phaser.Scene {
 
   /** Camera punch-zoom + shake, scaled to the combo. */
   private punch(zoom: number, shake: number) {
-    const cam = this.cameras.main, z = this.v.z;
-    const ps = punchScale();
-    if (ps > 0) {
-      this.tweens.killTweensOf(cam);
-      cam.setZoom(z);
-      this.tweens.add({ targets: cam, zoom: z * (1 + zoom * ps), duration: 110, yoyo: true, ease: "Sine.easeOut", onComplete: () => cam.setZoom(z) });
-    }
+    punchCam(this, zoom);
     if (shake > 3) shakeCam(this, 120 + shake * 18, Math.min(0.014, shake * 0.0009));
+  }
+
+  /** Safety net: whenever no camera effect is running, the camera sits exactly on its rest pose. */
+  update() { settleCam(this); }
+
+  /** Called when the real screen size changes mid-level. */
+  relayout() {
+    if (!this.v) return;
+    if (this.g && this.g.movesMade === 0 && !this.ended && !this.busy) { this.scene.restart({ id: this.def.id, boosters: this.preBoosters }); return; }
+    // keep the board state: refit the design space to the new width and keep the layout centred
+    const z = this.scale.width / 390;
+    this.v.z = z;
+    stopCamFx(this);
+    setCamRest(this, z, this.v.W / 2, this.v.H / 2);
+  }
+  /** Test hook: camera vs. its rest pose. */
+  camState() {
+    const c = this.cameras.main, r = camRest(this);
+    return { zoom: c.zoom, restZoom: r.z, scrollX: c.scrollX, scrollY: c.scrollY, restScrollX: r.cx - c.width / 2, restScrollY: r.cy - c.height / 2, busy: camBusy(this), w: c.width, h: c.height };
   }
 
   private async animateGravity(gr: GravityResult) {
@@ -1365,6 +1378,7 @@ export class LevelScene extends Phaser.Scene {
   /** Boss intro: lights dim, the camera pushes in on the boss, it roars, its name slams in and the HP bar fills. */
   private async bossIntro() {
     const { W, H } = this.v; const e = this.enemy; const cam = this.cameras.main; const z = this.v.z;
+    stopCamFx(this); setCamFree(this, true);
     const dark = this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.85); this.lTop.add(dark);
     e.bar.width = 0; this.hud.barHi.width = 0;
     await wait(this, 250);
@@ -1389,7 +1403,7 @@ export class LevelScene extends Phaser.Scene {
     cam.pan(W / 2, H / 2, 500, "Sine.easeInOut"); this.tweens.add({ targets: cam, zoom: z, duration: 500, ease: "Sine.inOut" });
     this.tweens.add({ targets: [dark, spot, name, sub], alpha: 0, duration: 500, onComplete: () => { dark.destroy(); spot.destroy(); name.destroy(); sub.destroy(); } });
     await wait(this, 520);
-    cam.centerOn(W / 2, H / 2); cam.setZoom(z);
+    setCamFree(this, false); // kills pan/zoom tweens and snaps exactly to the rest pose
     this.refreshEnemy();
     await wait(this, 300);
   }
@@ -1541,6 +1555,7 @@ export class LevelScene extends Phaser.Scene {
     return ALL_LEVELS[i + 1];
   }
   private go(scene: string, data?: object) {
+    stopCamFx(this); setCamFree(this, true);
     this.tweens.add({ targets: this.cameras.main, zoom: this.cameras.main.zoom * 1.05, duration: 300, ease: "Sine.easeIn" });
     this.cameras.main.fadeOut(300, 5, 3, 12);
     this.cameras.main.once("camerafadeoutcomplete", () => this.scene.start(scene, data));

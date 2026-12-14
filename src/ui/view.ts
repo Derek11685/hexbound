@@ -24,8 +24,7 @@ export function setupView(scene: Phaser.Scene, scrollY = 0): View {
   const z = scene.scale.width / DW;
   ZOOM = z;
   const H = scene.scale.height / z;
-  cam.setZoom(z);
-  cam.centerOn(DW / 2, scrollY + H / 2);
+  setCamRest(scene, z, DW / 2, scrollY + H / 2);
   const sa = safeArea();
   return { W: DW, H, z, top: sa.top, bottom: sa.bottom };
 }
@@ -67,31 +66,94 @@ export function buzz(ms: number | number[]) {
 // ---------- motion settings ----------
 /** 0 when screen shake is off, 1 for Low, 2 for Full. */
 export function shakeLevel() { return save.shake === "off" ? 0 : save.shake === "low" ? 1 : 2; }
-let activeShake: { stop: () => void } | null = null;
+
+// ---------- camera rest state ----------
+// Every scene's camera has one fixed rest pose (zoom + centre). Shake and punch are pure offsets from it,
+// computed fresh each frame and always ending exactly on it, so overlapping effects can never leave the view
+// zoomed or shifted. While "free" (a cinematic pan), shake falls back to relative offsets and punch is skipped.
+export interface CamRest { z: number; cx: number; cy: number; free: boolean; }
+interface CamFx { rest: CamRest; sx: number; sy: number; pz: number; shake?: Phaser.Tweens.Tween; punch?: Phaser.Tweens.Tween; }
+const camFx = new WeakMap<Phaser.Scene, CamFx>();
+function fxOf(scene: Phaser.Scene): CamFx {
+  let f = camFx.get(scene);
+  if (!f) {
+    f = { rest: { z: 1, cx: 0, cy: 0, free: false }, sx: 0, sy: 0, pz: 0 };
+    camFx.set(scene, f);
+    const ff = f;
+    scene.events.on(Phaser.Scenes.Events.SHUTDOWN, () => { ff.shake?.stop(); ff.punch?.stop(); ff.shake = ff.punch = undefined; ff.sx = ff.sy = ff.pz = 0; });
+  }
+  return f;
+}
+/** Puts the camera exactly on its rest pose plus the current shake/punch offsets. */
+function applyCam(scene: Phaser.Scene) {
+  const f = fxOf(scene), r = f.rest, cam = scene.cameras?.main;
+  if (r.free || !cam) return;
+  cam.setZoom(r.z * (1 + f.pz));
+  cam.centerOn(r.cx + f.sx, r.cy + f.sy);
+}
+export function setCamRest(scene: Phaser.Scene, z: number, cx: number, cy: number) {
+  const f = fxOf(scene); f.rest.z = z; f.rest.cx = cx; f.rest.cy = cy; applyCam(scene);
+}
+export function camRest(scene: Phaser.Scene): CamRest { return fxOf(scene).rest; }
+/** Cinematic mode on/off. Turning it off kills every effect and snaps exactly back to rest. */
+export function setCamFree(scene: Phaser.Scene, free: boolean) {
+  const f = fxOf(scene); f.rest.free = free;
+  if (!free) { scene.tweens.killTweensOf(scene.cameras.main); scene.cameras.main.panEffect.reset(); scene.cameras.main.zoomEffect.reset(); stopCamFx(scene); }
+}
+/** Stops shake and punch immediately and returns to the exact rest pose. */
+export function stopCamFx(scene: Phaser.Scene) {
+  const f = fxOf(scene); f.shake?.stop(); f.punch?.stop(); f.shake = f.punch = undefined; f.sx = f.sy = f.pz = 0; applyCam(scene);
+}
+export function camBusy(scene: Phaser.Scene) { const f = fxOf(scene); return !!(f.shake || f.punch) || f.rest.free; }
+/** Re-asserts the rest pose when no effect is running (safety net called from scene update). */
+export function settleCam(scene: Phaser.Scene) {
+  const f = fxOf(scene); if (f.shake || f.punch || f.rest.free) return;
+  const cam = scene.cameras.main, r = f.rest;
+  const ex = r.cx - cam.width * 0.5, ey = r.cy - cam.height * 0.5;
+  if (cam.zoom !== r.z || Math.abs(cam.scrollX - ex) > 1 || Math.abs(cam.scrollY - ey) > 1) { f.sx = f.sy = f.pz = 0; applyCam(scene); }
+}
+
 /**
  * Smooth camera shake: damped sine wobble (no random jitter), amplitude in design px, hard capped.
  * "intensity" uses the same scale as the old Phaser shake (0.006 gentle .. 0.014 big); Low = about half of the old force.
  */
 export function shakeCam(scene: Phaser.Scene, ms: number, intensity: number) {
   const lv = shakeLevel(); if (!lv) return;
-  const cam = scene.cameras.main;
+  const f = fxOf(scene), cam = scene.cameras.main;
   const amp = Math.min(lv === 1 ? 2.6 : 4.5, intensity * DW * 0.5 * lv);
   if (amp < 0.4) return;
-  activeShake?.stop();
+  f.shake?.stop(); f.shake = undefined;
   const dur = Math.min(650, ms * 0.7);
-  let px = 0, py = 0;
   const ph = Math.random() * 6;
-  const tw = scene.tweens.addCounter({
+  let rx = 0, ry = 0; // relative mode bookkeeping (cinematic pans only)
+  const off = (p: number) => { const env = (1 - p) * (1 - p) * Math.min(1, p * 12 + 0.25); return [Math.sin(p * dur * 0.034 + ph) * amp * env, Math.cos(p * dur * 0.027 + ph * 1.7) * amp * env * 0.8]; };
+  const end = () => {
+    if (f.rest.free) { cam.scrollX -= rx; cam.scrollY -= ry; } rx = ry = 0;
+    f.sx = f.sy = 0; if (f.shake === tw) f.shake = undefined; applyCam(scene);
+  };
+  const tw: Phaser.Tweens.Tween = scene.tweens.addCounter({
     from: 0, to: 1, duration: dur,
     onUpdate: (t) => {
-      const p = t.getValue() ?? 0, env = (1 - p) * (1 - p) * Math.min(1, p * 12 + 0.25);
-      const nx = Math.sin(p * dur * 0.034 + ph) * amp * env, ny = Math.cos(p * dur * 0.027 + ph * 1.7) * amp * env * 0.8;
-      cam.scrollX += nx - px; cam.scrollY += ny - py; px = nx; py = ny;
+      const [nx, ny] = off(t.getValue() ?? 0);
+      if (f.rest.free) { cam.scrollX += nx - rx; cam.scrollY += ny - ry; rx = nx; ry = ny; }
+      else { f.sx = nx; f.sy = ny; applyCam(scene); }
     },
-    onComplete: () => { cam.scrollX -= px; cam.scrollY -= py; px = py = 0; activeShake = null; },
+    onComplete: end, onStop: end,
   });
-  const me = { stop: () => { tw.stop(); cam.scrollX -= px; cam.scrollY -= py; px = py = 0; } };
-  activeShake = me;
+  f.shake = tw;
+}
+/** Camera punch-zoom: a quick in-and-out zoom around the rest pose. amount 0.02 = +2% at the peak. */
+export function punchCam(scene: Phaser.Scene, amount: number, ms = 220) {
+  const f = fxOf(scene); if (f.rest.free) return;
+  const a = amount * punchScale(); if (a <= 0) return;
+  f.punch?.stop(); f.punch = undefined;
+  const end = () => { f.pz = 0; if (f.punch === tw) f.punch = undefined; applyCam(scene); };
+  const tw: Phaser.Tweens.Tween = scene.tweens.addCounter({
+    from: 0, to: 1, duration: ms,
+    onUpdate: (t) => { const p = t.getValue() ?? 0; f.pz = a * Math.sin(Math.PI * p) * (1 - p * 0.3); applyCam(scene); },
+    onComplete: end, onStop: end,
+  });
+  f.punch = tw;
 }
 /** Scales camera punch-zoom: Off 0, Low 0.6, Full 1. */
 export function punchScale() { const l = shakeLevel(); return l === 0 ? 0 : l === 1 ? 0.6 : 1; }

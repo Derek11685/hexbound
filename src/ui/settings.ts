@@ -1,3 +1,4 @@
+import { lastMeasure } from "./viewport";
 import Phaser from "phaser";
 import { text, goldText } from "./view";
 import { button, modal, GOLD } from "./widgets";
@@ -36,7 +37,7 @@ function slider(scene: Phaser.Scene, c: Phaser.GameObjects.Container, x0: number
 }
 
 export function openSettings(scene: Phaser.Scene, W: number, H: number, o: Opts = {}) {
-  const pw = 340, ph = 452;
+  const pw = 340, ph = 470;
   const m = modal(scene, W, H, pw, ph, o.layer);
   const { c, px, py } = m;
   c.y = o.yOff ?? 0; if (o.depth) c.setDepth(o.depth);
@@ -65,6 +66,10 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, o: Opts 
   row("Sound effects", py + 284, () => save.sfx, () => sfx.setSfx(!save.sfx), () => save.sfxVol, (v) => sfx.setSfxVol(v), () => sfx.play("gem2", { vol: 0.8 }));
   c.add(button(scene, W / 2, py + 358, 190, 42, "CREDITS", () => openCredits(scene, W, H, o), "purple", 16));
   c.add(button(scene, W / 2, py + 408, 190, 42, "DONE", () => m.close(o.onClose), "gold", 17));
+  // tiny display diagnostics (helps check full-screen sizing on a real phone)
+  const lm = lastMeasure, cv = scene.game.canvas.getBoundingClientRect(), sa = getComputedStyle(document.getElementById("safe")!);
+  const diag = (lm ? "screen " + lm.screen.join("x") + " | view " + window.innerWidth + "x" + window.innerHeight + " | game " + Math.round(cv.width) + "x" + Math.round(cv.height) : "") + " | inset " + (parseFloat(sa.paddingTop) || 0) + "/" + (parseFloat(sa.paddingBottom) || 0) + (lm?.standalone ? " | app" : " | tab") + " | v0.4";
+  c.add(text(scene, W / 2, py + ph - 14, diag, 8, { color: "#7d70a0", fontStyle: "400", fontFamily: "Georgia, serif" }));
   return m;
 }
 

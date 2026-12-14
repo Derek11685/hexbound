@@ -7,13 +7,11 @@ import { TitleScene } from "./scenes/TitleScene";
 import { MapScene } from "./scenes/MapScene";
 import { LevelScene } from "./scenes/LevelScene";
 import { HeroesScene } from "./scenes/HeroesScene";
-import { measure, watchViewport } from "./ui/viewport";
+import { initialSize, watchViewport } from "./ui/viewport";
 
 // Render at the device's real pixel density, then scale the canvas back down with CSS zoom: crisp on retina.
 const dpr = Math.min(window.devicePixelRatio || 1, 3);
-const s0 = measure();
-const appEl = document.getElementById("app");
-if (appEl) { appEl.style.width = s0.w + "px"; appEl.style.height = s0.h + "px"; }
+const s0 = initialSize(); // also pins html, body and #app to the real screen size
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -29,15 +27,16 @@ const game = new Phaser.Game({
 });
 
 watchViewport((w, h) => {
+  // only real screen-size changes get here (debounced and confirmed); every scene does a full relayout
   const nw = Math.round(w * dpr), nh = Math.round(h * dpr);
   if (nw === game.scale.width && nh === game.scale.height) return;
   game.scale.resize(nw, nh);
   game.scale.setZoom(1 / dpr);
-  // simple scenes just rebuild; the level keeps its state and only re-fits the camera
   for (const sc of game.scene.getScenes(true)) {
+    sc.cameras.main.setSize(nw, nh);
     const k = sc.scene.key;
     if (k === "Title" || k === "Map" || k === "Heroes") sc.scene.restart(k === "Map" ? { chapter: (sc as any).chapter } : undefined);
-    else if (k === "Level") sc.cameras.main.setZoom(nw / 390);
+    else if (k === "Level") (sc as any).relayout?.();
   }
 });
 document.addEventListener("gesturestart", (e) => e.preventDefault());
