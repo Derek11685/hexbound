@@ -65,7 +65,7 @@ export class TitleScene extends Phaser.Scene {
     text(this, W / 2, py + 52, "Chapter " + ch.id + " · " + ch.name, 13, { color: "#cdb98a", stroke: "#000", strokeThickness: 2 });
 
     iconButton(this, W - 30, v.top + 30, 17, drawGear, () => openSettings(this, W, H));
-    text(this, W / 2, H - v.bottom - 14, "v0.7 · music & art made for Hexbound", 10, { color: "#8a7aa8" });
+    text(this, W / 2, H - v.bottom - 14, "v0.7.1 · music & art made for Hexbound", 10, { color: "#8a7aa8" });
     this.cameras.main.fadeIn(600, 5, 3, 12);
   }
 }

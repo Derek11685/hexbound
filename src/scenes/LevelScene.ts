@@ -4,7 +4,7 @@ import { openSettings } from "../ui/settings";
 import { panel, button, iconButton, drawBars, drawPanel, modal, GOLD } from "../ui/widgets";
 import { GEM_PAL } from "../ui/textures";
 import { sfx } from "../audio/sfx";
-import { save, persist, recordWin } from "../meta/save";
+import { save, persist, recordWin, flushSave } from "../meta/save";
 import { hooks, economy, BoosterId } from "../meta/economy";
 import { levelById, chapterOf, ALL_LEVELS, levelRewards, partyRank, BOOSTERS, IN_BOOSTERS, DAILY_ID, claimDaily, rankXp, CHAPTER_STYLE } from "../meta/progression";
 import { Game, HEROES, CHARGE_MAX, ENEMIES, heroPower, AfterMove, BossAttack } from "../engine/game";
@@ -1695,6 +1695,7 @@ export class LevelScene extends Phaser.Scene {
     this.refreshHud();
     const stars = this.g.stars();
     let rewards = { gold: 0, xp: 0 };
+    const rankBefore = partyRank();
     let daily: { gold: number } | null = null;
     if (this.def.id === DAILY_ID) daily = claimDaily();
     else {
@@ -1703,8 +1704,25 @@ export class LevelScene extends Phaser.Scene {
       rewards = levelRewards(this.def, stars, this.g.kills, first);
     }
     hooks.levelWin(this.def.id, stars);
+    // v0.7.1: no Victory popup. Save everything first, then go straight back to the map, which shows the
+    // rewards as a short toast and walks the hero marker on to the next level.
+    const rankAfter = partyRank();
+    await flushSave();
     await wait(this, 300);
-    this.resultPanel(true, stars, daily ? { gold: daily.gold, xp: 0 } : rewards);
+    const nextDef = this.nextLevel();
+    const isDaily = this.def.id === DAILY_ID;
+    const chapter = isDaily ? (save.chapter || this.def.chapter || 1) : nextDef ? (nextDef.chapter ?? 1) : (this.def.chapter ?? 1);
+    this.go("Map", {
+      chapter,
+      winReturn: {
+        id: this.def.id, stars, score: this.g.score,
+        gold: daily ? daily.gold : rewards.gold, xp: daily ? 0 : rewards.xp,
+        booster: daily ? BOOSTERS[(daily as unknown as { booster: BoosterId }).booster].name : undefined,
+        rankUp: rankAfter > rankBefore ? rankAfter : 0,
+        boss: this.isBoss, daily: isDaily, chapterDone: !!nextDef && (nextDef.chapter ?? 1) !== (this.def.chapter ?? 1),
+        allDone: !nextDef && !isDaily,
+      },
+    });
   }
   private async lose() {
     if (this.ended) return; this.ended = true; this.busy = true; this.stopHint();

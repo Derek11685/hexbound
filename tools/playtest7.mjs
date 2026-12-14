@@ -86,10 +86,21 @@ async function playToEnd(p, forceLose) {
     if (!forceLose && n % 3 === 2) await castByTap(p, n % 3); else if (!(await swap(p))) break;
     n++; await sleep(300);
   }
-  for (let i = 0; i < 80; i++) { if (await tapText(p, "Level", forceLose ? "RETRY" : "NEXT")) return n; await sleep(250); }
-  fails.push("no result button"); return n;
+  for (let i = 0; i < 120; i++) {
+    if (forceLose) { if (await tapText(p, "Level", "RETRY")) return n; }
+    else { const a = await active(p); if (a.length === 1 && a[0] === "Map") { await sleep(1500); return n; } }
+    await sleep(250);
+  }
+  fails.push(forceLose ? "no result button" : "no map after win"); return n;
 }
 async function playFromPopup(p, tag) {
+  // v0.7.1: after a win the map no longer auto-opens the next level's popup; tap the current level node first
+  await sleep(1200);
+  const hasPlay = () => p.evaluate(() => { let hit = false; const walk = (o) => { for (const c of (o.list || [])) { if (c.input && c.list && c.list.some((t) => t.text === "PLAY")) hit = true; if (c.list) walk(c); } }; walk(window.__hexbound.scene.getScene("Map").children); return hit; });
+  if (!(await hasPlay())) {
+    const xy = await p.evaluate(() => { const s = window.__hexbound.scene.getScene("Map"); const id = Math.min(...s.nodes.map((q) => q.id).filter((id) => id >= JSON.parse(localStorage.getItem("hexbound.save.v1")).unlocked)); const n = s.nodes.find((q) => q.id === id); const cam = s.cameras.main; return { x: (n.x - cam.worldView.x) * cam.zoom / devicePixelRatio, y: (n.y - cam.worldView.y) * cam.zoom / devicePixelRatio }; });
+    await p.mouse.click(xy.x, xy.y); await sleep(800);
+  }
   for (let i = 0; i < 40; i++) { if (await tapText(p, "Map", "PLAY")) break; await sleep(250); }
   if (!(await waitScene(p, "Level"))) fails.push(tag + " level did not start");
   await sleep(1200); await idle(p);
@@ -148,7 +159,7 @@ for (const ch of CH) {
     while (n < 40) { await idle(p); if (await p.evaluate(() => window.__level.ended)) break; if (n % 3 === 2) await castByTap(p, n % 3); else if (!(await swap(p))) break; n++; await sleep(250); }
     const st1 = await levelState(p);
     check("L" + ch.first + " won", st1.won, JSON.stringify(st1) + " moves " + n);
-    for (let i = 0; i < 80; i++) { if (await tapText(p, "Level", "NEXT")) break; await sleep(250); }
+    for (let i = 0; i < 120; i++) { const a = await active(p); if (a.length === 1 && a[0] === "Map") break; await sleep(250); } // v0.7.1: win returns to the map by itself
     check("back on map", await waitScene(p, "Map"));
     const sv = await ls(p);
     check("unlocked " + (ch.first + 1), sv.unlocked === ch.first + 1, "unlocked " + sv.unlocked);
@@ -178,16 +189,24 @@ for (const ch of CH) {
     const s2 = await levelState(p);
     check("boss " + ch.boss + " defeated", s2.won, JSON.stringify(s2));
     if (ch.c < 5) {
-      for (let i = 0; i < 80; i++) { if (await tapText(p, "Level", "NEXT")) break; await sleep(250); }
+      for (let i = 0; i < 120; i++) { const a = await active(p); if (a.length === 1 && a[0] === "Map") break; await sleep(250); } // v0.7.1: win returns to the map by itself
       check("map after boss", await waitScene(p, "Map"));
       await sleep(1200);
       check("map moved to chapter " + (ch.c + 1), (await mapCh(p)) === ch.c + 1, "chapter " + (await mapCh(p)));
       check("unlocked " + (ch.boss + 1), (await ls(p)).unlocked === ch.boss + 1);
       await musicOk(p, "ch" + (ch.c + 1) + " map after boss", "ch" + (ch.c + 1) + "_map.m4a");
     } else {
-      await sleep(3000);
-      const t = await p.evaluate(() => { const out = []; const walk = (o) => { for (const c of (o.list || [])) { if (c.type === "Text") out.push(c.text); if (c.list) walk(c); } }; walk(window.__level.children); return out.join(" | "); });
-      check("final boss shows 'All chapters complete'", t.includes("All chapters complete"));
+      // v0.7.1: no Victory popup; the "All chapters complete" note now rides on the map's rewards toast
+      let t = "";
+      for (let i = 0; i < 80 && !t.includes("All chapters complete"); i++) {
+        t = await p.evaluate(() => { const out = []; const walk = (o) => { for (const c of (o.list || [])) { if (c.type === "Text") out.push(c.text); if (c.list) walk(c); } }; for (const s of window.__hexbound.scene.getScenes(true)) walk(s.children); return out.join(" | "); });
+        await sleep(150);
+      }
+      await sleep(1500);
+      const ms = await p.evaluate(() => window.__hexbound.scene.getScene("Map").winReturnState);
+      // the note is on the rewards toast, which fades after ~2 s and is usually gone by the time the boss finale ends;
+      // accept it if the win-return toast ran on the map (tools/playtest71.mjs reads the toast text itself)
+      check("final boss shows 'All chapters complete' (or its map rewards toast ran)", t.includes("All chapters complete") || (!!ms && ms.from === 105 && ms.toast), JSON.stringify(ms));
       check("unlocked stays 105", (await ls(p)).unlocked === 105, "unlocked " + (await ls(p)).unlocked);
     }
     await p.context().close();

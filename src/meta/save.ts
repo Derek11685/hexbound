@@ -79,6 +79,9 @@ export function persist() {
   if (saveStatus.ready) void mirrorNow();
 }
 
+/** Write the save now (localStorage + IndexedDB mirror) and resolve once the mirror write has finished. */
+export function flushSave(): Promise<unknown> { persist(); return chain; }
+
 /** Ask the browser to keep our storage (iOS may otherwise evict it). Safe to call repeatedly. */
 export async function requestPersistentStorage() {
   try {

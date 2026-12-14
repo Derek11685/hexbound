@@ -8,6 +8,9 @@ import { economy, BoosterId } from "../meta/economy";
 import { CHAPTERS, CHESTS, chestState, openChest, BOOSTERS, PRE_BOOSTERS, dailyAvailable, DAILY_ID, levelById, maxChapter, CHAPTER_STYLE } from "../meta/progression";
 import { LevelDef, COLORS } from "../engine/types";
 
+/** Passed from a won level (v0.7.1) so the map can celebrate without a popup. */
+export interface WinReturn { id: number; stars: number; score: number; gold: number; xp: number; booster?: string; rankUp: number; boss: boolean; daily: boolean; chapterDone: boolean; allDone: boolean; }
+
 export class MapScene extends Phaser.Scene {
   private v!: View;
   private WH = 1600;
@@ -16,14 +19,21 @@ export class MapScene extends Phaser.Scene {
   private popup: Phaser.GameObjects.Container | null = null;
   private nodes: { x: number; y: number; id: number; r: number }[] = [];
   private chestNodes: { x: number; y: number; id: string; c: Phaser.GameObjects.Container }[] = [];
+  private nodeStars = new Map<number, Phaser.GameObjects.Image[]>();
+  private marker: Phaser.GameObjects.Container | null = null;
+  private winReturn: WinReturn | null = null;
+  /** Test/debug: what the last win-return animation did. */
+  winReturnState: { from: number; to: number; moved: boolean; toast: boolean; starsPopped: number } | null = null;
   private chapter = 1;
   private goldText!: Phaser.GameObjects.Text;
   constructor() { super("Map"); }
 
-  init(data: { chapter?: number; autostart?: number }) {
+  init(data: { chapter?: number; autostart?: number; winReturn?: WinReturn }) {
     const maxCh = maxChapter(save.unlocked);
     this.chapter = Math.max(1, Math.min(maxCh, data?.chapter ?? save.chapter ?? 1) || 1);
     (this as any).autostart = data?.autostart;
+    this.winReturn = data?.winReturn ?? null;
+    this.winReturnState = null;
   }
 
   create() {
@@ -36,7 +46,7 @@ export class MapScene extends Phaser.Scene {
     sfx.musicFor(ch.id, "map");
     this.WH = Math.max(H, 1750);
     const WH = this.WH;
-    this.popup = null; this.nodes = []; this.chestNodes = [];
+    this.popup = null; this.nodes = []; this.chestNodes = []; this.nodeStars = new Map(); this.marker = null;
     const bg = this.add.image(W / 2, WH / 2, ch.map);
     bg.setScale(Math.max(W / bg.width, WH / bg.height));
     const vign = this.add.image(W / 2, WH / 2, "vignette").setDisplaySize(W * 1.2, WH * 1.05).setAlpha(0.7);
@@ -45,9 +55,13 @@ export class MapScene extends Phaser.Scene {
     // node positions along a winding road, bottom -> top
     const pts: Phaser.Math.Vector2[] = [];
     const n = LEVELS.length;
+    // v0.7.1: the boss portrait is much bigger than a level node, so the last stretch of road (level before the
+    // boss -> boss) gets extra length; otherwise the portrait covered that level's node and stars.
+    const topY = this.v.top + 235; // keep the boss portrait (and its marker) clear of the header
+    const bossGap = 150;
+    const stepY = (WH - 170 - topY - bossGap) / (n - 2);
     for (let i = 0; i < n; i++) {
-      const topY = this.v.top + 235; // keep the boss portrait (and its marker) clear of the header
-      const y = WH - 170 - i * ((WH - 170 - topY) / (n - 1));
+      const y = i === n - 1 ? topY : WH - 170 - i * stepY;
       const x = i === n - 1 ? W / 2 : W / 2 + Math.sin(i * 0.9 + (this.chapter - 1) * 1.7) * 110;
       pts.push(new Phaser.Math.Vector2(x, y));
     }
@@ -92,6 +106,7 @@ export class MapScene extends Phaser.Scene {
       // medallion centred over its node; the pin tip touches the node's top edge
       const nr = LEVELS[ci].boss ? 38 : 25;
       const marker = this.add.container(cur.x, cur.y - nr - 30 - (LEVELS[ci].boss ? 18 : 0));
+      this.marker = marker;
       const ring = this.add.image(0, 0, "iconbtn").setDisplaySize(44, 44);
       const face = this.add.image(0, 0, "hero_lumi").setDisplaySize(30, 30);
       const pin = this.add.graphics(); pin.fillStyle(0x000000, 0.35).fillTriangle(-6, 18, 6, 18, 0, 30); pin.fillStyle(GOLD, 1).fillTriangle(-6, 17, 6, 17, 0, 28);
@@ -174,6 +189,8 @@ export class MapScene extends Phaser.Scene {
       this.tweens.addCounter({ from: vel * 14, to: 0, duration: 500, ease: "Quad.out", onUpdate: (tw) => { this.scrollY = Phaser.Math.Clamp(this.scrollY - (tw.getValue() ?? 0) * 0.12, 0, WH - H); this.applyScroll(); } });
     });
     this.cameras.main.fadeIn(400, 5, 3, 12);
+    const wr = this.winReturn; this.winReturn = null;
+    if (wr) this.time.delayedCall(420, () => this.celebrateWin(wr, LEVELS, pts));
     const auto = (this as any).autostart as number | undefined;
     if (auto) { const d = levelById(auto); if (d && d.id <= save.unlocked) this.time.delayedCall(350, () => this.openPopup(d)); }
   }
@@ -196,9 +213,14 @@ export class MapScene extends Phaser.Scene {
     g.generateTexture("coin_ui", 64, 64); g.destroy();
   }
   private go(scene: string, data?: object) { goScene(this, scene, data); }
+  private pinBanner() {
+    const c = (this as any).rewardBanner as Phaser.GameObjects.Container | null;
+    if (c && c.active) c.y = this.scrollY + (c as any).pinY + ((c as any).slide ?? 0);
+  }
   private applyScroll() {
     setupView(this, this.scrollY);
     if (this.header) this.header.y = this.scrollY;
+    this.pinBanner();
   }
 
   private makeNode(x: number, y: number, def: LevelDef, unlocked: boolean, isCurrent: boolean) {
@@ -224,10 +246,14 @@ export class MapScene extends Phaser.Scene {
       if (unlocked) c.add(goldText(text(this, 0, 1, String(def.id), 17, { fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 })));
     }
     const st = save.stars[def.id] ?? 0;
-    if (unlocked) for (let i = 0; i < 3; i++) {
-      const s = this.add.image((i - 1) * 15, r + 8 + (i === 1 ? 3 : 0), "ustar_p").setDisplaySize(17, 17);
-      if (i >= st) s.setTint(0x2a2238);
-      c.add(s);
+    if (unlocked) {
+      const stars: Phaser.GameObjects.Image[] = [];
+      for (let i = 0; i < 3; i++) {
+        const s = this.add.image((i - 1) * 15, r + 8 + (i === 1 ? 3 : 0), "ustar_p").setDisplaySize(17, 17);
+        if (i >= st) s.setTint(0x2a2238);
+        c.add(s); stars.push(s);
+      }
+      this.nodeStars.set(def.id, stars);
     }
     if (isCurrent) {
       const glow = this.add.image(x, y, "glow").setDisplaySize(r * 3.4, r * 3.4).setTint(0xffe08a).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.7);
@@ -310,6 +336,97 @@ export class MapScene extends Phaser.Scene {
     const close = () => m.close(() => (this.popup = null));
     if (avail) m.c.add(button(this, W / 2 + 64, py + 244, 130, 48, "PLAY", () => { this.popup = null; this.go("Level", { id: DAILY_ID }); }, "gold", 19));
     m.c.add(button(this, avail ? W / 2 - 70 : W / 2, py + 244, 110, 48, "CLOSE", close, "purple", 16));
+  }
+
+  private markerOffset(def: LevelDef) { const nr = def.boss ? 38 : 25; return nr + 30 + (def.boss ? 18 : 0); }
+
+  /** v0.7.1: after a win, pop the new stars on the completed node, walk the hero marker to the next level and show the rewards toast. */
+  private celebrateWin(wr: WinReturn, LEVELS: readonly LevelDef[], pts: Phaser.Math.Vector2[]) {
+    const state = { from: wr.id, to: Math.min(save.unlocked, LEVELS[LEVELS.length - 1].id), moved: false, toast: false, starsPopped: 0 };
+    this.winReturnState = state;
+    const fi = LEVELS.findIndex((l) => l.id === wr.id);
+    const stars = this.nodeStars.get(wr.id);
+    if (fi >= 0 && stars) {
+      for (let i = 0; i < Math.min(wr.stars, stars.length); i++) {
+        const st = stars[i]; const sc = st.scaleX;
+        st.clearTint().setScale(sc * 3.2).setAlpha(0).setAngle(-50);
+        this.tweens.add({ targets: st, scale: sc, alpha: 1, angle: 0, delay: 150 + i * 220, duration: 320, ease: "Back.out", onComplete: () => {
+          sfx.star(i);
+          const wp = pts[fi];
+          const b = this.add.image(wp.x + st.x, wp.y + st.y, "glow").setDisplaySize(40, 40).setTint(0xffe08a).setBlendMode(Phaser.BlendModes.ADD);
+          this.tweens.add({ targets: b, alpha: 0, scale: b.scale * 1.8, duration: 450, onComplete: () => b.destroy() });
+        } });
+        state.starsPopped++;
+      }
+    }
+    // walk the marker from the completed node to the current (next) node when both are on this map
+    const marker = this.marker;
+    const ti = LEVELS.findIndex((l) => l.id === state.to);
+    if (marker && fi >= 0 && ti >= 0 && ti !== fi && !wr.daily) {
+      const from = pts[fi], to = pts[ti];
+      const fy = from.y - this.markerOffset(LEVELS[fi]), ty = to.y - this.markerOffset(LEVELS[ti]);
+      this.tweens.killTweensOf(marker);
+      marker.setPosition(from.x, fy);
+      const mid = { x: (from.x + to.x) / 2 + (to.x >= from.x ? 26 : -26), y: Math.min(fy, ty) - 40 };
+      const curve = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(from.x, fy), new Phaser.Math.Vector2(mid.x, mid.y), new Phaser.Math.Vector2(to.x, ty));
+      const delay = 250 + state.starsPopped * 220;
+      this.tweens.addCounter({ from: 0, to: 1, delay, duration: 900, ease: "Sine.inOut", onStart: () => sfx.whoosh(), onUpdate: (tw) => { const v = tw.getValue() ?? 0; const q = curve.getPoint(v); marker.setPosition(q.x, q.y - Math.abs(Math.sin(v * Math.PI * 3)) * 6); },
+        onComplete: () => { marker.setPosition(to.x, ty); state.moved = true; sfx.star(1); this.tweens.add({ targets: marker, y: ty - 6, duration: 700, yoyo: true, repeat: -1, ease: "Sine.inOut" }); } });
+    } else if (marker && wr.chapterDone) {
+      // arrived in a new chapter: the marker drops onto the first node
+      const ty = marker.y; marker.y = ty - 60; marker.setAlpha(0);
+      this.tweens.add({ targets: marker, y: ty, alpha: 1, delay: 300, duration: 500, ease: "Bounce.out", onComplete: () => { state.moved = true; } });
+    }
+    this.rewardToast(wr);
+    state.toast = true;
+  }
+
+  private rewardToast(wr: WinReturn) {
+    const { W } = this.v;
+    const rankLine = wr.rankUp > 0;
+    const tw = 330, th = rankLine ? 104 : 80;
+    const top = this.v.top + 6 + 54 + 22 + 15 + 10; // just under the chapter/star pill
+    // scene-level (not inside the header container, whose panels would draw over it), pinned below the header while scrolling
+    const c = this.add.container(W / 2, this.scrollY + top + th / 2 - 30).setDepth(140).setAlpha(0);
+    (c as any).pinY = top + th / 2;
+    const g = this.add.graphics();
+    g.fillStyle(0x000000, 0.4).fillRoundedRect(-tw / 2 + 2, -th / 2 + 4, tw, th, 16);
+    g.fillStyle(0x1a0f2e, 0.95).fillRoundedRect(-tw / 2, -th / 2, tw, th, 16);
+    g.fillStyle(0x3a2360, 0.55).fillRoundedRect(-tw / 2 + 4, -th / 2 + 4, tw - 8, th * 0.42, 12);
+    g.lineStyle(2.5, GOLD, 1).strokeRoundedRect(-tw / 2, -th / 2, tw, th, 16);
+    g.lineStyle(1, 0xffe08a, 0.45).strokeRoundedRect(-tw / 2 + 4, -th / 2 + 4, tw - 8, th - 8, 12);
+    c.add(g);
+    const titleStr = wr.daily ? "Trial Complete!" : wr.boss ? "Boss Defeated!" : "Level " + wr.id + " Complete!";
+    const title = goldText(text(this, wr.daily ? 0 : -34, -th / 2 + 20, titleStr, 17, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 }));
+    if (title.width > (wr.daily ? tw - 30 : 190)) title.setScale((wr.daily ? tw - 30 : 190) / title.width);
+    c.add(title);
+    if (!wr.daily) for (let i = 0; i < 3; i++) {
+      const sx = tw / 2 - 66 + i * 22, sy = -th / 2 + 20 - (i === 1 ? 2 : 0);
+      c.add(this.add.image(sx, sy, "ustar_p").setDisplaySize(i === 1 ? 22 : 19, i === 1 ? 22 : 19).setTint(i < wr.stars ? 0xffffff : 0x2a2238));
+    }
+    this.ensureCoin();
+    const ry = -th / 2 + 50;
+    const scoreT = text(this, 0, ry, "Score " + wr.score.toLocaleString(), 13, { fontStyle: "900", color: "#f7ead0", stroke: "#000", strokeThickness: 3 }).setOrigin(0, 0.5);
+    const coin = this.add.image(0, ry, "coin_ui").setDisplaySize(18, 18);
+    const goldT = text(this, 0, ry, "+" + wr.gold, 14, { fontStyle: "900", color: "#ffe08a", stroke: "#000", strokeThickness: 3 }).setOrigin(0, 0.5);
+    const xpT = text(this, 0, ry, wr.xp ? "+" + wr.xp + " XP" : wr.booster ? "+1 " + wr.booster : "", 13, { fontStyle: "900", color: "#b6e3ff", stroke: "#000", strokeThickness: 3 }).setOrigin(0, 0.5);
+    const gap = 12, total = scoreT.width + gap + 18 + 3 + goldT.width + (xpT.text ? gap + xpT.width : 0);
+    let x = -total / 2;
+    scoreT.x = x; x += scoreT.width + gap;
+    coin.x = x + 9; x += 18 + 3;
+    goldT.x = x; x += goldT.width + gap;
+    xpT.x = x;
+    c.add([scoreT, coin, goldT, xpT]);
+    if (rankLine) c.add(goldText(text(this, 0, th / 2 - 18, "★ Party Rank " + wr.rankUp + "! ★", 15, { fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 })));
+    else if (wr.allDone) c.add(text(this, 0, th / 2 + 16, "All chapters complete! More regions coming soon.", 12, { color: "#ffe7a6", stroke: "#000", strokeThickness: 3 }));
+    else if (wr.chapterDone) c.add(text(this, 0, th / 2 + 16, "New chapter unlocked: " + CHAPTERS[this.chapter - 1].name + "!", 12, { color: "#ffe7a6", stroke: "#000", strokeThickness: 3 }));
+    (this as any).rewardBanner = c;
+    c.setScale(0.85);
+    this.tweens.add({ targets: c, alpha: 1, scale: 1, duration: 280, ease: "Back.out" });
+    const slide = { v: -30 };
+    this.tweens.add({ targets: slide, v: 0, duration: 280, ease: "Back.out", onUpdate: () => { (c as any).slide = slide.v; this.pinBanner(); } });
+    if (wr.gold) this.time.delayedCall(350, () => sfx.coins());
+    this.tweens.add({ targets: c, alpha: 0, delay: 2300, duration: 400, onComplete: () => { c.destroy(); (this as any).rewardBanner = null; } });
   }
 
   private toast(msg: string) {
