@@ -6,8 +6,8 @@ import ch1 from "../data/chapter1.json";
 import ch2 from "../data/chapter2.json";
 
 export const CHAPTERS = [
-  { id: 1, name: "Emberwood Vale", map: "map_bg", bg: "forest_bg2", music: "battle", bossMusic: "boss", levels: ch1.levels as LevelDef[] },
-  { id: 2, name: "Frostfang Peaks", map: "frost_map", bg: "frost_bg", music: "battle_frost", bossMusic: "boss_frost", levels: ch2.levels as LevelDef[] },
+  { id: 1, name: "Emberwood Vale", map: "map_bg", bg: "forest_bg2", levels: ch1.levels as LevelDef[] },
+  { id: 2, name: "Frostfang Peaks", map: "frost_map", bg: "frost_bg", levels: ch2.levels as LevelDef[] },
 ] as const;
 export const ALL_LEVELS: LevelDef[] = CHAPTERS.flatMap((c) => c.levels);
 export function levelById(id: number): LevelDef | undefined { return id === DAILY_ID ? dailyLevel() : ALL_LEVELS.find((l) => l.id === id); }

@@ -32,7 +32,7 @@ export class MapScene extends Phaser.Scene {
     const ch = CHAPTERS[this.chapter - 1];
     const LEVELS = ch.levels;
     save.chapter = this.chapter; persist();
-    sfx.music("map");
+    sfx.musicFor(ch.id, "map");
     this.WH = Math.max(H, 1750);
     const WH = this.WH;
     this.popup = null; this.nodes = []; this.chestNodes = [];

@@ -4,17 +4,20 @@ import { save, persist } from "../meta/save";
 
 export const SFX_NAMES = ["arrow1", "arrow2", "arrow_hit", "bomb", "bomb_fire", "chain_break", "chest_open", "click", "coins", "corrupt", "enemy_die", "enemy_hurt1", "enemy_hurt2", "gem1", "gem2", "gem3", "gem4", "goblin", "hero_ready", "hit", "ice_crack", "line_blast", "lose", "portal", "prism", "roar_beast", "roar_dragon", "roar_wyrm", "rune_tick", "shatter1", "shatter2", "shatter3", "sparkle1", "sparkle2", "special_create", "spell_arcane", "spell_frost", "spell_lightning", "star", "stone_break", "stone_hit", "tick", "trap", "victory_big", "whoosh", "win"] as const;
 export type SfxName = (typeof SFX_NAMES)[number];
-export type MusicKey = "map" | "battle" | "boss" | "battle_frost" | "boss_frost";
+export type MusicKind = "map" | "battle" | "boss";
+/** Legacy keys (battle_frost / boss_frost = Chapter 2) are still accepted. */
+export type MusicKey = MusicKind | "battle_frost" | "boss_frost";
+type TrackTable = Record<string, string>;
 
 class AudioMan {
   ctx: AudioContext | null = null;
   private sfxBus!: GainNode; private musicBus!: GainNode;
   private buf = new Map<string, AudioBuffer>();
   private last = new Map<string, number>();
-  private tracks: Record<string, string> = {};
+  private chapters: Record<string, TrackTable> = {};
   private base = "";
   private cur: { key: string; el: HTMLAudioElement; gain: GainNode } | null = null;
-  private wanted: MusicKey | null = null;
+  private wanted: string | null = null;
   private unlocked = false;
 
   get sfxOn() { return save.sfx; }
@@ -32,7 +35,13 @@ class AudioMan {
   /** Fetch + decode every SFX (small files) and read the music manifest. */
   async preload(base: string) {
     this.base = base; this.ensure();
-    try { this.tracks = await (await fetch(base + "music/tracks.json")).json(); } catch { this.tracks = { map: "map.m4a", battle: "battle.m4a", boss: "boss.m4a" }; }
+    const flat = { map: "map.m4a", battle: "battle.m4a", boss: "boss.m4a" };
+    try {
+      const j = await (await fetch(base + "music/tracks.json")).json();
+      // new format: { chapters: { "1": { map, battle, boss }, "2": {...} } }; old flat format counts as Chapter 1
+      this.chapters = j.chapters ?? { "1": j };
+    } catch { this.chapters = {}; }
+    this.chapters["1"] = { ...flat, ...(this.chapters["1"] ?? {}) };
     if (!this.ctx) return;
     await Promise.all(SFX_NAMES.map(async (n) => {
       try { const ab = await (await fetch(base + "sfx/" + n + ".m4a")).arrayBuffer(); this.buf.set(n, await new Promise<AudioBuffer>((res, rej) => this.ctx!.decodeAudioData(ab, res, rej))); } catch { /* missing sound is non-fatal */ }
@@ -44,7 +53,7 @@ class AudioMan {
     if (this.ctx.state !== "running") this.ctx.resume();
     if (!this.unlocked) { const b = this.ctx.createBufferSource(); b.buffer = this.ctx.createBuffer(1, 1, 22050); b.connect(this.ctx.destination); b.start(0); this.unlocked = true; }
     if (this.cur && this.cur.el.paused && save.music) this.cur.el.play().catch(() => {});
-    else if (!this.cur && this.wanted) this.music(this.wanted);
+    else if (!this.cur && this.wanted) { const [ch, kind] = this.wanted.split(":"); this.musicFor(Number(ch), kind as MusicKind); }
   }
   play(name: SfxName, o: { rate?: number; vol?: number; delay?: number } = {}) {
     if (!this.ctx || !save.sfx) return;
@@ -57,11 +66,20 @@ class AudioMan {
     const g = this.ctx.createGain(); g.gain.value = o.vol ?? 1;
     s.connect(g); g.connect(this.sfxBus); s.start(t);
   }
-  /** Crossfade to a music loop. */
+  /** File for a chapter's map/battle/boss track; missing entries fall back to Chapter 1. */
+  trackFor(chapter: number, kind: MusicKind): string | undefined {
+    return this.chapters[String(chapter)]?.[kind] ?? this.chapters["1"]?.[kind];
+  }
+  /** Crossfade to a chapter's music loop. */
+  musicFor(chapter: number, kind: MusicKind) { this.playTrack(chapter + ":" + kind, this.trackFor(chapter, kind)); }
+  /** Crossfade to a music loop by key (map, battle, boss, or the legacy battle_frost / boss_frost). */
   music(key: MusicKey) {
-    this.wanted = key;
+    if (key === "battle_frost" || key === "boss_frost") return this.musicFor(2, key === "battle_frost" ? "battle" : "boss");
+    this.musicFor(1, key);
+  }
+  private playTrack(wanted: string, file: string | undefined) {
+    this.wanted = wanted;
     this.ensure(); if (!this.ctx) return;
-    const file = this.tracks[key] ?? this.tracks[key.replace("_frost", "")];
     if (!file) return;
     if (this.cur?.key === file) { if (this.cur.el.paused && save.music && this.unlocked) this.cur.el.play().catch(() => {}); return; }
     const el = new Audio(this.base + "music/" + file);

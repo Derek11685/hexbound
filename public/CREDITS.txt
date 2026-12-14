@@ -3,7 +3,10 @@
 ## Music
 - **Map / title theme (map.m4a), battle theme (battle.m4a), boss theme (boss.m4a)**
   Original score made for Hexbound on Suno (Derek Sutphin, Suno Pro account). Trimmed to seamless loops (2.5 s crossfade) and encoded as AAC 128 kbps.
-  Swap tracks by dropping a new .m4a in `public/audio/music/` and editing `public/audio/music/tracks.json`.
+- **Chapter 2 Frostfang Peaks battle theme (ch2_battle.m4a, "Hexbound - Frostfang Battle") and Frost Wyrm boss theme (ch2_boss.m4a, "Hexbound - Frost Wyrm Boss")**
+  Original score made for Hexbound on Suno (Derek Sutphin, Suno Pro account). Trimmed to seamless loops (2.5 s crossfade) and encoded as AAC 128 kbps.
+  Tracks are chosen per chapter in `public/audio/music/tracks.json` (`chapters` -> `map` / `battle` / `boss`); a missing entry falls back to Chapter 1.
+  Swap a track by dropping a new .m4a in `public/audio/music/` and changing the filename there.
 
 ## Sound effects (public/audio/sfx/*.m4a, re-encoded to AAC, some trimmed / layered / pitched)
 - **"100 CC0 SFX"** and **"80 CC0 RPG SFX"** by rubberduck — OpenGameArt.org — **CC0 1.0** (public domain, no attribution required).

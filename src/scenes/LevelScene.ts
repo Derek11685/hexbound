@@ -86,7 +86,7 @@ export class LevelScene extends Phaser.Scene {
     this.g = new Game(this.def, makeRng((Date.now() ^ (this.def.id * 7919)) >>> 0), save.heroLevels.slice());
     hooks.levelStart(this.def.id);
     const ch = chapterOf(this.def);
-    sfx.music((this.isBoss ? ch.bossMusic : ch.music) as any);
+    sfx.musicFor(ch.id, this.isBoss ? "boss" : "battle");
 
     this.lBg = this.add.layer(); this.lSlots = this.add.layer(); this.lIce = this.add.layer(); this.lGems = this.add.layer(); this.lOver = this.add.layer(); this.lFx = this.add.layer(); this.lUi = this.add.layer(); this.lTop = this.add.layer();
 
