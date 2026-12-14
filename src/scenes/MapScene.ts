@@ -1,11 +1,11 @@
 import Phaser from "phaser";
 import { setupView, text, goldText, View, shakeCam, goScene, settleCam } from "../ui/view";
-import { button, iconButton, drawBack, drawGear, drawSword, panel, modal, GOLD, ensureCoin } from "../ui/widgets";
+import { button, iconButton, drawBack, drawGear, drawSword, panel, modal, GOLD, ensureCoin, circleTexture } from "../ui/widgets";
 import { openSettings } from "../ui/settings";
 import { save, totalStars, persist } from "../meta/save";
 import { sfx } from "../audio/sfx";
 import { economy, BoosterId } from "../meta/economy";
-import { CHAPTERS, CHESTS, chestState, openChest, BOOSTERS, PRE_BOOSTERS, dailyAvailable, DAILY_ID, levelById, maxChapter, CHAPTER_STYLE } from "../meta/progression";
+import { CHAPTERS, CHESTS, chestState, openChest, BOOSTERS, PRE_BOOSTERS, dailyAvailable, DAILY_ID, levelById, maxChapter, CHAPTER_STYLE, CHAPTER_ROADS } from "../meta/progression";
 import { LevelDef, COLORS } from "../engine/types";
 
 /** Passed from a won level (v0.7.1) so the map can celebrate without a popup. */
@@ -15,9 +15,12 @@ export class MapScene extends Phaser.Scene {
   private v!: View;
   private WH = 1600;
   private scrollY = 0;
+  /** v0.7.2: extra scroll room past the bottom so the first node of a painted road (near the image bottom) can rise above the bottom bar. */
+  private scrollMax = 0;
   private header!: Phaser.GameObjects.Container;
   private popup: Phaser.GameObjects.Container | null = null;
   private nodes: { x: number; y: number; id: number; r: number }[] = [];
+  private backdrop?: Phaser.GameObjects.Container;
   private chestNodes: { x: number; y: number; id: string; c: Phaser.GameObjects.Container }[] = [];
   private nodeStars = new Map<number, Phaser.GameObjects.Image[]>();
   private marker: Phaser.GameObjects.Container | null = null;
@@ -55,22 +58,54 @@ export class MapScene extends Phaser.Scene {
     // node positions along a winding road, bottom -> top
     const pts: Phaser.Math.Vector2[] = [];
     const n = LEVELS.length;
+    // v0.7.2: follow the road painted into the chapter's background art.
+    const bgScale = bg.scaleX;
+    const toWorld = ([nx, ny]: [number, number]) => new Phaser.Math.Vector2(bg.x + (nx - 0.5) * bg.width * bgScale, bg.y + (ny - 0.5) * bg.height * bgScale);
+    const roadPts = (CHAPTER_ROADS[ch.id] ?? CHAPTER_ROADS[1]).map(toWorld);
+    // shift the background sideways (within its overflow) so the whole painted road stays on screen
+    {
+      const xs = roadPts.map((p) => p.x), lo = Math.min(...xs) - 34, hi = Math.max(...xs) + 34;
+      const half = (bg.width * bgScale) / 2;
+      let dx = 0;
+      if (hi - lo <= W - 8) dx = (W / 2) - (lo + hi) / 2; else dx = (W / 2) - (lo + hi) / 2;
+      dx = Phaser.Math.Clamp(dx, W - (W / 2 + half), 0 - (W / 2 - half));
+      if (dx) { bg.x += dx; roadPts.forEach((p) => (p.x += dx)); }
+    }
+    const painted = new Phaser.Curves.Spline(roadPts);
+    const plen = painted.getLength();
+    // arc-length position of the road's end (boss destination)
+    const dense = painted.getSpacedPoints(600);
     // v0.7.1: the boss portrait is much bigger than a level node, so the last stretch of road (level before the
     // boss -> boss) gets extra length; otherwise the portrait covered that level's node and stars.
     const topY = this.v.top + 235; // keep the boss portrait (and its marker) clear of the header
-    const bossGap = 150;
-    const stepY = (WH - 170 - topY - bossGap) / (n - 2);
-    for (let i = 0; i < n; i++) {
-      const y = i === n - 1 ? topY : WH - 170 - i * stepY;
-      const x = i === n - 1 ? W / 2 : W / 2 + Math.sin(i * 0.9 + (this.chapter - 1) * 1.7) * 110;
-      pts.push(new Phaser.Math.Vector2(x, y));
-    }
+    const bossGap = 175;
+    // find arc fraction where the road reaches topY (boss sits at topY; if the painted destination is lower, use it)
+    let endIdx = dense.length - 1;
+    for (let i = 0; i < dense.length; i++) if (dense[i].y <= topY) { endIdx = i; break; }
+    const startIdx = 0;
+    const seg = dense.slice(startIdx, endIdx + 1);
+    const cum = [0];
+    for (let i = 1; i < seg.length; i++) cum.push(cum[i - 1] + Phaser.Math.Distance.Between(seg[i - 1].x, seg[i - 1].y, seg[i].x, seg[i].y));
+    const total = cum[cum.length - 1];
+    const atLen = (L: number) => {
+      L = Phaser.Math.Clamp(L, 0, total);
+      let i = 1; while (i < cum.length - 1 && cum[i] < L) i++;
+      const t = (L - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]);
+      return new Phaser.Math.Vector2(Phaser.Math.Linear(seg[i - 1].x, seg[i].x, t), Phaser.Math.Linear(seg[i - 1].y, seg[i].y, t));
+    };
+    // the level before the boss sits bossGap (in arc length, at least) below the boss; if the vertical gap is too
+    // small because the road runs sideways there, walk further back along the road
+    const bossP = atLen(total);
+    let prevLen = total - bossGap;
+    while (prevLen > 0 && atLen(prevLen).y - bossP.y < bossGap * 0.85) prevLen -= 4;
+    for (let i = 0; i < n - 1; i++) pts.push(atLen(prevLen * i / (n - 2)));
+    pts.push(bossP.clone());
+    void plen;
     const curve = new Phaser.Curves.Spline(pts);
+    // subtle dotted trail that lets the painted road show through
     const road = this.add.graphics();
-    const samples = curve.getSpacedPoints(Math.floor(curve.getLength() / 6));
-    samples.forEach((p) => road.fillStyle(0x140a04, 0.55).fillCircle(p.x + 1, p.y + 3, 9));
-    samples.forEach((p) => road.fillStyle(style.road, 1).fillCircle(p.x, p.y, 7));
-    samples.forEach((p, i) => { if (i % 3 === 0) road.fillStyle(0xfff2c4, 0.9).fillCircle(p.x, p.y, 2.2); });
+    const trail = painted.getSpacedPoints(Math.floor(painted.getLength() / 14));
+    trail.forEach((p) => road.fillStyle(0xfff2c4, 0.55).fillCircle(p.x, p.y, 2.4));
     const unlockedUpTo = save.unlocked;
     // glowing trail over the completed part of the road
     const doneIdx = LEVELS.findIndex((l) => l.id === Math.min(unlockedUpTo, LEVELS[n - 1].id));
@@ -108,20 +143,31 @@ export class MapScene extends Phaser.Scene {
       const marker = this.add.container(cur.x, cur.y - nr - 30 - (LEVELS[ci].boss ? 18 : 0));
       this.marker = marker;
       const ring = this.add.image(0, 0, "iconbtn").setDisplaySize(44, 44);
-      const face = this.add.image(0, 0, "hero_lumi").setDisplaySize(30, 30);
+      const face = this.add.image(0, 0, circleTexture(this, "hero_lumi")).setDisplaySize(31, 31);
       const pin = this.add.graphics(); pin.fillStyle(0x000000, 0.35).fillTriangle(-6, 18, 6, 18, 0, 30); pin.fillStyle(GOLD, 1).fillTriangle(-6, 17, 6, 17, 0, 28);
       marker.add([pin, ring, face]);
       this.tweens.add({ targets: marker, y: marker.y - 6, duration: 700, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     }
 
     // header (pinned to the camera)
+    // v0.7.2: header backdrop so map content (nodes, chest labels) never shows through around the header pills
+    const hbH = this.v.top + 6 + 64 + 22 + 15 + 14;
+    const backdrop = this.add.container(0, 0).setDepth(45);
+    const bdg = this.add.graphics();
+    bdg.fillGradientStyle(0x0a0614, 0x0a0614, 0x0a0614, 0x0a0614, 0.92, 0.92, 0.8, 0.8);
+    bdg.fillRect(-200, -400, W + 400, 400 + hbH - 18);
+    bdg.fillGradientStyle(0x0a0614, 0x0a0614, 0x0a0614, 0x0a0614, 0.8, 0.8, 0, 0);
+    bdg.fillRect(-200, hbH - 18, W + 400, 26);
+    backdrop.add(bdg);
+    this.backdrop = backdrop;
     this.header = this.add.container(0, 0).setDepth(50);
     // 8-unit margin grid inside the safe area: [back] [chapter banner] [settings], then a row with
     // [◂ prev chapter] [chapter · stars pill] [next chapter ▸]
-    const M = 8, top = this.v.top + 6, BH = 54, br = 17, bcx = M + br * 1.15;
+    // v0.7.2: taller banner so the chapter name sits centred with even padding inside the painted frame
+    const M = 8, top = this.v.top + 6, BH = 64, br = 17, bcx = M + br * 1.15;
     const bx0 = bcx + br * 1.15 + 6, bw = W - 2 * bx0;
     const hp = panel(this, bx0, top, bw, BH, "topbar");
-    const title = goldText(text(this, W / 2, top + BH / 2 + 1, ch.name.toUpperCase(), 18, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 }));
+    const title = goldText(text(this, W / 2, top + BH / 2, ch.name.toUpperCase(), 18, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 }));
     if (title.width > bw - 70) title.setScale((bw - 70) / title.width);
     const back = iconButton(this, bcx, top + BH / 2, br, drawBack, () => this.go("Title"));
     const snd = iconButton(this, W - bcx, top + BH / 2, br, drawGear, () => { if (this.popup) return; const mm = openSettings(this, W, H, { yOff: this.scrollY, depth: 120, onClose: () => (this.popup = null) }); this.popup = mm.c; });
@@ -164,7 +210,7 @@ export class MapScene extends Phaser.Scene {
     const heroes = button(this, W / 2 + 6, by, hbw, 44, "HEROES", () => this.go("Heroes", { chapter: this.chapter }), "purple", 16);
     // portrait sits inside the button's left end, label shifted right to balance it
     const pr = this.add.graphics(); pr.fillStyle(0x140a24, 1).fillCircle(-hbw / 2 + 22, -1, 15); pr.lineStyle(2, GOLD, 1).strokeCircle(-hbw / 2 + 22, -1, 15);
-    const face = this.add.image(-hbw / 2 + 22, -1, "hero_aldric").setDisplaySize(28, 28);
+    const face = this.add.image(-hbw / 2 + 22, -1, circleTexture(this, "hero_aldric")).setDisplaySize(26, 26);
     heroes.add([pr, face]);
     (heroes.list[3] as Phaser.GameObjects.Text).x = 14;
     const daily = button(this, W - M - 12 - 50, by, 100, 44, "DAILY", () => this.openDaily(), "gold", 16);
@@ -173,7 +219,9 @@ export class MapScene extends Phaser.Scene {
     void drawSword;
 
     // scrolling
-    this.scrollY = Phaser.Math.Clamp(cur.y - H * 0.55, 0, WH - H);
+    const lowY = Math.max(...pts.map((p) => p.y));
+    this.scrollMax = Math.max(WH - H, lowY - (H - Math.max(this.v.bottom, 10) - 150));
+    this.scrollY = Phaser.Math.Clamp(cur.y - H * 0.55, 0, this.scrollMax);
     this.applyScroll();
     let downY = 0, startScroll = 0, moved = 0, vel = 0, lastY = 0, dragging = false;
     this.input.on("pointerdown", (p: Phaser.Input.Pointer) => { if (this.popup) return; dragging = true; downY = p.y; lastY = p.y; startScroll = this.scrollY; moved = 0; vel = 0; });
@@ -181,12 +229,12 @@ export class MapScene extends Phaser.Scene {
       if (!dragging || !p.isDown) return;
       const dy = (p.y - downY) / this.v.z; moved = Math.max(moved, Math.abs(dy));
       vel = (p.y - lastY) / this.v.z; lastY = p.y;
-      this.scrollY = Phaser.Math.Clamp(startScroll - dy, 0, WH - H); this.applyScroll();
+      this.scrollY = Phaser.Math.Clamp(startScroll - dy, 0, this.scrollMax); this.applyScroll();
     });
     this.input.on("pointerup", (p: Phaser.Input.Pointer) => {
       if (!dragging) return; dragging = false;
       if (moved < 8) { this.tap(p.worldX, p.worldY); return; }
-      this.tweens.addCounter({ from: vel * 14, to: 0, duration: 500, ease: "Quad.out", onUpdate: (tw) => { this.scrollY = Phaser.Math.Clamp(this.scrollY - (tw.getValue() ?? 0) * 0.12, 0, WH - H); this.applyScroll(); } });
+      this.tweens.addCounter({ from: vel * 14, to: 0, duration: 500, ease: "Quad.out", onUpdate: (tw) => { this.scrollY = Phaser.Math.Clamp(this.scrollY - (tw.getValue() ?? 0) * 0.12, 0, this.scrollMax); this.applyScroll(); } });
     });
     this.cameras.main.fadeIn(400, 5, 3, 12);
     const wr = this.winReturn; this.winReturn = null;
@@ -220,6 +268,7 @@ export class MapScene extends Phaser.Scene {
   private applyScroll() {
     setupView(this, this.scrollY);
     if (this.header) this.header.y = this.scrollY;
+    if (this.backdrop) this.backdrop.y = this.scrollY;
     this.pinBanner();
   }
 

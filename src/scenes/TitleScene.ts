@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { circleTexture } from "../ui/widgets";
 import { setupView, text, goldText, shakeCam, goScene, settleCam } from "../ui/view";
 import { button, iconButton, drawGear } from "../ui/widgets";
 import { openSettings } from "../ui/settings";
@@ -50,7 +51,7 @@ export class TitleScene extends Phaser.Scene {
     heroes.forEach((k, i) => {
       const x = W / 2 + (i - 1) * 104, y = H - v.bottom - H * 0.36;
       const ring = this.add.image(x, y, "iconbtn").setDisplaySize(96, 96);
-      const img = this.add.image(x, y, k).setDisplaySize(70, 70);
+      const img = this.add.image(x, y, circleTexture(this, k)).setDisplaySize(70, 70);
       for (const o of [ring, img]) { o.setAlpha(0); this.tweens.add({ targets: o, alpha: 1, y: y, delay: 900 + i * 150, duration: 400 }); }
       this.tweens.add({ targets: [ring, img], y: y - 5, duration: 1600 + i * 200, yoyo: true, repeat: -1, ease: "Sine.inOut", delay: 1400 });
     });
@@ -65,7 +66,7 @@ export class TitleScene extends Phaser.Scene {
     text(this, W / 2, py + 52, "Chapter " + ch.id + " · " + ch.name, 13, { color: "#cdb98a", stroke: "#000", strokeThickness: 2 });
 
     iconButton(this, W - 30, v.top + 30, 17, drawGear, () => openSettings(this, W, H));
-    text(this, W / 2, H - v.bottom - 14, "v0.7.1 · music & art made for Hexbound", 10, { color: "#8a7aa8" });
+    text(this, W / 2, H - v.bottom - 14, "v0.7.2 · music & art made for Hexbound", 10, { color: "#8a7aa8" });
     this.cameras.main.fadeIn(600, 5, 3, 12);
   }
 }

@@ -123,3 +123,22 @@ export function ensureCoin(scene: Phaser.Scene) {
   g.fillStyle(0xb87a10, 1).fillRect(29, 19, 6, 22); g.fillRect(24, 24, 16, 4); g.fillRect(24, 32, 16, 4);
   g.generateTexture("coin_ui", 64, 64); g.destroy();
 }
+
+/**
+ * v0.7.2: circular crop of a square portrait, pre-baked to a canvas texture (no masks, so it scrolls and scales
+ * with its container). Cached per source key.
+ */
+export function circleTexture(scene: Phaser.Scene, key: string): string {
+  const out = key + "__circle";
+  if (scene.textures.exists(out)) return out;
+  const src = scene.textures.get(key).getSourceImage() as CanvasImageSource & { width: number; height: number };
+  const size = 256;
+  const c = document.createElement("canvas"); c.width = size; c.height = size;
+  const ctx = c.getContext("2d")!;
+  ctx.beginPath(); ctx.arc(size / 2, size / 2, size / 2 - 1, 0, Math.PI * 2); ctx.closePath(); ctx.clip();
+  // cover-fit the source into the square
+  const sw = src.width, sh = src.height, s = Math.max(size / sw, size / sh);
+  ctx.drawImage(src, (size - sw * s) / 2, (size - sh * s) / 2, sw * s, sh * s);
+  scene.textures.addCanvas(out, c);
+  return out;
+}
