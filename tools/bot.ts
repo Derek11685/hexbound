@@ -48,7 +48,7 @@ function resolve(g: Game, first: any, preferred: any[], spell = false) {
 export function playFull(def: LevelDef, seed: number) {
   const g = new Game(def, makeRng(seed));
   while (g.movesLeft > 0 && !g.goalsDone()) {
-    for (let h = 0; h < 3; h++) if (g.heroReady(h)) { const r = g.cast(h); g.applyStep(r.step, 1, true); g.board.gravity(); resolve(g, null, [], true); }
+    for (let h = 0; h < 3; h++) if (g.heroReady(h)) { const r = g.cast(h); g.applyStep(r.step, 1, true, r.bonus); g.board.gravity(); resolve(g, null, [], true); }
     if (g.goalsDone()) break;
     const m = bestMove(g);
     if (!m) { g.board.shuffle(); continue; }
@@ -57,6 +57,8 @@ export function playFull(def: LevelDef, seed: number) {
     g.movesLeft--; g.movesMade++;
     resolve(g, out.special, m);
     g.bossTick();
+    const am = g.afterMove();
+    if (am.portals.length) resolve(g, null, []);
     if (!g.board.findMove()) g.board.shuffle();
   }
   const win = g.goalsDone();

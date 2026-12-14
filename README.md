@@ -44,3 +44,12 @@ npm i @capacitor/core @capacitor/ios && npm i -D @capacitor/cli
 npm run build:cap && npx cap add ios && npx cap sync ios && npx cap open ios
 ```
 `build:cap` builds with relative paths for the native bundle. `capacitor.config.json` is already set up.
+
+
+## v0.2 upgrade
+- Painted art: gems + line/bomb/prism variants, carved rune tablet (runes pulse, built in `LevelScene.buildTablet`), ornate nine-slice frames (`src/ui/widgets.ts`), per-chapter backgrounds, painted map nodes, chests, obstacles.
+- Enemies on every level (`ENEMIES` in `src/engine/game.ts`), elemental weakness = double damage, boss intro sequence.
+- VFX: squash/stretch, staggered falls, anticipation, shatter + additive glow, per-spell effects, camera punch scaled to combos, particle budget per step.
+- Audio: `src/audio/sfx.ts` (Web Audio). SFX in `public/audio/sfx`, music loops in `public/audio/music` listed in `tracks.json` (swap files there). Separate SFX/Music toggles. Credits: `CREDITS.md`.
+- Depth: gold/XP, party rank, hero upgrades (`HeroesScene`), boosters (3 pre-level, 3 in-level) from star chests and the daily trial (`src/meta/progression.ts`), Chapter 2 Frostfang Peaks (levels 22-42: corruption, portals, rune bombs, Frost Wyrm).
+- Debug URLs: `?level=N`, `?map&chapter=2`, `?heroes`, `?daily`. Smoke test: `node tools/smoke2.mjs` (vite preview running).

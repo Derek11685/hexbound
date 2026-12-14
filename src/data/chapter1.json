@@ -29,7 +29,8 @@
     "oooooooo",
     "oooooooo"
    ],
-   "tutorial": "swap"
+   "tutorial": "swap",
+   "chapter": 1
   },
   {
    "id": 2,
@@ -59,7 +60,8 @@
     "oooooooo",
     "oooooooo"
    ],
-   "tutorial": "line"
+   "tutorial": "line",
+   "chapter": 1
   },
   {
    "id": 3,
@@ -88,7 +90,8 @@
     "oooooooo",
     "oooooooo"
    ],
-   "tutorial": "heroes"
+   "tutorial": "heroes",
+   "chapter": 1
   },
   {
    "id": 4,
@@ -116,7 +119,8 @@
     "oooooooo",
     "oooooooo"
    ],
-   "tutorial": "ice"
+   "tutorial": "ice",
+   "chapter": 1
   },
   {
    "id": 5,
@@ -151,7 +155,8 @@
     "oooooooo",
     "oooooooo"
    ],
-   "tutorial": "bomb"
+   "tutorial": "bomb",
+   "chapter": 1
   },
   {
    "id": 6,
@@ -180,7 +185,8 @@
     "oooooooo",
     ".oooooo."
    ],
-   "tutorial": "prism"
+   "tutorial": "prism",
+   "chapter": 1
   },
   {
    "id": 7,
@@ -207,7 +213,8 @@
     "oooooooo",
     "oooooooo",
     "oooooooo"
-   ]
+   ],
+   "chapter": 1
   },
   {
    "id": 8,
@@ -235,7 +242,8 @@
     "oooooooo",
     "oooooooo"
    ],
-   "tutorial": "stone"
+   "tutorial": "stone",
+   "chapter": 1
   },
   {
    "id": 9,
@@ -264,7 +272,8 @@
     "oooooooo",
     "oooooooo",
     "oooooooo"
-   ]
+   ],
+   "chapter": 1
   },
   {
    "id": 10,
@@ -292,7 +301,8 @@
     "oooooooo",
     "oooooooo"
    ],
-   "tutorial": "chain"
+   "tutorial": "chain",
+   "chapter": 1
   },
   {
    "id": 11,
@@ -322,7 +332,8 @@
     "iiiiiiii",
     "oooooooo",
     "oooooooo"
-   ]
+   ],
+   "chapter": 1
   },
   {
    "id": 12,
@@ -355,7 +366,8 @@
     "oooooooo",
     "oooooooo",
     "oooooooo"
-   ]
+   ],
+   "chapter": 1
   },
   {
    "id": 13,
@@ -382,7 +394,8 @@
     "oooooooo",
     "..oooo..",
     "..oooo.."
-   ]
+   ],
+   "chapter": 1
   },
   {
    "id": 14,
@@ -409,7 +422,8 @@
     "IIIIIIII",
     "IIIIIIII",
     ".IIIIII."
-   ]
+   ],
+   "chapter": 1
   },
   {
    "id": 15,
@@ -439,7 +453,8 @@
     "oocSScoo",
     "oooooooo",
     "oooooooo"
-   ]
+   ],
+   "chapter": 1
   },
   {
    "id": 16,
@@ -473,7 +488,8 @@
     ".oooooo.",
     "oooooooo",
     "oooooooo"
-   ]
+   ],
+   "chapter": 1
   },
   {
    "id": 17,
@@ -500,7 +516,8 @@
     "IIIIIIIo",
     "oooooooo",
     "oooooooo"
-   ]
+   ],
+   "chapter": 1
   },
   {
    "id": 18,
@@ -527,7 +544,8 @@
     "SooSSooS",
     "oooooooo",
     "oooooooo"
-   ]
+   ],
+   "chapter": 1
   },
   {
    "id": 19,
@@ -562,7 +580,8 @@
     "IcIooIcI",
     "oooooooo",
     "oooooooo"
-   ]
+   ],
+   "chapter": 1
   },
   {
    "id": 20,
@@ -595,7 +614,8 @@
     "coSSSSoc",
     "oooooooo",
     ".oooooo."
-   ]
+   ],
+   "chapter": 1
   },
   {
    "id": 21,
@@ -627,9 +647,14 @@
     "name": "The Shadow Dragon",
     "hp": 6000,
     "attackEvery": 3,
-    "attackCount": 3
+    "attackCount": 3,
+    "weak": 1,
+    "art": "boss_dragon",
+    "icon": "boss_icon",
+    "roar": "roar_dragon"
    },
-   "tutorial": "boss"
+   "tutorial": "boss",
+   "chapter": 1
   }
  ]
 }

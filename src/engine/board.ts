@@ -16,6 +16,8 @@ export interface StepResult {
   iceHits: { c: number; r: number; left: number }[];
   stoneHits: { c: number; r: number; left: number }[];
   chainHits: { c: number; r: number; left: number }[];
+  corruptHits: { c: number; r: number }[];
+  defused: number;
   matchCells: Pos[];
   collected: number[];   // per colour
   gemsCleared: number;
@@ -52,11 +54,16 @@ export class Board {
           ice: ch === "i" ? 1 : ch === "I" ? 2 : 0,
           stone: ch === "s" ? 1 : ch === "S" ? 2 : 0,
           chain: ch === "c" ? 1 : 0,
+          corrupt: ch === "x" ? 1 : 0,
+          portal: 0,
         };
       }
     }
+    (def.portals ?? []).forEach((pair, i) => pair.forEach(([c, r]) => { if (this.cells[c]?.[r]) this.cells[c][r].portal = i + 1; }));
     this.fillInitial();
+    def.layout.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === "t") { const g = this.cells[c][r].gem; if (g) g.timer = def.runeBombs?.timer ?? 9; } }));
   }
+  private spawnCount = 0;
 
   // ---------- basics ----------
   get(c: number, r: number): Cell | undefined {
@@ -70,7 +77,7 @@ export class Board {
     return { id: this.nextId++, color: color ?? Math.floor(this.rng() * this.nColors), special, axis };
   }
   movable(cell: Cell | undefined): cell is Cell & { gem: Gem } {
-    return !!cell && !!cell.gem && cell.stone === 0 && cell.chain === 0;
+    return !!cell && !!cell.gem && cell.stone === 0 && cell.chain === 0 && cell.corrupt === 0;
   }
   matchable(cell: Cell | undefined, color: number): boolean {
     return !!cell && !!cell.gem && cell.stone === 0 && cell.gem.special !== Special.Prism && cell.gem.color === color;
@@ -82,9 +89,10 @@ export class Board {
   iceLeft() { return this.all().reduce((s, c) => s + c.ice, 0); }
   stoneLeft() { return this.all().reduce((s, c) => s + c.stone, 0); }
   chainLeft() { return this.all().reduce((s, c) => s + c.chain, 0); }
+  corruptLeft() { return this.all().reduce((s, c) => s + c.corrupt, 0); }
 
   private fillInitial() {
-    for (const cell of this.all()) if (cell.stone === 0) cell.gem = this.newGem();
+    for (const cell of this.all()) if (cell.stone === 0 && cell.corrupt === 0) cell.gem = this.newGem();
     this.removeStartingMatches();
     if (!this.findMove()) this.shuffle();
   }
@@ -176,7 +184,7 @@ export class Board {
   }
 
   private emptyStep(): StepResult {
-    return { removed: [], created: [], transformed: [], blasts: [], iceHits: [], stoneHits: [], chainHits: [], matchCells: [], collected: new Array(6).fill(0), gemsCleared: 0, points: 0, specialsMade: 0 };
+    return { removed: [], created: [], transformed: [], blasts: [], iceHits: [], stoneHits: [], chainHits: [], corruptHits: [], defused: 0, matchCells: [], collected: new Array(6).fill(0), gemsCleared: 0, points: 0, specialsMade: 0 };
   }
 
   /** Find matches and clear them. preferred = cells the player just swapped (specials spawn there). */
@@ -232,6 +240,7 @@ export class Board {
       const cell = this.get(c, r);
       if (!cell) continue;
       if (cell.stone > 0) { cell.stone--; res.stoneHits.push({ c, r, left: cell.stone }); res.points += 40; continue; }
+      if (cell.corrupt > 0) { cell.corrupt = 0; res.corruptHits.push({ c, r }); res.points += 60; continue; }
       if (cell.chain > 0) { cell.chain--; res.chainHits.push({ c, r, left: cell.chain }); res.points += 40; continue; }
       const gem = cell.gem;
       if (!gem) continue;
@@ -242,6 +251,7 @@ export class Board {
         for (const t of targets) queue.push(t);
       }
       cell.gem = null;
+      if (gem.timer) { res.defused++; res.points += 300; }
       res.removed.push({ gem, c, r });
       if (gem.special !== Special.Prism) res.collected[gem.color]++;
       res.gemsCleared++;
@@ -257,6 +267,7 @@ export class Board {
         const n = this.get(nc, nr);
         if (!n || seen.has(nk) || hitNeighbours.has(nk)) continue;
         if (n.stone > 0) { hitNeighbours.add(nk); n.stone--; res.stoneHits.push({ c: nc, r: nr, left: n.stone }); res.points += 40; }
+        else if (n.corrupt > 0) { hitNeighbours.add(nk); n.corrupt = 0; res.corruptHits.push({ c: nc, r: nr }); res.points += 60; }
       }
     });
   }
@@ -394,6 +405,8 @@ export class Board {
           const g = this.newGem(this.refillColor(cl));
           cl.gem = g;
           n++;
+          const rb = this.def.runeBombs;
+          if (rb && ++this.spawnCount % rb.every === 0 && this.count((x) => !!x.gem?.timer) < (rb.max ?? 3)) g.timer = rb.timer;
           out.spawns.push({ gem: g, to: { c: cl.c, r: cl.r }, fromRow: (topOpen ? Math.min(-1, topRow - 1) : topRow - 1) - (n - 1) });
         }
         segment = [];
@@ -402,7 +415,7 @@ export class Board {
       for (let r = this.rows - 1; r >= 0; r--) {
         const cell = this.cells[c][r];
         if (!cell.exists) continue;
-        if (cell.stone > 0 || cell.chain > 0) { flush(false); continue; }
+        if (cell.stone > 0 || cell.chain > 0 || cell.corrupt > 0) { flush(false); continue; }
         segment.push(cell);
       }
       flush(true);
@@ -426,6 +439,47 @@ export class Board {
     if (this.rng() >= Board.REFILL_AVOID) return base;
     for (let i = 0; i < this.nColors; i++) { const col = (base + i) % this.nColors; if (!this.wouldMatch(cell, col)) return col; }
     return base;
+  }
+
+  // ---------- chapter 2 hazards ----------
+  /** Shadow corruption creeps into one neighbouring gem. */
+  spreadCorruption(): { c: number; r: number; gem: Gem } | null {
+    const src = this.all().filter((cl) => cl.corrupt > 0);
+    const cands: Cell[] = [];
+    for (const s of src) for (const d of RING) { const n = this.get(...step(s.c, s.r, d)); if (n && this.movable(n) && n.gem!.special === Special.None && !n.gem!.timer && n.portal === 0) cands.push(n); }
+    if (!cands.length) return null;
+    const t = pick(this.rng, cands);
+    const gem = t.gem!; t.gem = null; t.corrupt = 1;
+    return { c: t.c, r: t.r, gem };
+  }
+  /** Gems standing on paired portals trade places. */
+  portalSwap(): { a: Pos; b: Pos; ga: Gem; gb: Gem }[] {
+    const out: { a: Pos; b: Pos; ga: Gem; gb: Gem }[] = [];
+    const pairs = new Map<number, Cell[]>();
+    for (const cl of this.all()) if (cl.portal) pairs.set(cl.portal, [...(pairs.get(cl.portal) ?? []), cl]);
+    for (const [, [x, y]] of pairs) {
+      if (!x || !y || !this.movable(x) || !this.movable(y)) continue;
+      const ga = x.gem!, gb = y.gem!; x.gem = gb; y.gem = ga;
+      out.push({ a: { c: x.c, r: x.r }, b: { c: y.c, r: y.r }, ga, gb });
+    }
+    return out;
+  }
+  /** Count down rune bombs. Returns bombs that just went off (their timer is cleared). */
+  tickBombs(): { c: number; r: number; gem: Gem }[] {
+    const boom: { c: number; r: number; gem: Gem }[] = [];
+    for (const cl of this.all()) { const g = cl.gem; if (g?.timer) { g.timer--; if (g.timer <= 0) { g.timer = 0; boom.push({ c: cl.c, r: cl.r, gem: g }); } } }
+    return boom;
+  }
+  /** Free swap (booster): swaps any two adjacent movable gems. */
+  forceSwap(a: Pos, b: Pos): boolean {
+    if (!this.canSwap(a, b)) return false;
+    const ca = this.cells[a.c][a.r], cb = this.cells[b.c][b.r];
+    [ca.gem, cb.gem] = [cb.gem, ca.gem];
+    return true;
+  }
+  /** Turn random plain gems into specials (pre-level boosters). */
+  seedSpecials(kind: Special, n: number): { c: number; r: number; gem: Gem }[] {
+    return this.randomPlainGems(n).map((cl) => { cl.gem!.special = kind; cl.gem!.axis = Math.floor(this.rng() * 3); return { c: cl.c, r: cl.r, gem: cl.gem! }; });
   }
 
   // ---------- moves / shuffle ----------
@@ -462,12 +516,12 @@ export class Board {
 
   /** Boss attack: petrify random plain gems. */
   petrify(n: number): { gem: Gem; c: number; r: number }[] {
-    const cands = shuffleInPlace(this.rng, this.all().filter((cl) => this.movable(cl) && cl.gem!.special === Special.None && cl.ice === 0));
+    const cands = shuffleInPlace(this.rng, this.all().filter((cl) => this.movable(cl) && cl.gem!.special === Special.None && cl.ice === 0 && !cl.gem!.timer && !cl.portal));
     const out: { gem: Gem; c: number; r: number }[] = [];
     for (const cl of cands.slice(0, n)) { out.push({ gem: cl.gem!, c: cl.c, r: cl.r }); cl.gem = null; cl.stone = 1; }
     return out;
   }
   randomPlainGems(n: number): Cell[] {
-    return shuffleInPlace(this.rng, this.all().filter((cl) => this.movable(cl) && cl.gem!.special === Special.None)).slice(0, n);
+    return shuffleInPlace(this.rng, this.all().filter((cl) => this.movable(cl) && cl.gem!.special === Special.None && !cl.gem!.timer)).slice(0, n);
   }
 }

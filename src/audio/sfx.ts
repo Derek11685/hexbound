@@ -1,141 +1,129 @@
-// All sound is synthesized live with the Web Audio API: no audio files to download.
+// Recorded sound effects (Web Audio buffers) + streamed music loops with crossfades.
+// Music files live in public/audio/music/ and are listed in tracks.json, so they can be swapped without code changes.
 import { save, persist } from "../meta/save";
 
-const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28];
-const midi = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
+export const SFX_NAMES = ["arrow1", "arrow2", "arrow_hit", "bomb", "bomb_fire", "chain_break", "chest_open", "click", "coins", "corrupt", "enemy_die", "enemy_hurt1", "enemy_hurt2", "gem1", "gem2", "gem3", "gem4", "goblin", "hero_ready", "hit", "ice_crack", "line_blast", "lose", "portal", "prism", "roar_beast", "roar_dragon", "roar_wyrm", "rune_tick", "shatter1", "shatter2", "shatter3", "sparkle1", "sparkle2", "special_create", "spell_arcane", "spell_frost", "spell_lightning", "star", "stone_break", "stone_hit", "tick", "trap", "victory_big", "whoosh", "win"] as const;
+export type SfxName = (typeof SFX_NAMES)[number];
+export type MusicKey = "map" | "battle" | "boss" | "battle_frost" | "boss_frost";
 
-class Sfx {
+class AudioMan {
   ctx: AudioContext | null = null;
-  master!: GainNode; sfxBus!: GainNode; musicBus!: GainNode; reverb!: ConvolverNode; wet!: GainNode;
-  private musicTimer: number | null = null;
-  private musicStep = 0;
-  private nextNoteTime = 0;
+  private sfxBus!: GainNode; private musicBus!: GainNode;
+  private buf = new Map<string, AudioBuffer>();
+  private last = new Map<string, number>();
+  private tracks: Record<string, string> = {};
+  private base = "";
+  private cur: { key: string; el: HTMLAudioElement; gain: GainNode } | null = null;
+  private wanted: MusicKey | null = null;
+  private unlocked = false;
 
   get sfxOn() { return save.sfx; }
   get musicOn() { return save.music; }
 
-  /** Must be called from a user gesture (iOS needs this to start audio). */
-  unlock() {
-    if (!this.ctx) {
-      const AC = window.AudioContext || (window as any).webkitAudioContext;
-      if (!AC) return;
-      this.ctx = new AC();
-      const c = this.ctx;
-      this.master = c.createGain(); this.master.gain.value = 0.8; this.master.connect(c.destination);
-      const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(this.master);
-      this.sfxBus = c.createGain(); this.sfxBus.gain.value = this.sfxOn ? 0.9 : 0; this.sfxBus.connect(comp);
-      this.musicBus = c.createGain(); this.musicBus.gain.value = this.musicOn ? 0.32 : 0; this.musicBus.connect(comp);
-      this.reverb = c.createConvolver(); this.reverb.buffer = this.impulse(2.8);
-      this.wet = c.createGain(); this.wet.gain.value = 0.35; this.reverb.connect(this.wet); this.wet.connect(comp);
-      // play a silent buffer: unlocks iOS
-      const b = c.createBufferSource(); b.buffer = c.createBuffer(1, 1, 22050); b.connect(c.destination); b.start(0);
-    }
-    if (this.ctx.state === "suspended") this.ctx.resume();
-    this.startMusic();
+  private ensure() {
+    if (this.ctx) return;
+    const AC = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+    const comp = this.ctx.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 3; comp.connect(this.ctx.destination);
+    this.sfxBus = this.ctx.createGain(); this.sfxBus.gain.value = save.sfx ? 0.9 : 0; this.sfxBus.connect(comp);
+    this.musicBus = this.ctx.createGain(); this.musicBus.gain.value = save.music ? 0.55 : 0; this.musicBus.connect(comp);
   }
-  private impulse(sec: number) {
-    const c = this.ctx!; const len = Math.floor(c.sampleRate * sec); const buf = c.createBuffer(2, len, c.sampleRate);
-    for (let ch = 0; ch < 2; ch++) { const d = buf.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
-    return buf;
+  /** Fetch + decode every SFX (small files) and read the music manifest. */
+  async preload(base: string) {
+    this.base = base; this.ensure();
+    try { this.tracks = await (await fetch(base + "music/tracks.json")).json(); } catch { this.tracks = { map: "map.m4a", battle: "battle.m4a", boss: "boss.m4a" }; }
+    if (!this.ctx) return;
+    await Promise.all(SFX_NAMES.map(async (n) => {
+      try { const ab = await (await fetch(base + "sfx/" + n + ".m4a")).arrayBuffer(); this.buf.set(n, await new Promise<AudioBuffer>((res, rej) => this.ctx!.decodeAudioData(ab, res, rej))); } catch { /* missing sound is non-fatal */ }
+    }));
+  }
+  /** Call from any user gesture: iOS only starts audio inside one. */
+  unlock() {
+    this.ensure(); if (!this.ctx) return;
+    if (this.ctx.state !== "running") this.ctx.resume();
+    if (!this.unlocked) { const b = this.ctx.createBufferSource(); b.buffer = this.ctx.createBuffer(1, 1, 22050); b.connect(this.ctx.destination); b.start(0); this.unlocked = true; }
+    if (this.cur && this.cur.el.paused && save.music) this.cur.el.play().catch(() => {});
+    else if (!this.cur && this.wanted) this.music(this.wanted);
+  }
+  play(name: SfxName, o: { rate?: number; vol?: number; delay?: number } = {}) {
+    if (!this.ctx || !save.sfx) return;
+    const b = this.buf.get(name); if (!b) return;
+    const now = this.ctx.currentTime;
+    const t = now + (o.delay ?? 0);
+    if ((this.last.get(name) ?? -1) > t - 0.035) return; // voice limiting
+    this.last.set(name, t);
+    const s = this.ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = o.rate ?? 1;
+    const g = this.ctx.createGain(); g.gain.value = o.vol ?? 1;
+    s.connect(g); g.connect(this.sfxBus); s.start(t);
+  }
+  /** Crossfade to a music loop. */
+  music(key: MusicKey) {
+    this.wanted = key;
+    this.ensure(); if (!this.ctx) return;
+    const file = this.tracks[key] ?? this.tracks[key.replace("_frost", "")];
+    if (!file) return;
+    if (this.cur?.key === file) { if (this.cur.el.paused && save.music && this.unlocked) this.cur.el.play().catch(() => {}); return; }
+    const el = new Audio(this.base + "music/" + file);
+    el.loop = true; el.preload = "auto"; (el as any).playsInline = true; el.crossOrigin = "anonymous";
+    const gain = this.ctx.createGain(); gain.gain.value = 0.0001;
+    try { this.ctx.createMediaElementSource(el).connect(gain); } catch { /* fallback: element plays directly */ }
+    gain.connect(this.musicBus);
+    const now = this.ctx.currentTime;
+    gain.gain.setValueAtTime(0.0001, now); gain.gain.exponentialRampToValueAtTime(1, now + 1.6);
+    const old = this.cur;
+    if (old) { old.gain.gain.cancelScheduledValues(now); old.gain.gain.setValueAtTime(old.gain.gain.value || 1, now); old.gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.4); setTimeout(() => { old.el.pause(); old.el.src = ""; }, 1600); }
+    this.cur = { key: file, el, gain };
+    if (this.unlocked && save.music) el.play().catch(() => {});
   }
   setSfx(on: boolean) { save.sfx = on; persist(); if (this.ctx) this.sfxBus.gain.setTargetAtTime(on ? 0.9 : 0, this.ctx.currentTime, 0.05); }
-  setMusic(on: boolean) { save.music = on; persist(); if (this.ctx) this.musicBus.gain.setTargetAtTime(on ? 0.32 : 0, this.ctx.currentTime, 0.2); }
-
-  private ok() { return !!this.ctx && this.sfxOn; }
-  private tone(freq: number, dur: number, opt: { type?: OscillatorType; vol?: number; attack?: number; slide?: number; delay?: number; rev?: number; bus?: AudioNode; detune?: number } = {}) {
-    const c = this.ctx!; const t = c.currentTime + (opt.delay ?? 0);
-    const o = c.createOscillator(); o.type = opt.type ?? "sine"; o.frequency.setValueAtTime(freq, t);
-    if (opt.detune) o.detune.value = opt.detune;
-    if (opt.slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, opt.slide), t + dur);
-    const g = c.createGain(); const v = opt.vol ?? 0.2; const a = opt.attack ?? 0.005;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(opt.bus ?? this.sfxBus);
-    if (opt.rev) { const s = c.createGain(); s.gain.value = opt.rev; g.connect(s); s.connect(this.reverb); }
-    o.start(t); o.stop(t + dur + 0.05);
-  }
-  private noise(dur: number, opt: { freq?: number; q?: number; type?: BiquadFilterType; vol?: number; delay?: number; sweep?: number; rev?: number } = {}) {
-    const c = this.ctx!; const t = c.currentTime + (opt.delay ?? 0);
-    const len = Math.floor(c.sampleRate * dur); const buf = c.createBuffer(1, len, c.sampleRate); const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    const s = c.createBufferSource(); s.buffer = buf;
-    const f = c.createBiquadFilter(); f.type = opt.type ?? "bandpass"; f.frequency.setValueAtTime(opt.freq ?? 1200, t); f.Q.value = opt.q ?? 1;
-    if (opt.sweep) f.frequency.exponentialRampToValueAtTime(opt.sweep, t + dur);
-    const g = c.createGain(); const v = opt.vol ?? 0.2;
-    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    s.connect(f); f.connect(g); g.connect(this.sfxBus);
-    if (opt.rev) { const r = c.createGain(); r.gain.value = opt.rev; g.connect(r); r.connect(this.reverb); }
-    s.start(t); s.stop(t + dur + 0.02);
+  setMusic(on: boolean) {
+    save.music = on; persist();
+    if (this.ctx) this.musicBus.gain.setTargetAtTime(on ? 0.55 : 0, this.ctx.currentTime, 0.2);
+    if (on && this.cur?.el.paused && this.unlocked) this.cur.el.play().catch(() => {});
+    if (!on) this.cur?.el.pause();
   }
 
-  click() { if (!this.ok()) return; this.tone(880, 0.06, { type: "triangle", vol: 0.12 }); this.tone(1320, 0.05, { type: "sine", vol: 0.06, delay: 0.02 }); }
-  select() { if (!this.ok()) return; this.tone(660, 0.08, { type: "triangle", vol: 0.1 }); }
-  swap() { if (!this.ok()) return; this.noise(0.16, { freq: 600, sweep: 2400, q: 2, vol: 0.12 }); this.tone(520, 0.1, { type: "sine", vol: 0.08, slide: 780 }); }
-  invalid() { if (!this.ok()) return; this.tone(180, 0.09, { type: "square", vol: 0.06 }); this.tone(150, 0.12, { type: "square", vol: 0.06, delay: 0.1 }); }
+  // ---- layered game sounds ----
+  click() { this.play("click", { vol: 0.8 }); }
+  select() { this.play("gem2", { rate: 1.4, vol: 0.5 }); }
+  swap() { this.play("whoosh", { vol: 0.45, rate: 1.25 }); this.play("gem1", { rate: 0.8, vol: 0.35, delay: 0.05 }); }
+  invalid() { this.play("hit", { rate: 0.7, vol: 0.5 }); }
   match(cascade: number) {
-    if (!this.ok()) return;
-    const n = PENTA[Math.min(PENTA.length - 1, cascade - 1)];
-    const f = midi(72 + n);
-    this.tone(f, 0.5, { type: "triangle", vol: 0.16, rev: 0.6 });
-    this.tone(f * 2, 0.35, { type: "sine", vol: 0.07, rev: 0.6, delay: 0.01 });
-    this.tone(f * 3.01, 0.2, { type: "sine", vol: 0.03, delay: 0.015 });
-    this.noise(0.08, { freq: 5000, q: 0.7, vol: 0.05 });
+    const r = Math.pow(2, Math.min(12, (cascade - 1) * 2) / 12);
+    this.play((["gem1", "gem2", "gem3"] as const)[cascade % 3], { rate: r, vol: 0.85 });
+    this.play("shatter" + (1 + (cascade % 3)) as SfxName, { rate: 1.1 * r, vol: 0.32 });
+    this.play("sparkle2", { rate: r * 1.1, vol: 0.35, delay: 0.04 });
   }
-  create() { if (!this.ok()) return; [0, 4, 7, 12].forEach((s, i) => this.tone(midi(79 + s), 0.3, { type: "triangle", vol: 0.08, delay: i * 0.04, rev: 0.5 })); }
-  line() { if (!this.ok()) return; this.tone(300, 0.35, { type: "sawtooth", vol: 0.08, slide: 1800 }); this.noise(0.35, { freq: 800, sweep: 6000, q: 1.5, vol: 0.14, rev: 0.4 }); }
-  bomb() { if (!this.ok()) return; this.tone(140, 0.6, { type: "sine", vol: 0.45, slide: 35 }); this.noise(0.5, { type: "lowpass", freq: 1800, sweep: 120, vol: 0.4, rev: 0.5 }); }
-  prism() { if (!this.ok()) return; for (let i = 0; i < 10; i++) this.tone(midi(76 + PENTA[i]), 0.4, { type: "sine", vol: 0.07, delay: i * 0.035, rev: 0.8 }); this.noise(0.8, { freq: 7000, q: 0.5, vol: 0.06, rev: 0.6 }); }
-  stoneHit() { if (!this.ok()) return; this.noise(0.18, { type: "lowpass", freq: 900, vol: 0.3 }); this.tone(90, 0.15, { type: "square", vol: 0.05 }); }
-  iceHit() { if (!this.ok()) return; this.noise(0.2, { type: "highpass", freq: 4000, vol: 0.16 }); this.tone(2400, 0.12, { type: "sine", vol: 0.05, slide: 1800 }); }
-  chainHit() { if (!this.ok()) return; this.tone(1800, 0.12, { type: "square", vol: 0.04 }); this.tone(2600, 0.1, { type: "square", vol: 0.03, delay: 0.04 }); this.noise(0.1, { freq: 3000, q: 4, vol: 0.08 }); }
+  shatter() { this.play("shatter2", { vol: 0.25, rate: 1.2 + Math.random() * 0.2 }); }
+  create() { this.play("special_create", { vol: 0.7 }); this.play("sparkle1", { vol: 0.4, rate: 1.2 }); }
+  line() { this.play("line_blast", { vol: 0.9 }); this.play("whoosh", { vol: 0.5, rate: 0.8 }); }
+  bomb() { this.play("bomb", { vol: 1 }); this.play("bomb_fire", { vol: 0.5 }); }
+  prism() { this.play("prism", { vol: 0.8 }); this.play("sparkle1", { vol: 0.5 }); }
   spell(h: number) {
-    if (!this.ok()) return;
-    if (h === 0) { this.noise(1.0, { type: "highpass", freq: 3000, vol: 0.18, rev: 0.8 }); [0, 7, 12, 19, 24].forEach((s, i) => this.tone(midi(74 + s), 0.7, { type: "sine", vol: 0.08, delay: i * 0.06, rev: 0.9 })); this.tone(220, 0.8, { type: "triangle", vol: 0.15, slide: 110 }); }
-    else if (h === 1) { for (let i = 0; i < 12; i++) { this.noise(0.06, { freq: 2000 + Math.random() * 5000, q: 3, vol: 0.2, delay: i * 0.05 }); this.tone(100 + Math.random() * 900, 0.05, { type: "square", vol: 0.05, delay: i * 0.05 }); } this.tone(midi(84), 0.8, { type: "sawtooth", vol: 0.05, rev: 0.8 }); }
-    else { for (let i = 0; i < 6; i++) { this.tone(260, 0.12, { type: "sawtooth", vol: 0.07, slide: 120, delay: i * 0.09 }); this.noise(0.12, { freq: 1600, sweep: 400, q: 2, vol: 0.12, delay: i * 0.09 }); } this.tone(midi(67), 0.9, { type: "triangle", vol: 0.1, rev: 0.8, delay: 0.5 }); }
+    if (h === 0) { this.play("spell_frost", { vol: 1 }); this.play("ice_crack", { vol: 0.6, delay: 0.35 }); }
+    else if (h === 1) { this.play("spell_lightning", { vol: 1 }); this.play("spell_arcane", { vol: 0.6 }); }
+    else { for (let i = 0; i < 5; i++) this.play(i % 2 ? "arrow1" : "arrow2", { vol: 0.8, rate: 0.9 + Math.random() * 0.25, delay: i * 0.09 }); }
   }
-  ready() { if (!this.ok()) return; [0, 4, 7].forEach((s, i) => this.tone(midi(84 + s), 0.25, { type: "sine", vol: 0.07, delay: i * 0.05, rev: 0.6 })); }
-  bossHit() { if (!this.ok()) return; this.tone(110, 0.25, { type: "sawtooth", vol: 0.08, slide: 70 }); }
-  roar() { if (!this.ok()) return; this.tone(70, 1.2, { type: "sawtooth", vol: 0.25, slide: 40 }); this.tone(73, 1.2, { type: "sawtooth", vol: 0.2, slide: 38 }); this.noise(1.2, { type: "lowpass", freq: 700, sweep: 200, vol: 0.35, rev: 0.6 }); }
-  petrify() { if (!this.ok()) return; this.noise(0.3, { type: "lowpass", freq: 500, vol: 0.3 }); }
-  star(i: number) { if (!this.ok()) return; this.tone(midi(76 + i * 4), 0.5, { type: "triangle", vol: 0.15, rev: 0.7 }); this.tone(midi(88 + i * 4), 0.4, { type: "sine", vol: 0.06, rev: 0.7 }); }
-  win() { if (!this.ok()) return; [60, 64, 67, 72, 76, 79, 84].forEach((n, i) => this.tone(midi(n), 0.6, { type: "triangle", vol: 0.12, delay: i * 0.08, rev: 0.7 })); this.tone(midi(48), 1.4, { type: "sawtooth", vol: 0.06, delay: 0.5, rev: 0.6 }); }
-  lose() { if (!this.ok()) return; [67, 63, 60, 55].forEach((n, i) => this.tone(midi(n), 0.6, { type: "triangle", vol: 0.12, delay: i * 0.18, rev: 0.7 })); }
-  whoosh() { if (!this.ok()) return; this.noise(0.4, { freq: 400, sweep: 3000, q: 1, vol: 0.12 }); }
-
-  // ---- ambient music: slow dark-fantasy pad + harp arpeggios, scheduled ahead ----
-  private startMusic() {
-    if (!this.ctx || this.musicTimer !== null) return;
-    this.nextNoteTime = this.ctx.currentTime + 0.1;
-    this.musicTimer = window.setInterval(() => this.schedule(), 200);
-  }
-  private schedule() {
-    const c = this.ctx!; if (c.state !== "running") return;
-    // D minor - Bb - F - C (i - VI - III - VII)
-    const chords = [[50, 53, 57, 62], [46, 50, 53, 58], [53, 57, 60, 65], [48, 52, 55, 60]];
-    const beat = 0.5;
-    while (this.nextNoteTime < c.currentTime + 1.2) {
-      const t = this.nextNoteTime; const step = this.musicStep;
-      const chord = chords[Math.floor(step / 16) % 4];
-      if (step % 16 === 0) for (const n of chord) this.pad(midi(n), t, beat * 16);
-      if (step % 16 === 0) this.pad(midi(chord[0] - 12), t, beat * 16, 0.05);
-      const arp = [0, 1, 2, 3, 2, 1, 3, 2];
-      if (step % 2 === 0 || Math.random() < 0.25) this.harp(midi(chord[arp[step % 8]] + 12 + (step % 32 > 15 && step % 4 === 0 ? 12 : 0)), t);
-      this.nextNoteTime += beat; this.musicStep++;
-    }
-  }
-  private pad(freq: number, t: number, dur: number, vol = 0.035) {
-    const c = this.ctx!;
-    const f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 900; f.Q.value = 0.5;
-    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 2.5); g.gain.setValueAtTime(vol, t + dur - 2.5); g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.5);
-    for (const det of [-7, 6]) { const o = c.createOscillator(); o.type = "sawtooth"; o.frequency.value = freq; o.detune.value = det; o.connect(f); o.start(t); o.stop(t + dur + 0.6); }
-    f.connect(g); g.connect(this.musicBus); const s = c.createGain(); s.gain.value = 0.6; g.connect(s); s.connect(this.reverb);
-  }
-  private harp(freq: number, t: number) {
-    const c = this.ctx!;
-    const o = c.createOscillator(); o.type = "triangle"; o.frequency.value = freq;
-    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
-    o.connect(g); g.connect(this.musicBus); const s = c.createGain(); s.gain.value = 0.9; g.connect(s); s.connect(this.reverb);
-    o.start(t); o.stop(t + 1.7);
-  }
+  arrowHit() { this.play("arrow_hit", { vol: 0.5, rate: 1 + Math.random() * 0.2 }); }
+  ready() { this.play("hero_ready", { vol: 0.6 }); }
+  enemyHit(weak: boolean) { this.play(Math.random() < 0.5 ? "enemy_hurt1" : "enemy_hurt2", { vol: 0.55, rate: 0.95 + Math.random() * 0.2 }); this.play("hit", { vol: weak ? 0.8 : 0.5, rate: weak ? 1.2 : 1 }); }
+  enemyDie() { this.play("enemy_die", { vol: 0.8 }); this.play("coins", { vol: 0.6, delay: 0.3 }); }
+  roar(name: string) { this.play((name as SfxName) || "roar_beast", { vol: 0.9 }); }
+  iceHit() { this.play("ice_crack", { vol: 0.55, rate: 1.1 + Math.random() * 0.2 }); }
+  stoneHit(broke = false) { this.play(broke ? "stone_break" : "stone_hit", { vol: 0.7 }); }
+  chainHit() { this.play("chain_break", { vol: 0.7 }); }
+  corrupt() { this.play("corrupt", { vol: 0.7 }); }
+  portal() { this.play("portal", { vol: 0.6 }); }
+  runeTick() { this.play("rune_tick", { vol: 0.5 }); }
+  runeBoom() { this.play("bomb", { vol: 1 }); this.play("trap", { vol: 0.7 }); }
+  petrify() { this.play("stone_hit", { vol: 0.6, rate: 0.8 }); }
+  star(i: number) { this.play("star", { vol: 0.5, rate: 1 + i * 0.12 }); this.play("hit", { vol: 0.6, rate: 0.6 }); }
+  win(big = false) { this.play(big ? "victory_big" : "win", { vol: 0.8 }); }
+  lose() { this.play("lose", { vol: 0.8 }); }
+  coins() { this.play("coins", { vol: 0.7 }); }
+  chest() { this.play("chest_open", { vol: 0.9 }); this.play("sparkle1", { vol: 0.6, delay: 0.2 }); this.play("coins", { vol: 0.7, delay: 0.35 }); }
+  whoosh() { this.play("whoosh", { vol: 0.6 }); }
+  tick() { this.play("tick", { vol: 0.5 }); }
 }
-export const sfx = new Sfx();
+export const sfx = new AudioMan();

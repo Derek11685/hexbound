@@ -4,7 +4,7 @@ export const COLOR_ELEMENT = ["Fire", "Frost", "Arcane", "Nature", "Lightning", 
 
 export enum Special { None = 0, Line = 1, Bomb = 2, Prism = 3 }
 
-export interface Gem { id: number; color: number; special: Special; axis: number; }
+export interface Gem { id: number; color: number; special: Special; axis: number; timer?: number; }
 
 export interface Cell {
   c: number; r: number;
@@ -13,6 +13,8 @@ export interface Cell {
   ice: number;   // floor layer under the gem: cleared by matching/blasting on top of it
   stone: number; // blocker occupying the cell (hit points)
   chain: number; // gem is locked in place (cannot swap or fall) until the chain breaks
+  corrupt: number; // spreading shadow corruption (blocker)
+  portal: number;  // portal pair id (0 = none): gems on paired portals swap after every move
 }
 
 export type GoalDef =
@@ -21,9 +23,10 @@ export type GoalDef =
   | { type: "ice" }
   | { type: "stone" }
   | { type: "chain" }
+  | { type: "corrupt" }
   | { type: "boss" };
 
-export interface BossDef { name: string; hp: number; attackEvery: number; attackCount: number; }
+export interface BossDef { name: string; hp: number; attackEvery: number; attackCount: number; weak?: number; art?: string; icon?: string; roar?: string; }
 
 export interface LevelDef {
   id: number;
@@ -36,6 +39,15 @@ export interface LevelDef {
   layout: string[];
   boss?: BossDef;
   tutorial?: string;
+  chapter?: number;
+  /** Minion enemy ids for normal levels, fought in order. */
+  enemies?: string[];
+  /** Element (colour index) the enemies are weak to. */
+  weak?: number;
+  /** Portal pairs: [[c,r],[c,r]] */
+  portals?: [[number, number], [number, number]][];
+  /** Timed rune bombs: a new one appears every N refills; each counts down this many moves. */
+  runeBombs?: { every: number; timer: number; max?: number };
 }
 
 export interface Pos { c: number; r: number; }

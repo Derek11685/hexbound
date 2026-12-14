@@ -4,57 +4,53 @@ import { sfx } from "../audio/sfx";
 
 export const GOLD = 0xd9a94a, GOLD_HI = 0xffe08a, GOLD_DK = 0x7a5418, INK = 0x0d0818, PLUM = 0x1c1233;
 
-/** Ornate dark panel with a double gold frame and corner gems. */
+/** Small vector panel for compact HUD bits (painted frames are used for anything big). */
 export function drawPanel(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, r = 14, alpha = 0.94) {
-  g.fillStyle(0x000000, 0.45).fillRoundedRect(x + 3, y + 5, w, h, r);
+  g.fillStyle(0x000000, 0.45).fillRoundedRect(x + 2, y + 4, w, h, r);
   g.fillGradientStyle(0x2a1a48, 0x2a1a48, 0x120a22, 0x120a22, alpha).fillRoundedRect(x, y, w, h, r);
-  g.lineStyle(3, GOLD, 1).strokeRoundedRect(x, y, w, h, r);
-  g.lineStyle(1, GOLD_HI, 0.5).strokeRoundedRect(x + 1.5, y + 1.5, w - 3, h - 3, r - 1);
-  g.lineStyle(1.2, GOLD_DK, 0.9).strokeRoundedRect(x + 6, y + 6, w - 12, h - 12, Math.max(2, r - 5));
-  const gem = (cx: number, cy: number) => {
-    g.fillStyle(GOLD, 1).fillPoints([{ x: cx, y: cy - 6 }, { x: cx + 6, y: cy }, { x: cx, y: cy + 6 }, { x: cx - 6, y: cy }], true);
-    g.fillStyle(0x9b5cff, 1).fillCircle(cx, cy, 2.4);
-  };
-  gem(x + w / 2, y); gem(x + w / 2, y + h);
+  g.lineStyle(2.5, GOLD, 1).strokeRoundedRect(x, y, w, h, r);
+  g.lineStyle(1, GOLD_HI, 0.45).strokeRoundedRect(x + 2, y + 2, w - 4, h - 4, Math.max(2, r - 2));
 }
 
-export function panel(scene: Phaser.Scene, x: number, y: number, w: number, h: number, r = 14) {
-  const g = scene.add.graphics();
-  drawPanel(g, x, y, w, h, r);
-  return g;
+/** Painted ornate gold + leather frame (nine-slice), x/y = top-left. */
+export function panel(scene: Phaser.Scene, x: number, y: number, w: number, h: number, kind: "panel" | "topbar" | "card" = "panel") {
+  const spec = kind === "panel" ? { k: "ui_panel", s: 0.34, l: 110, r: 110, t: 110, b: 110 } : kind === "topbar" ? { k: "ui_topbar", s: 0.3, l: 120, r: 120, t: 100, b: 100 } : { k: "ui_card", s: 0.3, l: 70, r: 70, t: 80, b: 120 };
+  const s = Math.min(spec.s, w / (spec.l + spec.r + 4), h / (spec.t + spec.b + 4));
+  const n = scene.add.nineslice(x + w / 2, y + h / 2, spec.k, undefined, w / s, h / s, spec.l, spec.r, spec.t, spec.b).setScale(s);
+  return n;
 }
 
 export function button(scene: Phaser.Scene, x: number, y: number, w: number, h: number, label: string, onClick: () => void, kind: "gold" | "purple" | "red" = "gold", size = 20) {
   const c = scene.add.container(x, y);
-  const g = scene.add.graphics();
-  const cols = kind === "gold" ? [0xffe7a0, 0xd99a2b, 0x8a5a12] : kind === "purple" ? [0xb98cff, 0x6a33c9, 0x2e1263] : [0xff9a8a, 0xc8323a, 0x5e0f16];
-  g.fillStyle(0x000000, 0.45).fillRoundedRect(-w / 2 + 2, -h / 2 + 4, w, h, h / 2.6);
-  g.fillGradientStyle(cols[0], cols[0], cols[1], cols[1], 1).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2.6);
-  g.lineStyle(2.5, cols[2], 1).strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2.6);
-  g.lineStyle(1.5, 0xffffff, 0.35).strokeRoundedRect(-w / 2 + 3, -h / 2 + 3, w - 6, h * 0.45, h / 4);
-  const t = text(scene, 0, 1, label, size, { color: kind === "gold" ? "#3a2104" : "#fff4e0", stroke: kind === "gold" ? "#ffe9b0" : "#1a0b2e", strokeThickness: 2 });
-  c.add([g, t]);
+  const key = kind === "gold" ? "btn_gold" : "btn_purple";
+  const th = kind === "gold" ? 97 : 91;
+  const s = h / th;
+  const shadow = scene.add.nineslice(2, 4, key, undefined, w / s, th, 46, 46, 0, 0).setScale(s).setTintFill(0x000000).setAlpha(0.4);
+  const bg = scene.add.nineslice(0, 0, key, undefined, w / s, th, 46, 46, 0, 0).setScale(s);
+  if (kind === "red") bg.setTint(0xff8a80);
+  const shine = scene.add.nineslice(0, 0, key, undefined, w / s, th, 46, 46, 0, 0).setScale(s).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+  const t = text(scene, 0, 1, label, size, { color: kind === "gold" ? "#3a2104" : "#fff4e0", stroke: kind === "gold" ? "#ffe9b0" : "#1a0b2e", strokeThickness: 2.5 });
+  if (t.width > w - 30) t.setScale((w - 30) / t.width);
+  c.add([shadow, bg, shine, t]);
   c.setSize(w, h);
   c.setInteractive({ useHandCursor: true });
-  c.on("pointerdown", () => { scene.tweens.add({ targets: c, scale: 0.92, duration: 70, yoyo: true }); });
-  c.on("pointerup", () => { sfx.click(); onClick(); });
+  c.on("pointerdown", () => { scene.tweens.add({ targets: c, scale: 0.92, duration: 70, yoyo: true }); shine.setAlpha(0.35); scene.tweens.add({ targets: shine, alpha: 0, duration: 250 }); });
+  c.on("pointerup", () => { sfx.unlock(); sfx.click(); onClick(); });
   return c;
 }
 
-/** Small round icon button (sound toggles, menu, back). draw() paints the icon at the origin. */
-export function iconButton(scene: Phaser.Scene, x: number, y: number, r: number, draw: (g: Phaser.GameObjects.Graphics) => void, onClick: () => void) {
+/** Round painted gold icon button. draw() paints a vector icon at the origin, or pass an image key. */
+export function iconButton(scene: Phaser.Scene, x: number, y: number, r: number, draw: ((g: Phaser.GameObjects.Graphics) => void) | string, onClick: () => void) {
   const c = scene.add.container(x, y);
-  const g = scene.add.graphics();
-  g.fillStyle(0x000000, 0.4).fillCircle(1, 3, r);
-  g.fillGradientStyle(0x3a2766, 0x3a2766, 0x150b29, 0x150b29, 1).fillCircle(0, 0, r);
-  g.lineStyle(2.5, GOLD, 1).strokeCircle(0, 0, r);
-  const icon = scene.add.graphics();
-  draw(icon);
-  c.add([g, icon]);
-  c.setSize(r * 2.2, r * 2.2);
+  const bg = scene.add.image(0, 0, "iconbtn").setDisplaySize(r * 2.3, r * 2.3);
+  let icon: Phaser.GameObjects.Graphics | Phaser.GameObjects.Image;
+  if (typeof draw === "string") icon = scene.add.image(0, 0, draw).setDisplaySize(r * 1.5, r * 1.5);
+  else { icon = scene.add.graphics(); draw(icon as Phaser.GameObjects.Graphics); icon.setScale(r / 16); }
+  c.add([bg, icon]);
+  c.setSize(r * 2.3, r * 2.3);
   c.setInteractive({ useHandCursor: true });
   c.on("pointerdown", () => scene.tweens.add({ targets: c, scale: 0.88, duration: 70, yoyo: true }));
-  c.on("pointerup", () => { sfx.click(); onClick(); });
+  c.on("pointerup", () => { sfx.unlock(); sfx.click(); onClick(); });
   (c as any).icon = icon;
   return c;
 }
@@ -84,4 +80,25 @@ export function drawBars(g: Phaser.GameObjects.Graphics) {
 export function drawBack(g: Phaser.GameObjects.Graphics) {
   g.lineStyle(3, 0xf7e7c0, 1);
   g.beginPath(); g.moveTo(3, -7); g.lineTo(-4, 0); g.lineTo(3, 7); g.strokePath();
+}
+export function drawSword(g: Phaser.GameObjects.Graphics) {
+  g.fillStyle(0xf7e7c0, 1);
+  g.fillPoints([{ x: -1.5, y: -10 }, { x: 1.5, y: -10 }, { x: 1.5, y: 4 }, { x: -1.5, y: 4 }], true);
+  g.fillTriangle(-1.5, -10, 1.5, -10, 0, -13);
+  g.fillRect(-6, 4, 12, 2.5); g.fillRect(-1.2, 6.5, 2.4, 5);
+}
+
+/** Dim overlay + painted modal frame; returns the container and inner rect. */
+export function modal(scene: Phaser.Scene, W: number, H: number, pw: number, ph: number, layer?: Phaser.GameObjects.Layer) {
+  const c = scene.add.container(0, 0);
+  layer?.add(c);
+  const dim = scene.add.rectangle(W / 2, H / 2, W, H, 0x05030c, 0.72).setInteractive();
+  const px = (W - pw) / 2, py = (H - ph) / 2;
+  const fr = panel(scene, px, py, pw, ph, "panel");
+  c.add([dim, fr]);
+  c.setAlpha(0);
+  scene.tweens.add({ targets: c, alpha: 1, duration: 200 });
+  fr.setScale(fr.scaleX * 0.85);
+  scene.tweens.add({ targets: fr, scale: fr.scaleX / 0.85, duration: 320, ease: "Back.out" });
+  return { c, px, py, close: (cb?: () => void) => scene.tweens.add({ targets: c, alpha: 0, duration: 160, onComplete: () => { c.destroy(); cb?.(); } }) };
 }

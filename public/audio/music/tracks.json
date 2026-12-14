@@ -1,0 +1,8 @@
+{
+  "_note": "Swap any track by dropping a new .m4a (AAC) in this folder and changing the filename here.",
+  "map": "map.m4a",
+  "battle": "battle.m4a",
+  "boss": "boss.m4a",
+  "battle_frost": "battle.m4a",
+  "boss_frost": "boss.m4a"
+}

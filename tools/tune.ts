@@ -4,10 +4,10 @@ import { Game } from "../src/engine/game";
 import { makeRng } from "../src/engine/rng";
 import { LevelDef } from "../src/engine/types";
 import { playFull } from "./bot";
-const path = new URL("../src/data/chapter1.json", import.meta.url);
+const path = new URL("../src/data/chapter" + (process.argv[2] || "1") + ".json", import.meta.url);
 const data = JSON.parse(fs.readFileSync(path, "utf8"));
-const RUNS = 40;
-const target = (id: number) => (id <= 3 ? 0.97 : id <= 10 ? 0.85 : id <= 20 ? 0.72 : 0.6);
+const RUNS = 30;
+const target = (id: number) => (id <= 3 ? 0.97 : id <= 10 ? 0.85 : id <= 20 ? 0.72 : id === 21 ? 0.6 : id <= 27 ? 0.8 : id <= 41 ? 0.68 : 0.55);
 for (const def of data.levels as LevelDef[]) {
   // find the smallest move count reaching the target win rate
   let lo = 8, hi = 40, best = 40;

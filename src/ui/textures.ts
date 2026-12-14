@@ -205,4 +205,14 @@ export function makeTextures(scene: Phaser.Scene) {
     ctx.strokeStyle = "#c9b48a"; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(24, 20, 9, Math.PI, 0); ctx.stroke();
     ctx.fillStyle = "#c9b48a"; ctx.beginPath(); ctx.roundRect(11, 20, 26, 20, 4); ctx.fill(); ctx.fillStyle = "#2a1c10"; ctx.beginPath(); ctx.arc(24, 29, 3.5, 0, Math.PI * 2); ctx.fill();
   });
+  canvasTex(scene, "vignette", 256, 256, (ctx) => { const g = ctx.createRadialGradient(128, 118, 60, 128, 128, 182); g.addColorStop(0, "rgba(5,3,12,0)"); g.addColorStop(0.65, "rgba(5,3,12,0.35)"); g.addColorStop(1, "rgba(5,3,12,0.92)"); ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256); });
+  canvasTex(scene, "glow", 128, 128, (ctx) => { const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, "rgba(255,255,255,0.9)"); g.addColorStop(0.25, "rgba(255,255,255,0.45)"); g.addColorStop(0.6, "rgba(255,255,255,0.12)"); g.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128); });
+  canvasTex(scene, "hexglow", HW + 24, HH + 24, (ctx) => { ctx.translate(12, 12); ctx.shadowColor = "#fff"; ctx.shadowBlur = 12; hex(ctx, 4); ctx.lineWidth = 6; ctx.strokeStyle = "#fff"; ctx.stroke(); ctx.stroke(); });
+  canvasTex(scene, "frostedge", 256, 256, (ctx) => {
+    const g = ctx.createRadialGradient(128, 128, 70, 128, 128, 185); g.addColorStop(0, "rgba(160,220,255,0)"); g.addColorStop(0.7, "rgba(170,225,255,0.35)"); g.addColorStop(1, "rgba(230,248,255,0.95)"); ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 2;
+    for (let k = 0; k < 40; k++) { const a = (k / 40) * Math.PI * 2; const r0 = 115 + (k % 3) * 8; ctx.beginPath(); ctx.moveTo(128 + Math.cos(a) * 190, 128 + Math.sin(a) * 190); ctx.lineTo(128 + Math.cos(a) * r0, 128 + Math.sin(a) * r0); ctx.stroke(); }
+  });
+  canvasTex(scene, "bolt", 64, 16, (ctx) => { const g = ctx.createLinearGradient(0, 0, 64, 0); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(255,255,255,1)"); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(36, 8, 28, 5, 0, 0, Math.PI * 2); ctx.fill(); });
+  canvasTex(scene, "smoke", 64, 64, (ctx) => { const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(255,255,255,0.55)"); g.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(32, 32, 32, 0, Math.PI * 2); ctx.fill(); });
 }

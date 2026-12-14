@@ -1,36 +1,50 @@
 import Phaser from "phaser";
 import { makeTextures } from "../ui/textures";
 import { setupView, text } from "../ui/view";
+import { sfx } from "../audio/sfx";
+import { grantStarter, DAILY_ID } from "../meta/progression";
 
-const IMAGES = ["title_bg", "map_bg", "level_bg", "hero_aldric", "hero_lumi", "hero_borin", "boss_dragon", "boss_icon", "emblem"];
+const V1 = ["title_bg", "map_bg", "level_bg", "hero_aldric", "hero_lumi", "hero_borin", "boss_dragon", "boss_icon", "emblem"];
+const V2 = ["box", "boss_wyrm", "btn_gold", "btn_purple", "chest", "chest_open", "corrupt", "forest_bg2", "frost_bg", "frost_map", "frostwolf", "goblin", "iceimp", "iconbtn", "node", "node_locked", "portal", "runebomb", "shadowwolf", "socket", "star", "thornbeast", "ui_card", "ui_panel", "ui_topbar", "wyrm_icon", "yeti", "tablet", "tablet_gem", "hammer", "swapicon", "shuffleicon", "stone1", "stone2"];
 
 export class BootScene extends Phaser.Scene {
   constructor() { super("Boot"); }
   preload() {
     const v = setupView(this);
     const bar = this.add.graphics();
-    const label = text(this, v.W / 2, v.H / 2 + 34, "Summoning heroes...", 14, { color: "#d9c48f" });
+    text(this, v.W / 2, v.H / 2 + 34, "Summoning heroes...", 14, { color: "#d9c48f" });
     this.load.on("progress", (p: number) => {
       bar.clear();
       bar.fillStyle(0x000000, 0.5).fillRoundedRect(v.W / 2 - 120, v.H / 2 - 6, 240, 12, 6);
       bar.fillStyle(0xd9a94a, 1).fillRoundedRect(v.W / 2 - 118, v.H / 2 - 4, 236 * p, 8, 4);
     });
     const base = import.meta.env.BASE_URL + "assets/";
-    for (const k of IMAGES) this.load.image(k, base + k + ".webp");
-    void label;
+    for (const k of V1) this.load.image(k, base + k + ".webp");
+    for (const k of V2) this.load.image(k, base + "v2/" + k + ".webp");
+    for (let i = 0; i < 6; i++) for (const p of ["gem", "line", "bomb"]) this.load.image(p + i, base + "v2/" + p + i + ".webp");
+    this.load.image("gem_prism", base + "v2/prism.webp");
+    this.load.image("ice_p", base + "v2/ice.webp");
+    this.load.image("ustar_p", base + "v2/star.webp");
   }
   async create() {
     makeTextures(this);
+    grantStarter();
+    const audio = sfx.preload(import.meta.env.BASE_URL + "audio/");
     try {
       await Promise.race([
-        Promise.all([document.fonts.load("900 40px 'Cinzel Decorative'"), document.fonts.load("700 20px Cinzel"), document.fonts.load("900 20px Cinzel")]),
-        new Promise((r) => setTimeout(r, 2500)),
+        Promise.all([document.fonts.load("900 40px 'Cinzel Decorative'"), document.fonts.load("700 20px Cinzel"), document.fonts.load("900 20px Cinzel"), audio]),
+        new Promise((r) => setTimeout(r, 4000)),
       ]);
-    } catch { /* fall back to serif */ }
+    } catch { /* fall back */ }
     document.getElementById("splash")?.remove();
+    const unlock = () => sfx.unlock();
+    window.addEventListener("pointerdown", unlock, { capture: true });
+    window.addEventListener("touchend", unlock, { capture: true });
     const params = new URLSearchParams(location.search);
     const lvl = Number(params.get("level"));
-    if (lvl) this.scene.start("Level", { id: lvl });
-    else this.scene.start(params.has("map") ? "Map" : "Title");
+    if (params.has("daily")) this.scene.start("Level", { id: DAILY_ID });
+    else if (lvl) this.scene.start("Level", { id: lvl });
+    else if (params.has("heroes")) this.scene.start("Heroes");
+    else this.scene.start(params.has("map") ? "Map" : "Title", { chapter: Number(params.get("chapter")) || undefined });
   }
 }

@@ -6,7 +6,7 @@
  * Today every provider is a local no-op and all feature flags are off.
  */
 export type CurrencyId = "coins" | "gems";
-export type BoosterId = "hammer" | "shuffle" | "extraMoves" | "startLine" | "startBomb" | "heroCharge";
+export type BoosterId = "hammer" | "swap" | "shuffle" | "extraMoves" | "startLine" | "startBomb" | "heroCharge";
 
 export interface Wallet {
   balance(id: CurrencyId): number;
@@ -56,7 +56,8 @@ class LocalPass implements PassProvider {
 }
 
 export const economy = {
-  features: { shop: false, ads: false, pass: false, boosters: false },
+  // boosters are earned in play (star chests, daily challenge); none are sold yet
+  features: { shop: false, ads: false, pass: false, boosters: true },
   wallet: new LocalWallet() as Wallet,
   boosters: new LocalBoosters() as BoosterInventory,
   store: new NullStore() as StoreProvider,

@@ -13,7 +13,7 @@ function serviceWorker(): Plugin {
       const files: string[] = [];
       const walk = (d: string) => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else files.push(path.relative(outDir, p).split(path.sep).join("/")); } };
       walk(outDir);
-      const list = ["./", ...files.filter((f) => f !== "sw.js" && !f.endsWith(".map") && !f.endsWith(".woff")).map((f) => "./" + f)];
+      const list = ["./", ...files.filter((f) => f !== "sw.js" && !f.endsWith(".map") && !f.endsWith(".woff") && !f.startsWith("audio/music/")).map((f) => "./" + f)];
       const tpl = fs.readFileSync("sw-template.js", "utf8");
       fs.writeFileSync(path.join(outDir, "sw.js"), tpl.replace("__VERSION__", Date.now().toString(36)).replace("__PRECACHE__", JSON.stringify(list)));
     },

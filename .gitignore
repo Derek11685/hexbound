@@ -3,3 +3,4 @@ dist
 .DS_Store
 ios/App/Pods
 *.log
+audio-src/
