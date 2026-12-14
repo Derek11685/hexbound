@@ -10,7 +10,8 @@
     "preview": "vite preview --host",
     "sim": "tsx tools/sim.ts",
     "smoke": "node tools/smoke.mjs",
-    "tune": "tsx tools/tune.ts"
+    "tune": "tsx tools/tune.ts",
+    "deploy": "bash tools/deploy-gh-pages.sh"
   },
   "dependencies": {
     "@fontsource/cinzel": "^5.3.1",

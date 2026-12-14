@@ -22,6 +22,13 @@ npm run sim        # headless balance check: bot plays every level
 npx tsx tools/tune.ts   # re-tune move limits and star thresholds from the bot
 ```
 
+## Deploying
+Right now the live site is published from the `gh-pages` branch with `npm run deploy` (it builds, then pushes `dist/`).
+The GitHub Actions workflow that builds and deploys automatically on every push is ready in `ci/deploy.yml`. To switch to it:
+1. Give the GitHub CLI the `workflow` scope: `gh auth refresh -h github.com -s workflow`
+2. `mkdir -p .github/workflows && git mv ci/deploy.yml .github/workflows/deploy.yml`, then commit and push
+3. In repo Settings → Pages, set Source to "GitHub Actions" (or run `gh api -X POST repos/Derek11685/hexbound/pages -f build_type=workflow`)
+
 ## Layout
 - `src/engine/`: pure game rules (board, matching, specials, gravity, heroes, boss). No Phaser, so it's shared with the simulator.
 - `src/scenes/`: Phaser scenes (Boot, Title, Map, Level)
