@@ -4,7 +4,9 @@
 // Music files live in public/audio/music/ and are listed in tracks.json, so they can be swapped without code changes.
 import { save, persist } from "../meta/save";
 
-export const SFX_NAMES = ["arrow1", "arrow2", "arrow_hit", "bomb", "bomb_fire", "chain_break", "chest_open", "click", "coins", "corrupt", "enemy_die", "enemy_hurt1", "enemy_hurt2", "gem1", "gem2", "gem3", "gem4", "goblin", "hero_ready", "hit", "ice_crack", "line_blast", "lose", "portal", "prism", "roar_beast", "roar_dragon", "roar_wyrm", "rune_tick", "shatter1", "shatter2", "shatter3", "sparkle1", "sparkle2", "special_create", "spell_arcane", "spell_frost", "spell_lightning", "star", "stone_break", "stone_hit", "tick", "trap", "victory_big", "whoosh", "win"] as const;
+export const SFX_NAMES = ["arrow1", "arrow2", "arrow_hit", "bomb", "bomb_fire", "chain_break", "chest_open", "click", "coins", "corrupt", "enemy_die", "enemy_hurt1", "enemy_hurt2", "gem1", "gem2", "gem3", "gem4", "goblin", "hero_ready", "hit", "ice_crack", "line_blast", "lose", "portal", "prism", "roar_beast", "roar_dragon", "roar_wyrm", "rune_tick", "shatter1", "shatter2", "shatter3", "sparkle1", "sparkle2", "special_create", "spell_arcane", "spell_frost", "spell_lightning", "star", "stone_break", "stone_hit", "tick", "trap", "victory_big", "whoosh", "win",
+  // v0.7 chapter flavours: Webwood (web/cocoon/spider), Foundry (gears/armor/steam), Mirefen (bubbles/swamp/bog bombs)
+  "web_snap", "cocoon_pop", "web_spin", "roar_widow", "gear_clank", "rotor_turn", "armor_hit", "armor_break", "steam_hiss", "roar_golem", "bubble", "swamp_spread", "bog_boom", "roar_witch"] as const;
 export type SfxName = (typeof SFX_NAMES)[number];
 export type MusicKind = "map" | "battle" | "boss";
 /** Legacy keys (battle_frost / boss_frost = Chapter 2) are still accepted. */
@@ -220,6 +222,16 @@ class AudioMan {
   runeTick() { this.play("rune_tick", { vol: 0.5 }); }
   runeBoom() { this.play("bomb", { vol: 1 }); this.play("trap", { vol: 0.7 }); }
   petrify() { this.play("stone_hit", { vol: 0.6, rate: 0.8 }); }
+  webSnap() { this.play("web_snap", { vol: 0.6, rate: 0.95 + Math.random() * 0.2 }); }
+  cocoonPop() { this.play("cocoon_pop", { vol: 0.75 }); this.play("sparkle1", { vol: 0.35, rate: 1.3, delay: 0.05 }); }
+  webSpin() { this.play("web_spin", { vol: 0.8 }); }
+  gear() { this.play("gear_clank", { vol: 0.55, rate: 0.95 + Math.random() * 0.1 }); }
+  rotor() { this.play("rotor_turn", { vol: 0.5 }); this.play("steam_hiss", { vol: 0.18, rate: 1.2 }); }
+  armorHit(broke = false) { this.play(broke ? "armor_break" : "armor_hit", { vol: broke ? 0.8 : 0.65, rate: 0.95 + Math.random() * 0.1 }); }
+  steam() { this.play("steam_hiss", { vol: 0.5 }); }
+  bubble() { this.play("bubble", { vol: 0.6, rate: 0.9 + Math.random() * 0.25 }); }
+  swampSpread() { this.play("swamp_spread", { vol: 0.65 }); this.play("bubble", { vol: 0.3, rate: 0.8 }); }
+  bogBoom() { this.play("bog_boom", { vol: 1 }); this.play("bubble", { vol: 0.5, delay: 0.15 }); }
   star(i: number) { this.play("star", { vol: 0.5, rate: 1 + i * 0.12 }); this.play("hit", { vol: 0.6, rate: 0.6 }); }
   win(big = false) { this.play(big ? "victory_big" : "win", { vol: 0.8 }); }
   lose() { this.play("lose", { vol: 0.8 }); }

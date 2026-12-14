@@ -7,8 +7,8 @@ import { sfx } from "../audio/sfx";
 import { openBackup, openRestore } from "./backup";
 
 export const CREDITS_TEXT: { h: string; t: string }[] = [
-  { h: "Music", t: "Original score made for Hexbound on Suno: map, battle and boss themes, plus the Frostfang Peaks map, battle and Frost Wyrm boss themes." },
-  { h: "Sound effects", t: "\"100 CC0 SFX\" and \"80 CC0 RPG SFX\" by rubberduck (CC0)\n\"Magic SFX Sample\" by ViRiX (CC-BY 3.0)\n\"Fantasy Sound Effects Library\" by Little Robot Sound Factory (CC-BY 3.0)\n\"Won! (Orchestral winning jingle)\" by spuispuin (CC-BY 4.0)\nSource: opengameart.org" },
+  { h: "Music", t: "Original score made for Hexbound on Suno: map, battle and boss themes, plus map, battle and boss themes for Frostfang Peaks (Frost Wyrm), Webwood Hollow (Widow of the Webwood), Clockwork Foundry (Clockwork Golem) and Mirefen Bog (Morwenna)." },
+  { h: "Sound effects", t: "\"100 CC0 SFX\", \"100 CC0 SFX #2\" and \"80 CC0 RPG SFX\" by rubberduck (CC0)\n\"Magic SFX Sample\" by ViRiX (CC-BY 3.0)\n\"Fantasy Sound Effects Library\" by Little Robot Sound Factory (CC-BY 3.0)\n\"Won! (Orchestral winning jingle)\" by spuispuin (CC-BY 4.0)\nSource: opengameart.org" },
   { h: "Art", t: "Characters, gems, frames and backgrounds generated for Hexbound with AI image tools, then cut out and edited for the game." },
   { h: "Tech", t: "Built with Phaser 3 (MIT). Fonts: Cinzel and Cinzel Decorative (SIL OFL)." },
 ];
@@ -71,7 +71,7 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, o: Opts 
   c.add(button(scene, W / 2, py + 448, 190, 40, "DONE", () => m.close(o.onClose), "gold", 17));
   // tiny display diagnostics (helps check full-screen sizing on a real phone)
   const lm = lastMeasure, cv = scene.game.canvas.getBoundingClientRect(), sa = getComputedStyle(document.getElementById("safe")!);
-  const diag = (lm ? "screen " + lm.screen.join("x") + " | view " + window.innerWidth + "x" + window.innerHeight + " | game " + Math.round(cv.width) + "x" + Math.round(cv.height) : "") + " | inset " + (parseFloat(sa.paddingTop) || 0) + "/" + (parseFloat(sa.paddingBottom) || 0) + (lm?.standalone ? " | app" : " | tab") + " | v0.6.2";
+  const diag = (lm ? "screen " + lm.screen.join("x") + " | view " + window.innerWidth + "x" + window.innerHeight + " | game " + Math.round(cv.width) + "x" + Math.round(cv.height) : "") + " | inset " + (parseFloat(sa.paddingTop) || 0) + "/" + (parseFloat(sa.paddingBottom) || 0) + (lm?.standalone ? " | app" : " | tab") + " | v0.7";
   c.add(text(scene, W / 2, py + ph - 14, diag, 8, { color: "#7d70a0", fontStyle: "400", fontFamily: "Georgia, serif" }));
   return m;
 }

@@ -1,6 +1,6 @@
 import { Board, StepResult } from "./board";
 import { Rng, shuffleInPlace } from "./rng";
-import { LevelDef, Pos, Special, key, unkey } from "./types";
+import { LevelDef, Pos, Special, key, unkey, BossAttackKind, BossPhase, Gem } from "./types";
 import { hexDist } from "./hex";
 
 export const HEROES = [
@@ -18,7 +18,28 @@ export const ENEMIES: Record<string, { name: string; art: string; roar: string; 
   iceimp: { name: "Ice Imp", art: "iceimp", roar: "goblin", hp: 1.1 },
   frostwolf: { name: "Frost Wolf", art: "frostwolf", roar: "roar_beast", hp: 1.2 },
   yeti: { name: "Yeti", art: "yeti", roar: "roar_beast", hp: 1.5 },
+  // Chapter 3 - Webwood Hollow
+  spider: { name: "Webwood Spider", art: "spider", roar: "roar_widow", hp: 1.2 },
+  webwraith: { name: "Web Wraith", art: "webwraith", roar: "web_spin", hp: 1.3 },
+  deadtree: { name: "Hollow Treant", art: "deadtree", roar: "roar_beast", hp: 1.6 },
+  // Chapter 4 - Clockwork Foundry
+  gearling: { name: "Gearling", art: "gearling", roar: "gear_clank", hp: 1.3 },
+  brassscorp: { name: "Brass Scorpion", art: "brassscorp", roar: "gear_clank", hp: 1.4 },
+  steamknight: { name: "Steam Knight", art: "steamknight", roar: "steam_hiss", hp: 1.7 },
+  // Chapter 5 - Mirefen Bog
+  swamphag: { name: "Swamp Hag", art: "swamphag", roar: "roar_witch", hp: 1.4 },
+  bogtoad: { name: "Bog Toad", art: "bogtoad", roar: "bubble", hp: 1.5 },
+  mudgolem: { name: "Mire Golem", art: "mudgolem", roar: "roar_golem", hp: 1.8 },
 };
+/** Default minion line-up per chapter (a level can override it with "enemies"). */
+export const CHAPTER_ENEMIES: Record<number, string[]> = {
+  1: ["goblin", "shadowwolf", "thornbeast"],
+  2: ["iceimp", "frostwolf", "yeti"],
+  3: ["spider", "webwraith", "deadtree"],
+  4: ["gearling", "brassscorp", "steamknight"],
+  5: ["swamphag", "bogtoad", "mudgolem"],
+};
+export interface BossAttack { kind: BossAttackKind; cells: { c: number; r: number; gem: Gem }[]; portals?: { c: number; r: number; id: number }[]; }
 
 /** Spell power by hero level (1-10). */
 export function heroPower(h: number, lvl: number) {
@@ -33,6 +54,8 @@ export function heroPower(h: number, lvl: number) {
 
 export interface AfterMove {
   portals: ReturnType<Board["portalSwap"]>;
+  rotors: ReturnType<Board["rotateRotors"]>;
+  swamp: ReturnType<Board["spreadSwamp"]>;
   spread: ReturnType<Board["spreadCorruption"]>;
   bombs: ReturnType<Board["tickBombs"]>;
 }
@@ -52,6 +75,13 @@ export class Game {
   enemyHp = 0; enemyMax = 0; enemyIdx = 0; kills = 0;
   weak: number;
   private corruptHit = false;
+  private swampHit = false;
+  /** Boss phases (index into def.boss.phases), armored-boss plate timer and attack cycle. */
+  phase = 0;
+  private phaseShown = 0;
+  plateOpen = 0;
+  plateJustOpened = false;
+  private attackN = 0;
   readonly startIce: number; readonly startStone: number; readonly startChain: number;
   constructor(public def: LevelDef, rng: Rng, public heroLevels: number[] = [1, 1, 1]) {
     this.board = new Board(def, rng);
@@ -64,7 +94,12 @@ export class Game {
     this.spawnEnemy();
   }
   get isBoss() { return !!this.def.boss; }
-  get enemyId(): string { const l = this.def.enemies ?? ((this.def.chapter ?? 1) === 2 ? ["iceimp", "frostwolf", "yeti"] : ["goblin", "shadowwolf", "thornbeast"]); return l[this.enemyIdx % l.length]; }
+  get enemyId(): string { const l = this.def.enemies ?? CHAPTER_ENEMIES[this.def.chapter ?? 1] ?? CHAPTER_ENEMIES[1]; return l[this.enemyIdx % l.length]; }
+  get phases(): BossPhase[] { return this.def.boss?.phases ?? []; }
+  get phaseDef(): BossPhase | undefined { return this.phases[this.phase]; }
+  /** Returns the new phase once, right after the boss enters it (for the phase banner). */
+  takePhaseChange(): BossPhase | null { if (this.phase > this.phaseShown) { this.phaseShown = this.phase; return this.phases[this.phase]; } return null; }
+  get armored(): boolean { return !!this.def.boss?.armored && this.plateOpen <= 0 && this.bossHp > 0; }
   private spawnEnemy() {
     const base = 260 + (this.def.id >= 900 ? 15 : this.def.id) * 14;
     this.enemyMax = this.enemyHp = Math.round(base * (ENEMIES[this.enemyId]?.hp ?? 1) * (1 + 0.12 * this.kills));
@@ -75,6 +110,13 @@ export class Game {
     this.score += s.points;
     for (let i = 0; i < 6; i++) this.collected[i] += s.collected[i];
     if (s.corruptHits.length) this.corruptHit = true;
+    if (s.swampHits.length) this.swampHit = true;
+    // armored boss: any special blast (or hero spell) pries its plates open for a few turns
+    if (this.isBoss && this.def.boss!.armored && (s.blasts.length || fromSpell) && this.bossHp > 0) {
+      const open = (this.phaseDef?.openTurns ?? 2) + 1; // +1: the tick at the end of this move doesn't count
+      if (this.plateOpen <= 0) this.plateJustOpened = true;
+      this.plateOpen = Math.max(this.plateOpen, open);
+    }
     // heroes charge from their element (faster with hero level); fire, lightning & pearl charge everyone a little
     for (let h = 0; h < 3; h++) {
       const own = s.collected[HEROES[h].color] * heroPower(h, this.heroLevels[h]).chargeMul;
@@ -82,9 +124,14 @@ export class Game {
       if (!fromSpell) this.charge[h] = Math.min(CHARGE_MAX, this.charge[h] + own + shared);
     }
     const weakGems = s.collected[this.weak] ?? 0;
-    const damage = Math.round((s.gemsCleared + weakGems) * 6 * (1 + (cascade - 1) * 0.25) + s.specialsMade * 25 + spellBonus);
+    let damage = Math.round((s.gemsCleared + weakGems) * 6 * (1 + (cascade - 1) * 0.25) + s.specialsMade * 25 + spellBonus);
+    if (this.isBoss && this.def.boss!.armored && this.plateOpen <= 0) damage = Math.round(damage * this.def.boss!.armored);
     let killed = false;
-    if (this.isBoss) { if (this.bossHp > 0) this.bossHp = Math.max(0, this.bossHp - damage); }
+    if (this.isBoss) {
+      if (this.bossHp > 0) this.bossHp = Math.max(0, this.bossHp - damage);
+      const f = this.bossHp / this.bossMax;
+      for (let i = this.phases.length - 1; i > this.phase; i--) if (f <= this.phases[i].at && this.bossHp > 0) { this.phase = i; break; }
+    }
     else {
       this.enemyHp -= damage;
       if (this.enemyHp <= 0) {
@@ -99,11 +146,14 @@ export class Game {
   /** Board hazards that act after every player move. */
   afterMove(): AfterMove {
     const portals = this.board.portalSwap();
+    const rotors = this.board.rotateRotors();
     const spread = !this.corruptHit && this.board.corruptLeft() > 0 ? this.board.spreadCorruption() : null;
     this.corruptHit = false;
+    const swamp = !this.swampHit && this.board.swampLeft() > 0 ? this.board.spreadSwamp() : null;
+    this.swampHit = false;
     const bombs = this.board.tickBombs();
-    if (bombs.length) this.movesLeft = Math.max(0, this.movesLeft - 5 * bombs.length);
-    return { portals, spread, bombs };
+    if (bombs.length) this.movesLeft = Math.max(0, this.movesLeft - (this.def.bombPenalty ?? 5) * bombs.length);
+    return { portals, rotors, spread, swamp, bombs };
   }
 
   goalProgress(): { label: string; icon: string; left: number; done: boolean; color?: number }[] {
@@ -116,6 +166,10 @@ export class Game {
         case "stone": { const left = this.board.stoneLeft(); out.push({ label: "Stone", icon: "stone", left, done: left === 0 }); break; }
         case "chain": { const left = this.board.chainLeft(); out.push({ label: "Chains", icon: "chain", left, done: left === 0 }); break; }
         case "corrupt": { const left = this.board.corruptLeft(); out.push({ label: "Corruption", icon: "corrupt", left, done: left === 0 }); break; }
+        case "web": { const left = this.board.webLeft(); out.push({ label: "Webs", icon: "web", left, done: left === 0 }); break; }
+        case "cocoon": { const left = this.board.cocoonLeft(); out.push({ label: "Cocoons", icon: "cocoon", left, done: left === 0 }); break; }
+        case "armor": { const left = this.board.armorLeft(); out.push({ label: "Armor", icon: "armor", left, done: left === 0 }); break; }
+        case "swamp": { const left = this.board.swampLeft(); out.push({ label: "Swamp", icon: "swamp", left, done: left === 0 }); break; }
         case "boss": out.push({ label: "Boss", icon: "boss", left: this.bossHp, done: this.bossHp <= 0 }); break;
       }
     }
@@ -127,14 +181,29 @@ export class Game {
     return this.score >= c ? 3 : this.score >= b ? 2 : 1;
   }
 
-  /** Called after each player move resolves. Returns petrified cells if the boss attacked. */
-  bossTick(): { gem: import("./types").Gem; c: number; r: number }[] | null {
+  get attackEvery() { return this.phaseDef?.attackEvery ?? this.def.boss?.attackEvery ?? 3; }
+  get attackCount() { return this.phaseDef?.attackCount ?? this.def.boss?.attackCount ?? 3; }
+  /** The attack the boss will use next (for the HUD). */
+  get nextAttack(): BossAttackKind { const l = this.phaseDef?.attacks ?? [this.def.boss?.attack ?? "petrify"]; return l[this.attackN % l.length]; }
+
+  /** Called after each player move resolves. Returns what the boss did, if it attacked. */
+  bossTick(): BossAttack | null {
     if (!this.isBoss || this.bossHp <= 0) return null;
+    if (this.plateOpen > 0) this.plateOpen--;
     if (this.frozenTurns > 0) { this.frozenTurns--; return null; }
     this.bossTimer--;
     if (this.bossTimer > 0) return null;
-    this.bossTimer = this.def.boss!.attackEvery;
-    return this.board.petrify(this.def.boss!.attackCount);
+    this.bossTimer = this.attackEvery;
+    const kind = this.nextAttack; this.attackN++;
+    const n = this.attackCount, b = this.board;
+    switch (kind) {
+      case "web": return { kind, cells: b.webGems(n) };
+      case "armor": return { kind, cells: b.armorGems(n) };
+      case "swamp": return { kind, cells: b.swampGems(n) };
+      case "bombs": return { kind, cells: b.bombGems(n, this.def.boss!.bombTimer ?? 6) };
+      case "portals": { const portals = b.shufflePortals(); return { kind, cells: b.bombGems(Math.max(1, n - 1), this.def.boss!.bombTimer ?? 6), portals }; }
+      default: return { kind: "petrify", cells: b.petrify(n) };
+    }
   }
 
   heroReady(h: number) { return this.charge[h] >= CHARGE_MAX; }
@@ -147,7 +216,7 @@ export class Game {
     const bonus = pw.damage;
     if (h === 0) {
       // Glacier Cleave: the two columns with the most clearable stuff
-      const scoreCol = (c: number) => { let s = 0; for (let r = 0; r < b.rows; r++) { const cl = b.get(c, r); if (cl) s += 1 + cl.ice + cl.stone * 2 + cl.chain * 2; } return s; };
+      const scoreCol = (c: number) => { let s = 0; for (let r = 0; r < b.rows; r++) { const cl = b.get(c, r); if (cl) s += 1 + cl.ice + cl.stone * 2 + cl.chain * 2 + cl.armor * 2 + cl.cocoon * 2 + cl.web * 2 + cl.swamp * 2; } return s; };
       let best = 0, bestS = -1;
       const n = pw.columns;
       for (let c = 0; c <= b.cols - n; c++) { let s = 0; for (let k = 0; k < n; k++) s += scoreCol(c + k); if (s > bestS) { bestS = s; best = c; } }
@@ -174,7 +243,7 @@ export class Game {
     }
     // Rootshot Volley: blockers first, then ice, then random gems
     const all = b.all();
-    const pri = (cl: (typeof all)[number]) => cl.stone * 3 + cl.chain * 3 + cl.ice * 2 + b.rng();
+    const pri = (cl: (typeof all)[number]) => cl.stone * 3 + cl.chain * 3 + cl.armor * 3 + cl.cocoon * 3 + cl.swamp * 3 + cl.web * 2 + cl.ice * 2 + b.rng();
     const picks = shuffleInPlace(b.rng, all.slice()).sort((x, y) => pri(y) - pri(x));
     const chosen: Pos[] = [];
     for (const cl of picks) {

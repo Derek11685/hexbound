@@ -7,10 +7,16 @@ import { playFull } from "./bot";
 const path = new URL("../src/data/chapter" + (process.argv[2] || "1") + ".json", import.meta.url);
 const data = JSON.parse(fs.readFileSync(path, "utf8"));
 const RUNS = 30;
-const target = (id: number) => (id <= 3 ? 0.97 : id <= 10 ? 0.85 : id <= 20 ? 0.72 : id === 21 ? 0.6 : id <= 27 ? 0.8 : id <= 41 ? 0.68 : 0.55);
+const target = (id: number) => (id <= 3 ? 0.97 : id <= 10 ? 0.85 : id <= 20 ? 0.72 : id === 21 ? 0.6 : id <= 27 ? 0.8 : id <= 41 ? 0.68 : id === 42 ? 0.55
+  // chapters 3-5: each opens gently on its new mechanic, then settles a little harder than the chapter before
+  : id <= 45 ? 0.85 : id <= 55 ? 0.72 : id <= 62 ? 0.66 : id === 63 ? 0.55
+  : id <= 66 ? 0.82 : id <= 76 ? 0.7 : id <= 83 ? 0.64 : id === 84 ? 0.52
+  : id <= 87 ? 0.8 : id <= 97 ? 0.68 : id <= 104 ? 0.62 : 0.5);
+const only = Number(process.argv[3] || 0);
 for (const def of data.levels as LevelDef[]) {
+  if (only && def.id !== only) continue;
   // find the smallest move count reaching the target win rate
-  let lo = 8, hi = 40, best = 40;
+  let lo = 8, hi = def.boss ? 60 : 45, best = hi;
   while (lo <= hi) {
     const m = (lo + hi) >> 1;
     const d = { ...def, moves: m };

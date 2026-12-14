@@ -10,6 +10,21 @@
       "map": "ch2_map.m4a",
       "battle": "ch2_battle.m4a",
       "boss": "ch2_boss.m4a"
+    },
+    "3": {
+      "map": "ch3_map.m4a",
+      "battle": "ch3_battle.m4a",
+      "boss": "ch3_boss.m4a"
+    },
+    "4": {
+      "map": "ch4_map.m4a",
+      "battle": "ch4_battle.m4a",
+      "boss": "ch4_boss.m4a"
+    },
+    "5": {
+      "map": "ch5_map.m4a",
+      "battle": "ch5_battle.m4a",
+      "boss": "ch5_boss.m4a"
     }
   }
 }

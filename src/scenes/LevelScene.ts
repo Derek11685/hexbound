@@ -6,11 +6,11 @@ import { GEM_PAL } from "../ui/textures";
 import { sfx } from "../audio/sfx";
 import { save, persist, recordWin } from "../meta/save";
 import { hooks, economy, BoosterId } from "../meta/economy";
-import { levelById, chapterOf, ALL_LEVELS, levelRewards, partyRank, BOOSTERS, IN_BOOSTERS, DAILY_ID, claimDaily, rankXp } from "../meta/progression";
-import { Game, HEROES, CHARGE_MAX, ENEMIES, heroPower, AfterMove } from "../engine/game";
+import { levelById, chapterOf, ALL_LEVELS, levelRewards, partyRank, BOOSTERS, IN_BOOSTERS, DAILY_ID, claimDaily, rankXp, CHAPTER_STYLE } from "../meta/progression";
+import { Game, HEROES, CHARGE_MAX, ENEMIES, heroPower, AfterMove, BossAttack } from "../engine/game";
 import { StepResult, GravityResult, Blast } from "../engine/board";
 import { makeRng } from "../engine/rng";
-import { Gem, LevelDef, Pos, Special, key, COLORS, COLOR_ELEMENT } from "../engine/types";
+import { Gem, LevelDef, Pos, Special, key, COLORS, COLOR_ELEMENT, BossPhase } from "../engine/types";
 import { hexPixel, axisAngle, hexDist, RING, step as hexStep } from "../engine/hex";
 
 const SQ3 = Math.sqrt(3);
@@ -31,6 +31,15 @@ const TUTORIALS: Record<string, { title: string; body: string }> = {
   corrupt: { title: "Shadow Corruption", body: "Corruption devours a neighbouring gem after every move in which you don't touch it.\n\nMatch right next to it, or blast it, to purge it. Clear it all to win!" },
   portal: { title: "Portals", body: "Gems standing on two linked portals trade places after every move.\n\nUse them to set up matches on the far side of the board." },
   runebomb: { title: "Rune Bombs", body: "Rune bombs count down with every move. If one reaches zero it explodes and costs you 5 moves!\n\nMatch the gem to defuse it for bonus points." },
+  web: { title: "Spider Webs", body: "Webs trap a gem: it can't be swapped and won't fall.\n\nMatch right next to a web (or match the trapped gem, or blast it) to tear the web away. Clear every web to win!" },
+  cocoon: { title: "Silk Cocoons", body: "Cocoons block the board, but something good is wrapped inside.\n\nMatch next to a cocoon or blast it and it bursts open, dropping a free Line Blaster or Bomb!" },
+  widow: { title: "Widow of the Webwood", body: "The Widow hates fire: Ruby matches burn her badly.\n\nEvery few turns she spins webs over your gems. Below half health she enters a Brood Frenzy and spins faster. Tear webs by matching beside them." },
+  rotor: { title: "Hex Rotors", body: "A brass gear sits under some gems. After every move, the six gems around its hub turn one step around the ring.\n\nWatch the ring and plan matches for where the gems will land!" },
+  armor: { title: "Armored Plates", body: "Riveted plates block the board.\n\nMatches next to a plate dent it (two hits to break). Any special blast or hero spell breaks a plate outright!" },
+  golem: { title: "The Clockwork Golem", body: "The Golem's armor shrugs off plain matches (only a third of the damage gets through).\n\nHit it with a special gem or a hero spell to pry its plates open, then pile on damage while they're open! Sapphire frost hurts it most." },
+  swamp: { title: "Swamp Water", body: "Swamp water drowns a gem so it can't be moved or matched.\n\nAfter every move where you don't clear water, it spreads to a neighbour. Match right next to it, or blast it, to drain it. Drain it all to win!" },
+  bogbomb: { title: "Bog Bombs", body: "Bog bombs count down with every move. If one reaches zero it bursts and costs you 5 moves!\n\nMatch the gem to defuse it for bonus points." },
+  witch: { title: "Morwenna the Bog Witch", body: "Morwenna fears nature: Emerald matches hurt her most.\n\nShe plants bog bombs, and as she weakens she swaps where the portals lead and makes the swamp rise. Defuse bombs fast!" },
   wyrm: { title: "The Frost Wyrm", body: "The Wyrm of Frostfang hates fire: Ruby matches burn it badly.\n\nEvery few turns it breathes frost and turns gems to stone. Freeze its breath with Glacier Cleave." },
 };
 
@@ -47,6 +56,13 @@ export class LevelScene extends Phaser.Scene {
   private stoneV = new Map<number, Phaser.GameObjects.Image>();
   private chainV = new Map<number, Phaser.GameObjects.Image>();
   private corruptV = new Map<number, Phaser.GameObjects.Container>();
+  private webV = new Map<number, Phaser.GameObjects.Image>();
+  private cocoonV = new Map<number, Phaser.GameObjects.Image>();
+  private armorV = new Map<number, Phaser.GameObjects.Image>();
+  private swampV = new Map<number, Phaser.GameObjects.Container>();
+  private gearV: { hub: Pos; img: Phaser.GameObjects.Image }[] = [];
+  private portalV: Phaser.GameObjects.GameObject[] = [];
+  private movesPos = { x: 0, y: 0 };
   private lBg!: Phaser.GameObjects.Layer; private lSlots!: Phaser.GameObjects.Layer; private lIce!: Phaser.GameObjects.Layer; private lGems!: Phaser.GameObjects.Layer; private lOver!: Phaser.GameObjects.Layer; private lFx!: Phaser.GameObjects.Layer; private lUi!: Phaser.GameObjects.Layer; private lTop!: Phaser.GameObjects.Layer;
   busy = true;
   private ended = false;
@@ -73,7 +89,7 @@ export class LevelScene extends Phaser.Scene {
   init(data: { id: number; boosters?: BoosterId[] }) {
     this.def = levelById(data.id ?? 1) ?? ALL_LEVELS[0];
     this.preBoosters = data.boosters ?? [];
-    this.views = new Map(); this.iceV = new Map(); this.stoneV = new Map(); this.chainV = new Map(); this.corruptV = new Map();
+    this.views = new Map(); this.iceV = new Map(); this.stoneV = new Map(); this.chainV = new Map(); this.corruptV = new Map(); this.webV = new Map(); this.cocoonV = new Map(); this.armorV = new Map(); this.swampV = new Map(); this.gearV = []; this.portalV = [];
     this.heroes = []; this.fx = {}; this.colorFx = []; this.hud = {}; this.busy = true; this.ended = false; this.selected = null; this.shownScore = 0; this.hintTweens = [];
     this.mode = "none"; this.boosterBtns = {}; this.modeText = undefined;
   }
@@ -91,12 +107,14 @@ export class LevelScene extends Phaser.Scene {
     this.lBg = this.add.layer(); this.lSlots = this.add.layer(); this.lIce = this.add.layer(); this.lGems = this.add.layer(); this.lOver = this.add.layer(); this.lFx = this.add.layer(); this.lUi = this.add.layer(); this.lTop = this.add.layer();
 
     // ----- layout -----
-    const top = this.v.top + 4;
-    const barH = 66;
-    const heroH = 124;
-    const bottomY = H - this.v.bottom - 4;
+    // margin grid: 8 units at the sides; top HUD, enemy zone, board, hero cards; everything inside the safe area
+    const top = this.v.top + 6;
+    const barH = 60;
+    const heroH = 112;
+    // hero cards sit fully above the home indicator (safeArea() trims 10 off the real inset; add it back here)
+    const bottomY = H - (this.v.bottom > 0 ? this.v.bottom + 10 : 10) - 4;
     const heroTop = bottomY - heroH;
-    const ez = this.isBoss ? 128 : 100;
+    const ez = this.isBoss ? 142 : 120;
     const boardTop = top + barH + ez;
     const rim = 15;
     const b = this.g.board;
@@ -136,13 +154,13 @@ export class LevelScene extends Phaser.Scene {
 
   private buildBackground(bgKey: string) {
     const { W, H } = this.v;
-    const k = this.isBoss ? (this.def.boss?.art === "boss_wyrm" ? "frost_bg" : "level_bg") : bgKey;
+    const k = this.isBoss ? (this.def.boss?.bg ?? (this.def.boss?.art === "boss_wyrm" ? "frost_bg" : "level_bg")) : bgKey;
     const bg = this.add.image(W / 2, H / 2, k);
     bg.setScale(Math.max(W / bg.width, H / bg.height) * 1.04);
     this.lBg.add(bg);
     this.tweens.add({ targets: bg, scale: bg.scale * 1.03, x: W / 2 + 4, duration: 9000, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     // drifting motes for depth
-    const motes = this.add.particles(0, 0, "spark", { x: { min: 0, max: W }, y: { min: 0, max: H }, lifespan: 5000, speedY: { min: -12, max: -4 }, speedX: { min: -6, max: 6 }, scale: { start: 0.25, end: 0 }, alpha: { start: 0.6, end: 0 }, frequency: 260, blendMode: "ADD", tint: (this.def.chapter ?? 1) === 2 ? [0xcff2ff, 0xffffff] : [0xffb36b, 0xc77dff] });
+    const motes = this.add.particles(0, 0, "spark", { x: { min: 0, max: W }, y: { min: 0, max: H }, lifespan: 5000, speedY: { min: -12, max: -4 }, speedX: { min: -6, max: 6 }, scale: { start: 0.25, end: 0 }, alpha: { start: 0.6, end: 0 }, frequency: 260, blendMode: "ADD", tint: (CHAPTER_STYLE[this.def.chapter ?? 1] ?? CHAPTER_STYLE[1]).levelMotes });
     this.lBg.add(motes);
     const vig = this.add.image(W / 2, H / 2, "vignette").setDisplaySize(W * 1.1, H * 1.06);
     this.lBg.add(vig);
@@ -243,8 +261,49 @@ export class LevelScene extends Phaser.Scene {
       if (cell.stone) this.stoneV.set(k, this.lOver.add(this.add.image(p.x, p.y, "stone" + Math.min(2, cell.stone)).setDisplaySize(cs.w * 1.02, cs.h * 1.02)) as any);
       if (cell.chain) this.chainV.set(k, this.lOver.add(this.add.image(p.x, p.y, "chain").setDisplaySize(this.S * 1.7, this.S * 1.7)) as any);
       if (cell.corrupt) this.corruptV.set(k, this.makeCorrupt(p.x, p.y));
-      if (cell.gem) this.makeGemView(cell.gem, p.x, p.y);
+      if (cell.rotor) this.makeGear(cell.c, cell.r);
+      if (cell.cocoon) this.cocoonV.set(k, this.makeCocoon(p.x, p.y));
+      if (cell.armor) this.armorV.set(k, this.makeArmor(p.x, p.y, cell.armor));
+      if (cell.gem) { const v = this.makeGemView(cell.gem, p.x, p.y); if (cell.swamp) v.img.setTint(0x7f9a70); }
+      if (cell.web) this.webV.set(k, this.makeWeb(p.x, p.y));
+      if (cell.swamp) this.swampV.set(k, this.makeSwamp(p.x, p.y));
     }
+  }
+  private makeWeb(x: number, y: number) {
+    const cs = this.cellSize();
+    const img = this.add.image(x, y, "web").setDisplaySize(cs.w * 1.04, cs.h * 1.04).setAlpha(0.95);
+    this.lOver.add(img); return img;
+  }
+  private makeCocoon(x: number, y: number) {
+    const cs = this.cellSize();
+    const img = this.add.image(x, y, "cocoon").setDisplaySize(cs.w * 1.02, cs.h * 1.02);
+    this.lOver.add(img);
+    this.tweens.add({ targets: img, angle: { from: -3, to: 3 }, duration: 900 + Math.random() * 500, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+    return img;
+  }
+  private makeArmor(x: number, y: number, hp: number) {
+    const cs = this.cellSize();
+    const img = this.add.image(x, y, hp >= 2 ? "armor2" : "armor1").setDisplaySize(cs.w * 1.02, cs.h * 1.02);
+    this.lOver.add(img); return img;
+  }
+  private makeSwamp(x: number, y: number) {
+    const cs = this.cellSize();
+    const c = this.add.container(x, y);
+    const img = this.add.image(0, 0, "swamp").setDisplaySize(cs.w * 1.02, cs.h * 1.02).setAlpha(0.8);
+    const glow = this.add.image(0, 0, "glow").setDisplaySize(this.S * 2.2, this.S * 2.2).setTint(0x6aff3a).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.18);
+    c.add([glow, img]);
+    this.tweens.add({ targets: glow, alpha: 0.05, duration: 1100 + Math.random() * 500, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+    this.tweens.add({ targets: img, scaleX: img.scaleX * 1.03, scaleY: img.scaleY * 0.98, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+    this.lOver.add(c); return c;
+  }
+  /** Brass gear under a rotor's ring of six cells. */
+  private makeGear(c: number, r: number) {
+    const p = this.pos(c, r);
+    const img = this.add.image(p.x, p.y, "gear").setDisplaySize(this.S * 4.9, this.S * 4.9).setAlpha(0.95);
+    const hubGlow = this.add.image(p.x, p.y, "glow").setDisplaySize(this.S * 2.4, this.S * 2.4).setTint(0xffb347).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.35);
+    this.lIce.add([img, hubGlow]);
+    this.tweens.add({ targets: hubGlow, alpha: 0.12, duration: 800, yoyo: true, repeat: -1 });
+    this.gearV.push({ hub: { c, r }, img });
   }
   private makeIce(x: number, y: number, layers: number) {
     const cs = this.cellSize();
@@ -271,6 +330,7 @@ export class LevelScene extends Phaser.Scene {
     const tint = PORTAL_TINT[id % PORTAL_TINT.length] || 0xffffff;
     const rim = this.add.image(p.x, p.y, "ring").setDisplaySize(this.S * 1.95, this.S * 1.95).setTint(tint).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.85);
     this.lIce.add([img, glow]); this.lOver.add(rim);
+    this.portalV.push(img, glow, rim);
     glow.setAlpha(0.6);
     this.tweens.add({ targets: glow, alpha: 0.25, duration: 800, yoyo: true, repeat: -1 });
     this.tweens.add({ targets: rim, alpha: 0.4, scale: rim.scale * 0.9, duration: 700, yoyo: true, repeat: -1, ease: "Sine.inOut" });
@@ -278,8 +338,17 @@ export class LevelScene extends Phaser.Scene {
     // spinning swirl + a pair letter so linked portals are easy to match up (also helps colour-blind players)
     const swirl = this.add.image(p.x, p.y, "ring").setDisplaySize(this.S * 1.5, this.S * 1.5).setTint(0xffffff).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5);
     this.lOver.add(swirl); this.tweens.add({ targets: swirl, angle: 360, duration: 2600, repeat: -1 });
-    const tag = text(this, p.x - this.S * 0.78, p.y + this.S * 0.5, "ABCD"[(id - 1) % 4] ?? "", Math.max(11, this.S * 0.5), { fontStyle: "900", color: "#ffffff", stroke: "#" + tint.toString(16).padStart(6, "0"), strokeThickness: 3 });
-    this.lOver.add(tag);
+    // pair letter on a small badge inside the cell's lower-left (never outside the board frame)
+    const bx = p.x - this.S * 0.5, byy = p.y + this.S * 0.5, br = Math.max(7, this.S * 0.3);
+    const badge = this.add.graphics(); badge.fillStyle(0x0d0818, 0.9).fillCircle(bx, byy, br); badge.lineStyle(1.5, tint, 1).strokeCircle(bx, byy, br);
+    const tag = text(this, bx, byy + 0.5, "ABCD"[(id - 1) % 4] ?? "", Math.max(9, br * 1.2), { fontStyle: "900", color: "#ffffff" });
+    this.lOver.add([badge, tag]);
+    this.portalV.push(swirl, badge, tag);
+  }
+  private rebuildPortals() {
+    for (const o of this.portalV) { this.tweens.killTweensOf(o); o.destroy(); }
+    this.portalV = [];
+    for (const cl of this.g.board.all()) if (cl.portal) this.makePortal(cl.c, cl.r, cl.portal);
   }
 
   private makeGemView(gem: Gem, x: number, y: number): GemView {
@@ -317,9 +386,10 @@ export class LevelScene extends Phaser.Scene {
     if (!v.badge) {
       const sz = Math.max(S * 1.3, 30);
       const b = this.add.container(S * 0.42, S * 0.4);
-      const halo = this.add.image(0, 0, "glow").setDisplaySize(sz * 1.7, sz * 1.7).setTint(0xff5a2d).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.7);
+      const bog = (this.def.chapter ?? 1) === 5;
+      const halo = this.add.image(0, 0, "glow").setDisplaySize(sz * 1.7, sz * 1.7).setTint(bog ? 0x7dff4a : 0xff5a2d).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.7);
       const bg = this.add.graphics();
-      bg.fillStyle(0x1b0a06, 0.95).fillCircle(0, 0, sz * 0.46); bg.lineStyle(2.5, 0xff8a3d, 1).strokeCircle(0, 0, sz * 0.46); bg.lineStyle(1, 0xffe0a0, 0.7).strokeCircle(0, 0, sz * 0.38);
+      bg.fillStyle(bog ? 0x0a1a06 : 0x1b0a06, 0.95).fillCircle(0, 0, sz * 0.46); bg.lineStyle(2.5, bog ? 0x7dff4a : 0xff8a3d, 1).strokeCircle(0, 0, sz * 0.46); bg.lineStyle(1, bog ? 0xd8ffb0 : 0xffe0a0, 0.7).strokeCircle(0, 0, sz * 0.38);
       const n = text(this, 0, 1, "", Math.max(S * 0.82, 15), { fontStyle: "900", color: "#ffdd88", stroke: "#000", strokeThickness: 4 });
       b.add([halo, bg, n]); v.box.add(b); v.badge = b;
     }
@@ -356,48 +426,60 @@ export class LevelScene extends Phaser.Scene {
   }
 
   // ================= enemy =================
-  private buildEnemy(y0: number, boardTop: number) {
+  private buildEnemy(y0: number, _boardTop: number) {
     const { W } = this.v;
+    const M = 8;
     const box = this.add.container(0, 0);
     this.lBg.add(box);
+    // status row (nameplate + HP bar) sits just above the board frame, with a clear gap
+    const by = this.boardRect.y - 15;
     let img: Phaser.GameObjects.Image, shadow: Phaser.GameObjects.Image, x = W / 2, y: number, h: number;
     if (this.isBoss) {
       const art = this.def.boss?.art ?? "boss_dragon";
       img = this.add.image(x, 0, art);
       const sc = (W * 1.08) / img.width; img.setScale(sc);
-      h = img.displayHeight; y = y0 + (boardTop - y0) / 2 + 6;
+      h = img.displayHeight; y = y0 + (by - 14 - y0) / 2 + 4;
       img.setY(y);
       shadow = this.add.image(x, y + h * 0.4, "glow").setDisplaySize(W, 40).setTint(0x000000).setAlpha(0);
     } else {
       const id = this.g.enemyId;
       img = this.add.image(x, 0, ENEMIES[id]?.art ?? "goblin").setOrigin(0.5, 1);
-      h = boardTop - y0 + 6;
+      h = by - 13 - (y0 + 4);
       img.setScale(h / img.height);
-      y = boardTop + 14;
+      y = by - 13;
       img.setY(y);
-      shadow = this.add.image(x, y - 4, "glow").setDisplaySize(h * 0.9, 22).setTint(0x000000).setAlpha(0.55);
+      shadow = this.add.image(x, y - 3, "glow").setDisplaySize(h * 0.9, 18).setTint(0x000000).setAlpha(0.55);
     }
     box.add([shadow, img]);
-    // HP bar sits on the tablet's top rim, like the concept art
-    const by = this.boardRect.y - 2, bw = W - 110;
+    // nameplate: enemy name + weakness gem, anchored at the left of the HP bar
+    const NW = 150, PH = 24;
+    const plate = this.add.graphics();
+    plate.fillStyle(0x000000, 0.4).fillRoundedRect(M + 1, by - PH / 2 + 2, NW, PH, 12);
+    plate.fillStyle(0x140a24, 0.94).fillRoundedRect(M, by - PH / 2, NW, PH, 12);
+    plate.lineStyle(2, GOLD, 1).strokeRoundedRect(M, by - PH / 2, NW, PH, 12);
+    plate.lineStyle(1, 0xffffff, 0.12).lineBetween(M + NW - 34, by - 7, M + NW - 34, by + 7);
+    const name = text(this, M + 12, by + 0.5, "", 12, { fontStyle: "900", color: "#ffe7a6", stroke: "#000", strokeThickness: 3 }).setOrigin(0, 0.5);
+    const weakIcon = this.add.image(M + NW - 17, by, "gem" + this.g.weak).setDisplaySize(19, 19);
+    const weakLbl = text(this, M + NW - 17, by - PH / 2 - 1, "WEAK", 7, { fontStyle: "900", color: "#ffcf9a", stroke: "#000", strokeThickness: 2.5 });
+    this.lUi.add([plate, name, weakIcon, weakLbl]);
+    this.hud.weakIcon = weakIcon;
+    this.tweens.add({ targets: weakIcon, scale: weakIcon.scale * 1.15, duration: 600, yoyo: true, repeat: -1 });
+    // HP bar
+    const bx = M + NW + 8, bw = W - M - bx;
     const g = this.add.graphics();
-    g.fillStyle(0x000000, 0.75).fillRoundedRect(55, by - 9, bw, 18, 9);
-    g.lineStyle(2.5, GOLD, 1).strokeRoundedRect(55, by - 9, bw, 18, 9);
-    g.lineStyle(1, 0xffe08a, 0.5).strokeRoundedRect(57, by - 7, bw - 4, 14, 7);
+    g.fillStyle(0x000000, 0.4).fillRoundedRect(bx + 1, by - 8 + 2, bw, 16, 8);
+    g.fillStyle(0x0d0818, 0.92).fillRoundedRect(bx, by - 8, bw, 16, 8);
+    g.lineStyle(2, GOLD, 1).strokeRoundedRect(bx, by - 8, bw, 16, 8);
     this.lUi.add(g);
-    const icon = this.isBoss ? (this.def.boss?.icon ?? "boss_icon") : "iconbtn";
-    for (const ix of [55, 55 + bw]) { const ic = this.add.image(ix, by, icon).setDisplaySize(30, 30); this.lUi.add(ic); }
-    const bar = this.add.rectangle(57, by, bw - 4, 12, 0xd02a3a).setOrigin(0, 0.5);
-    const barHi = this.add.rectangle(57, by - 3, bw - 4, 3, 0xff9a8a, 0.6).setOrigin(0, 0.5);
+    const bar = this.add.rectangle(bx + 3, by, bw - 6, 10, 0xd02a3a).setOrigin(0, 0.5);
+    const barHi = this.add.rectangle(bx + 3, by - 2.5, bw - 6, 3, 0xff9a8a, 0.6).setOrigin(0, 0.5);
     this.lUi.add([bar, barHi]); this.hud.barHi = barHi;
-    const hpText = text(this, W / 2, by + 0.5, "", 11, { fontStyle: "900", color: "#ffffff", stroke: "#000", strokeThickness: 3 });
-    const name = text(this, 12, y0 + 14, "", 13, { fontStyle: "900", color: "#ffe7a6", stroke: "#000", strokeThickness: 4 }).setOrigin(0, 0.5);
-    const info = text(this, 12, y0 + 33, "", 11, { color: "#e8d8ff", stroke: "#000", strokeThickness: 3 }).setOrigin(0, 0.5);
-    this.lUi.add([hpText, name, info]);
-    const weakIcon = this.add.image(0, y0 + 33, "gem" + this.g.weak).setDisplaySize(20, 20);
-    this.lUi.add(weakIcon); this.hud.weakIcon = weakIcon;
-    this.tweens.add({ targets: weakIcon, scale: weakIcon.scale * 1.2, duration: 600, yoyo: true, repeat: -1 });
-    this.enemy = { box, img, shadow, bar, barW: bw - 4, hpText, name, info, x, y, h, id: this.isBoss ? "boss" : this.g.enemyId, idle: [] };
+    const hpText = text(this, bx + bw / 2, by + 0.5, "", 11, { fontStyle: "900", color: "#ffffff", stroke: "#000", strokeThickness: 3 });
+    // boss status (phase / next attack / armor) as a pill above the bar's right end
+    const info = text(this, W - M, by - 21, "", 10.5, { fontStyle: "900", color: "#f3e6ff", stroke: "#000", strokeThickness: 2.5, backgroundColor: "#140a24e0", padding: { x: 8, y: 3 } }).setOrigin(1, 0.5);
+    info.setVisible(this.isBoss);
+    this.lUi.add([hpText, info]);
+    this.enemy = { box, img, shadow, bar, barW: bw - 6, hpText, name, info, x, y, h, id: this.isBoss ? "boss" : this.g.enemyId, idle: [] };
     this.startIdle();
     this.refreshEnemy(true);
   }
@@ -417,12 +499,19 @@ export class LevelScene extends Phaser.Scene {
     if (instant) { e.bar.width = w; this.hud.barHi.width = w; }
     else { this.tweens.add({ targets: [e.bar, this.hud.barHi], width: w, duration: 380, ease: "Quad.out" }); }
     e.hpText.setText(Math.max(0, hp) + " / " + max);
-    const nm = this.isBoss ? this.def.boss!.name : (ENEMIES[g.enemyId]?.name ?? "Enemy") + (g.kills ? "  ×" + (g.kills + 1) : "");
-    e.name.setText(nm);
-    let info = "Weak:";
-    if (this.isBoss && hp > 0) info = g.frozenTurns > 0 ? "❄ Frozen " + g.frozenTurns + "   Weak:" : "Attacks in " + g.bossTimer + "   Weak:";
-    e.info.setText(info).setColor(this.isBoss && g.bossTimer === 1 && g.frozenTurns === 0 ? "#ff9a8a" : "#e8d8ff");
-    this.hud.weakIcon.setX(e.info.x + e.info.width + 12);
+    const nm = this.isBoss ? this.def.boss!.name.replace(/ of the .*| the .*/i, "") : (ENEMIES[g.enemyId]?.name ?? "Enemy") + (g.kills ? " ×" + (g.kills + 1) : "");
+    e.name.setText(nm.toUpperCase()).setScale(1);
+    if (e.name.width > 108) e.name.setScale(108 / e.name.width);
+    if (this.isBoss && hp > 0) {
+      const parts: string[] = [];
+      const ph = g.phaseDef; if (ph && g.phases.length > 1) parts.push("Phase " + (g.phase + 1) + ": " + ph.name);
+      if (this.def.boss!.armored) parts.push(g.plateOpen > 0 ? "Plates OPEN" : "Armored");
+      parts.push(g.frozenTurns > 0 ? "❄ Frozen " + g.frozenTurns : "Attacks in " + g.bossTimer);
+      e.info.setText(parts.join("  ·  ")).setVisible(true);
+      e.info.setColor(g.bossTimer === 1 && g.frozenTurns === 0 ? "#ffb3a6" : g.plateOpen > 0 ? "#a6ffb8" : "#f3e6ff");
+      if (e.info.width > this.v.W - 16) e.info.setScale((this.v.W - 16) / e.info.width); else e.info.setScale(1);
+      if (this.def.boss!.armored) e.bar.setFillStyle(g.plateOpen > 0 ? 0xd02a3a : 0x8a8f9a);
+    } else e.info.setVisible(false);
   }
   /** Gem-coloured bolts fly from the match to the enemy; damage lands when they arrive. */
   private strikeEnemy(from: { x: number; y: number }, color: number, damage: number, weak: boolean, killed: boolean, delay: number) {
@@ -495,107 +584,126 @@ export class LevelScene extends Phaser.Scene {
   }
 
   // ================= HUD =================
+  private goalIcon(icon: string, size: number): Phaser.GameObjects.Image {
+    const key = icon === "score" ? "ustar_p" : icon.startsWith("gem") ? icon : icon === "ice" ? "ice_p" : icon === "stone" ? "stone1" : icon === "armor" ? "armor2" : icon === "boss" ? (this.def.boss?.icon ?? "boss_icon") : icon;
+    const hexish = ["ice", "stone", "corrupt", "web", "cocoon", "armor", "swamp"].includes(icon);
+    return this.add.image(0, 0, key).setDisplaySize(hexish ? size * 1.12 : size, hexish ? size * 0.97 : size);
+  }
+  /** Top HUD: goal panel (left) · moves (centre) · score + star meter (right), mirrored on an 8-unit margin grid. */
   private buildHud(top: number, barH: number) {
     const { W } = this.v;
-    this.lUi.add(panel(this, 3, top, W - 6, barH, "topbar"));
-    this.lUi.add(iconButton(this, 31, top + barH / 2, 15, drawBars, () => this.openMenu()));
-    const lvlName = this.def.id === DAILY_ID ? "Daily Trial" : this.isBoss ? "Boss" : "Level " + this.def.id;
-    const title = goldText(text(this, 56, top + 19, lvlName, 16, { fontStyle: "900", stroke: "#1a0b04", strokeThickness: 3 }).setOrigin(0, 0.5));
-    const nm = text(this, 56 + title.width + 6, top + 20, "· " + this.def.name, 11, { color: "#cbb7e8", stroke: "#000", strokeThickness: 2 }).setOrigin(0, 0.5);
-    if (nm.x + nm.width > W - 140) nm.setVisible(false);
-    this.lUi.add([title, nm]);
-    // moves box (painted)
-    const mx = W - 40, my = top + barH / 2;
-    this.lUi.add(this.add.image(mx, my, "box").setDisplaySize(62, 62));
-    this.lUi.add(text(this, mx, my - 15, "MOVES", 9, { color: "#e7d3a3" }));
-    this.hud.moves = goldText(text(this, mx, my + 6, String(this.g.movesLeft), 25, { fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 }));
-    this.lUi.add(this.hud.moves);
-    // goals
+    const M = 8, MW = 76;
+    const sideW = (W - 2 * M - MW - 2 * 6) / 2;
+    const y0 = top, ph = barH;
+    // goal panel
+    const gpg = this.add.graphics(); drawPanel(gpg, M, y0, sideW, ph, 12);
+    this.lUi.add(gpg);
+    const goals = this.g.goalProgress();
+    this.lUi.add(text(this, M + sideW / 2, y0 + 11, this.isBoss ? "DEFEAT" : goals.length > 1 ? "GOALS" : "GOAL", 9, { fontStyle: "900", color: "#cbb7e8" }));
     this.hud.goals = [];
-    const goals = this.g.goalProgress().filter((gp) => gp.icon !== "boss");
-    let gx = 56;
-    for (const gp of goals) {
-      const c = this.add.container(gx, top + 45);
-      let icon: Phaser.GameObjects.Image;
-      if (gp.icon === "score") icon = this.add.image(9, 0, "ustar_p").setDisplaySize(20, 20);
-      else if (gp.icon.startsWith("gem")) icon = this.add.image(9, 0, gp.icon).setDisplaySize(24, 24);
-      else if (gp.icon === "chain") icon = this.add.image(9, 0, "chain").setDisplaySize(24, 24);
-      else if (gp.icon === "ice") icon = this.add.image(9, 0, "ice_p").setDisplaySize(26, 22);
-      else if (gp.icon === "corrupt") icon = this.add.image(9, 0, "corrupt").setDisplaySize(26, 22);
-      else icon = this.add.image(9, 0, "stone1").setDisplaySize(26, 22);
-      const t = text(this, 24, 1, "", 15, { fontStyle: "900", color: "#fff4dc", stroke: "#1a0b04", strokeThickness: 3 }).setOrigin(0, 0.5);
-      const check = text(this, 24, 1, "✓", 17, { fontStyle: "900", color: "#7dff9a", stroke: "#0a3010", strokeThickness: 3 }).setOrigin(0, 0.5).setVisible(false);
+    const n = Math.max(1, goals.length);
+    const cw = (sideW - 12) / n;
+    const isz = n === 1 ? 30 : n === 2 ? 26 : 21, fsz = n === 1 ? 22 : n === 2 ? 18 : 14;
+    goals.forEach((gp, i) => {
+      const c = this.add.container(M + 6 + cw * (i + 0.5), y0 + 36);
+      const icon = this.goalIcon(gp.icon, isz);
+      const t = text(this, 0, 1, "", fsz, { fontStyle: "900", color: "#ffffff", stroke: "#1a0b04", strokeThickness: 4 }).setOrigin(0, 0.5);
+      const check = text(this, 0, 1, "✓", fsz + 2, { fontStyle: "900", color: "#7dff9a", stroke: "#0a3010", strokeThickness: 4 }).setOrigin(0, 0.5).setVisible(false);
       c.add([icon, t, check]);
       this.lUi.add(c);
-      this.hud.goals.push({ c, t, check, gp, icon });
-      gx += gp.icon === "score" ? 80 : 62;
-    }
+      this.hud.goals.push({ c, t, check, gp, icon, cw, isz });
+    });
+    // moves (painted box) in the centre
+    const mx = W / 2, my = y0 + ph / 2;
+    this.lUi.add(this.add.image(mx, my, "box").setDisplaySize(MW, MW * 0.985));
+    this.lUi.add(text(this, mx, my - 17, "MOVES", 9, { fontStyle: "900", color: "#f3e2b8", stroke: "#000", strokeThickness: 2 }));
+    this.hud.moves = goldText(text(this, mx, my + 6, String(this.g.movesLeft), 28, { fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 }));
+    this.lUi.add(this.hud.moves);
+    this.movesPos = { x: mx, y: my };
     // score + star meter
-    this.hud.score = text(this, W - 78, top + 20, "0", 13, { fontStyle: "900", color: "#ffe7a6", stroke: "#1a0b04", strokeThickness: 3 }).setOrigin(1, 0.5);
+    const sx = W - M - sideW;
+    const spg = this.add.graphics(); drawPanel(spg, sx, y0, sideW, ph, 12);
+    this.lUi.add(spg);
+    this.lUi.add(text(this, sx + sideW / 2, y0 + 11, "SCORE", 9, { fontStyle: "900", color: "#cbb7e8" }));
+    this.hud.score = text(this, sx + sideW / 2, y0 + 27, "0", 17, { fontStyle: "900", color: "#ffe7a6", stroke: "#1a0b04", strokeThickness: 4 });
     this.lUi.add(this.hud.score);
-    if (!this.isBoss) {
-      const sbx = Math.max(gx + 6, W - 170), sby = top + 45, sbw = W - 82 - sbx;
-      if (sbw > 40) {
-        const sb = this.add.graphics();
-        sb.fillStyle(0x000000, 0.6).fillRoundedRect(sbx, sby - 4, sbw, 8, 4);
-        sb.lineStyle(1.2, GOLD, 0.8).strokeRoundedRect(sbx, sby - 4, sbw, 8, 4);
-        this.lUi.add(sb);
-        this.hud.sbar = this.add.rectangle(sbx + 1, sby, 0, 5, 0xffcc33).setOrigin(0, 0.5);
-        this.lUi.add(this.hud.sbar);
-        this.hud.sbw = sbw - 2;
-        this.hud.stars = this.def.stars.map((s, i) => {
-          const x = sbx + 1 + (this.hud.sbw * s) / this.def.stars[2];
-          const st = this.add.image(Math.min(x, sbx + sbw - 3), sby, "ustar_p").setDisplaySize(15, 15).setTint(0x333344);
-          this.lUi.add(st);
-          return { st, on: false, i };
-        });
-      }
-    }
+    const sbx = sx + 14, sby = y0 + 46, sbw = sideW - 28;
+    const sb = this.add.graphics();
+    sb.fillStyle(0x000000, 0.75).fillRoundedRect(sbx, sby - 4.5, sbw, 9, 4.5);
+    sb.lineStyle(1.5, GOLD, 1).strokeRoundedRect(sbx, sby - 4.5, sbw, 9, 4.5);
+    this.lUi.add(sb);
+    this.hud.sbar = this.add.rectangle(sbx + 2, sby, 0, 5, 0xffcc33).setOrigin(0, 0.5);
+    this.lUi.add(this.hud.sbar);
+    this.hud.sbw = sbw - 4;
+    this.hud.stars = this.def.stars.map((s, i) => {
+      const x = Math.min(sbx + 2 + (this.hud.sbw * s) / this.def.stars[2], sbx + sbw - 6);
+      // dark disc behind each star so unlit stars still read clearly on the meter
+      const disc = this.add.circle(x, sby, 9.5, 0x0d0818, 1).setStrokeStyle(1.5, 0xb9a2e0, 0.9);
+      const st = this.add.image(x, sby, "ustar_p").setDisplaySize(17, 17).setTint(0x9d94b8).setAlpha(0.95);
+      this.lUi.add([disc, st]);
+      return { st, disc, on: false, i };
+    });
     this.refreshHud(true);
   }
 
+  /** Left of the enemy: menu button + level title. Right: in-level boosters with count badges. */
   private buildBoosters(y0: number, _boardTop: number) {
     const { W } = this.v;
+    const M = 8, cy = y0 + 28;
+    this.lUi.add(iconButton(this, M + 17, cy, 15, drawBars, () => this.openMenu()));
+    const lvlName = this.def.id === DAILY_ID ? "DAILY TRIAL" : this.isBoss ? "BOSS BATTLE" : "LEVEL " + this.def.id;
+    const title = goldText(text(this, M + 40, cy - 8, lvlName, 15, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 }).setOrigin(0, 0.5));
+    const sub = text(this, M + 41, cy + 11, this.isBoss ? chapterOf(this.def).name : this.def.name, 11, { fontStyle: "900", color: "#efe4ff", stroke: "#000", strokeThickness: 3 }).setOrigin(0, 0.5);
+    const maxW = W / 2 - 58 - (M + 40);
+    for (const t of [title, sub]) if (t.width > maxW) t.setScale(maxW / t.width);
+    this.lUi.add([title, sub]);
     IN_BOOSTERS.forEach((b, i) => {
-      const x = W - 24 - i * 40, y = y0 + 22;
-      const c = iconButton(this, x, y, 15, BOOSTERS[b].icon, () => this.useBooster(b));
-      const n = text(this, 12, 12, "", 10, { fontStyle: "900", color: "#ffffff", stroke: "#000", strokeThickness: 3 });
-      c.add(n);
+      const x = W - M - 21 - i * 47, y = cy;
+      const c = iconButton(this, x, y, 18, BOOSTERS[b].icon, () => this.useBooster(b));
+      const badge = this.add.graphics();
+      const nTxt = text(this, 15, 15, "", 11, { fontStyle: "900", color: "#ffffff" });
+      c.add([badge, nTxt]);
       this.lUi.add(c);
-      this.boosterBtns[b] = { c, n };
+      this.boosterBtns[b] = { c, n: nTxt, badge } as any;
     });
     this.refreshBoosters();
   }
   private refreshBoosters() {
     for (const [b, v] of Object.entries(this.boosterBtns)) {
       const n = economy.boosters.count(b as BoosterId);
-      v.n.setText(n ? String(n) : "0");
-      v.c.setAlpha(n ? 1 : 0.45);
+      v.n.setText(String(n));
+      const bg = (v as any).badge as Phaser.GameObjects.Graphics;
+      bg.clear(); bg.fillStyle(n ? 0xc0392b : 0x3a3448, 1).fillCircle(15, 15, 9.5); bg.lineStyle(1.5, 0xffffff, n ? 0.95 : 0.5).strokeCircle(15, 15, 9.5);
+      (v.c as any).icon?.setAlpha(n ? 1 : 0.55);
       const glowOn = this.mode === b;
-      (v.c.list[0] as Phaser.GameObjects.Image).setTint(glowOn ? 0xfff0a0 : 0xffffff);
+      (v.c.list[0] as Phaser.GameObjects.Image).setTint(glowOn ? 0xfff0a0 : n ? 0xffffff : 0xb0a8c0);
       v.c.setScale(glowOn ? 1.15 : 1);
     }
   }
 
   private buildHeroes(y: number, h: number) {
     const { W } = this.v;
-    const w = (W - 24) / 3;
+    const M = 8, gap = 6;
+    const w = (W - 2 * M - 2 * gap) / 3;
     HEROES.forEach((hero, i) => {
-      const x = 6 + i * (w + 6);
+      const x = M + i * (w + gap);
       const box = this.add.container(x + w / 2, y + h / 2);
-      const glow = this.add.image(0, 0, "glow").setDisplaySize(w * 1.8, h * 1.6).setTint(hero.tint).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+      const glow = this.add.image(0, 0, "glow").setDisplaySize(w * 1.6, h * 1.4).setTint(hero.tint).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
       const fr = panel(this, -w / 2, -h / 2, w, h, "card");
-      const por = this.add.image(0, -h / 2 + 46, HERO_KEYS[i]).setDisplaySize(w - 20, w - 20);
-      por.setCrop(0, 0, por.width, por.height * 0.86);
-      const aura = this.add.image(0, 0, "glow").setDisplaySize(w * 1.1, h * 1.1).setTint(hero.tint).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
-      const lvl = text(this, -w / 2 + 14, -h / 2 + 13, "" + save.heroLevels[i], 11, { fontStyle: "900", color: "#ffe7a6", stroke: "#000", strokeThickness: 3 });
-      const lvBg = this.add.image(-w / 2 + 14, -h / 2 + 13, "iconbtn").setDisplaySize(22, 22);
-      const nm = text(this, 0, h / 2 - 30, hero.name, 10.5, { fontStyle: "900", color: "#3a2104", stroke: "#ffe9b0", strokeThickness: 1.5 });
-      if (nm.width > w - 18) nm.setScale((w - 18) / nm.width);
-      const barW = w - 22;
-      const bg = this.add.graphics(); bg.fillStyle(0x000000, 0.8).fillRoundedRect(-barW / 2, h / 2 - 16, barW, 9, 4); bg.lineStyle(1.2, GOLD, 0.9).strokeRoundedRect(-barW / 2, h / 2 - 16, barW, 9, 4);
-      const fill = this.add.rectangle(-barW / 2 + 1.5, h / 2 - 11.5, 0, 6, hero.tint).setOrigin(0, 0.5);
-      const tap = text(this, 0, -h / 2 + 46, "CAST!", 18, { fontStyle: "900", color: "#ffffff", stroke: "#" + hero.tint.toString(16).padStart(6, "0"), strokeThickness: 5, shadow: { offsetX: 0, offsetY: 2, color: "#000", blur: 6, fill: true, stroke: true } }).setVisible(false);
+      const ps = Math.min(w - 26, h - 46);
+      const por = this.add.image(0, -h / 2 + 10 + ps / 2, HERO_KEYS[i]).setDisplaySize(ps, ps);
+      por.setCrop(0, 0, por.width, por.height * 0.88);
+      const aura = this.add.image(0, 0, "glow").setDisplaySize(w * 1.05, h * 1.05).setTint(hero.tint).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+      // hero level: a small medallion tucked inside the portrait's top-left corner
+      const lx = -w / 2 + 19, ly = -h / 2 + 19;
+      const lvBg = this.add.graphics(); lvBg.fillStyle(0x140a24, 0.95).fillCircle(lx, ly, 10); lvBg.lineStyle(2, GOLD, 1).strokeCircle(lx, ly, 10);
+      const lvl = text(this, lx, ly + 0.5, "" + save.heroLevels[i], 11, { fontStyle: "900", color: "#ffe7a6" });
+      const nm = text(this, 0, h / 2 - 27, hero.name, 10.5, { fontStyle: "900", color: "#3a2104", stroke: "#ffe9b0", strokeThickness: 1.5 });
+      if (nm.width > w - 20) nm.setScale((w - 20) / nm.width);
+      const barW = w - 24;
+      const bg = this.add.graphics(); bg.fillStyle(0x000000, 0.8).fillRoundedRect(-barW / 2, h / 2 - 17, barW, 9, 4); bg.lineStyle(1.2, GOLD, 0.9).strokeRoundedRect(-barW / 2, h / 2 - 17, barW, 9, 4);
+      const fill = this.add.rectangle(-barW / 2 + 1.5, h / 2 - 12.5, 0, 6, hero.tint).setOrigin(0, 0.5);
+      const tap = text(this, 0, -h / 2 + 10 + ps / 2, "CAST!", 18, { fontStyle: "900", color: "#ffffff", stroke: "#" + hero.tint.toString(16).padStart(6, "0"), strokeThickness: 5, shadow: { offsetX: 0, offsetY: 2, color: "#000", blur: 6, fill: true, stroke: true } }).setVisible(false);
       box.add([glow, fr, por, aura, nm, bg, fill, lvBg, lvl, tap]);
       box.setSize(w, h);
       box.setInteractive();
@@ -613,11 +721,16 @@ export class LevelScene extends Phaser.Scene {
     const prog = this.g.goalProgress();
     let gi = 0;
     for (const gp of prog) {
-      if (gp.icon === "boss") continue;
       const hg = this.hud.goals[gi++];
       if (!hg) continue;
-      hg.t.setText(gp.icon === "score" ? gp.left.toLocaleString() : String(gp.left));
+      hg.t.setText(gp.icon === "score" ? gp.left.toLocaleString() : String(gp.left)).setScale(1);
       hg.t.setVisible(!gp.done); hg.check.setVisible(gp.done);
+      // centre icon + number inside the chip
+      const tw = gp.done ? hg.check.width : hg.t.width;
+      const room = hg.cw - hg.isz - 8;
+      if (!gp.done && tw > room) hg.t.setScale(room / tw);
+      const total = hg.isz + 4 + Math.min(tw, room);
+      hg.icon.x = -total / 2 + hg.isz / 2; hg.t.x = hg.check.x = -total / 2 + hg.isz + 4;
       if (gp.done && !hg.doneShown) { hg.doneShown = true; this.tweens.add({ targets: hg.c, scale: 1.35, duration: 160, yoyo: true }); this.burst(this.fx.stars, 8, hg.c.x + 10, hg.c.y); }
     }
     const target = this.g.score;
@@ -629,7 +742,7 @@ export class LevelScene extends Phaser.Scene {
     if (!this.hud.sbar) return;
     this.hud.sbar.width = Math.min(1, score / this.def.stars[2]) * this.hud.sbw;
     for (const s of this.hud.stars) if (!s.on && score >= this.def.stars[s.i]) {
-      s.on = true; s.st.clearTint();
+      s.on = true; s.st.clearTint().setAlpha(1); s.disc.setStrokeStyle(1.5, 0xffe08a, 1);
       this.tweens.add({ targets: s.st, scale: s.st.scale * 1.8, duration: 180, yoyo: true });
       this.burst(this.fx.stars, 8, s.st.x, s.st.y);
       sfx.star(s.i);
@@ -803,16 +916,21 @@ export class LevelScene extends Phaser.Scene {
 
   /** After a player move: boss attack, board hazards, then win / lose / reshuffle checks. */
   private async finishTurn(consumedMove: boolean) {
+    if (this.isBoss && this.g.bossHp > 0) {
+      if (this.g.plateJustOpened) { this.g.plateJustOpened = false; this.platesOpened(); }
+      const ph = this.g.takePhaseChange();
+      if (ph) await this.phaseBanner(ph);
+    }
     if (consumedMove) {
       if (this.isBoss && this.g.bossHp > 0) {
-        const pet = this.g.bossTick();
+        const att = this.g.bossTick();
         this.refreshEnemy();
-        if (pet) await this.bossAttack(pet);
+        if (att) await this.bossAttack(att);
       }
       if (!this.isBoss && this.g.movesMade % 4 === 0 && this.g.enemyHp > 0) this.lunge();
       const am = this.g.afterMove();
       await this.animateHazards(am);
-      if (am.portals.length) await this.resolve(null, []);
+      if (am.portals.length || am.rotors.length) await this.resolve(null, []);
     }
     if (this.g.goalsDone()) return this.win();
     if (this.g.movesLeft <= 0) return this.lose();
@@ -834,6 +952,29 @@ export class LevelScene extends Phaser.Scene {
       await Promise.all(am.portals.flatMap((sw) => [sw.ga, sw.gb].map((gem) => { const v = this.views.get(gem.id); return v ? tween(this, { targets: v.box, scale: 1, angle: 360, duration: 260, ease: "Back.out" }) : Promise.resolve(); })));
       for (const sw of am.portals) for (const gem of [sw.ga, sw.gb]) { const v = this.views.get(gem.id); if (v) v.box.setAngle(0); }
     }
+    // hex rotors turn their ring of gems one step
+    if (am.rotors.length) {
+      sfx.rotor();
+      for (const gv of this.gearV) if (am.rotors.some((rt) => rt.hub.c === gv.hub.c && rt.hub.r === gv.hub.r)) this.tweens.add({ targets: gv.img, angle: gv.img.angle - 60, duration: 320, ease: "Back.out" });
+      await Promise.all(am.rotors.flatMap((rt) => rt.moves.map((mv) => {
+        const v = this.views.get(mv.gem.id); if (!v) return Promise.resolve();
+        const h = this.pos(rt.hub.c, rt.hub.r), a = this.pos(mv.from.c, mv.from.r), b = this.pos(mv.to.c, mv.to.r);
+        const a0 = Math.atan2(a.y - h.y, a.x - h.x); let a1 = Math.atan2(b.y - h.y, b.x - h.x);
+        if (a1 - a0 > Math.PI) a1 -= 2 * Math.PI; if (a0 - a1 > Math.PI) a1 += 2 * Math.PI;
+        const R = Math.hypot(a.x - h.x, a.y - h.y), R2 = Math.hypot(b.x - h.x, b.y - h.y);
+        return new Promise<void>((res) => this.tweens.addCounter({ from: 0, to: 1, duration: 320, ease: "Sine.inOut", onUpdate: (tw) => { const t = tw.getValue() ?? 0; const ang = a0 + (a1 - a0) * t, rr = R + (R2 - R) * t; v.box.setPosition(h.x + Math.cos(ang) * rr, h.y + Math.sin(ang) * rr); }, onComplete: () => { v.box.setPosition(b.x, b.y); res(); } }));
+      })));
+      sfx.gear();
+    }
+    // swamp water seeps into a neighbour
+    if (am.swamp) {
+      const s = am.swamp; const p = this.pos(s.c, s.r);
+      sfx.swampSpread();
+      const gem = this.g.board.cells[s.c][s.r].gem; const v = gem && this.views.get(gem.id); if (v) v.img.setTint(0x7f9a70);
+      const sv = this.makeSwamp(p.x, p.y); this.swampV.set(key(s.c, s.r), sv);
+      sv.setScale(0); await tween(this, { targets: sv, scale: 1, duration: 380, ease: "Back.out" });
+      this.refreshHud();
+    }
     // corruption devours a neighbour
     if (am.spread) {
       const s = am.spread; const p = this.pos(s.c, s.r);
@@ -852,7 +993,7 @@ export class LevelScene extends Phaser.Scene {
     for (const b of am.bombs) {
       const p = this.pos(b.c, b.r);
       const v = this.views.get(b.gem.id); if (v) this.styleBadge(v);
-      sfx.runeBoom(); buzz([60, 30, 60]);
+      if ((this.def.chapter ?? 1) === 5) sfx.bogBoom(); else sfx.runeBoom(); buzz([60, 30, 60]);
       this.punch(0.04, 10);
       const ring = this.add.image(p.x, p.y, "ring").setDisplaySize(this.S, this.S).setTint(0xff6a3d).setBlendMode(Phaser.BlendModes.ADD);
       this.lFx.add(ring);
@@ -922,6 +1063,10 @@ export class LevelScene extends Phaser.Scene {
     for (const h of s.stoneHits) this.time.delayedCall(dly(h.c, h.r, 60), () => this.hitStone(h.c, h.r, h.left));
     for (const h of s.chainHits) this.time.delayedCall(dly(h.c, h.r), () => this.hitChain(h.c, h.r, h.left));
     for (const h of s.corruptHits) this.time.delayedCall(dly(h.c, h.r, 40), () => this.hitCorrupt(h.c, h.r));
+    for (const h of s.webHits) this.time.delayedCall(dly(h.c, h.r, 30), () => this.hitWeb(h.c, h.r));
+    for (const h of s.cocoonHits) this.time.delayedCall(dly(h.c, h.r, 30), () => this.hitCocoon(h.c, h.r));
+    for (const h of s.armorHits) this.time.delayedCall(dly(h.c, h.r, 50), () => this.hitArmor(h.c, h.r, h.left));
+    for (const h of s.swampHits) this.time.delayedCall(dly(h.c, h.r, 30), () => this.hitSwamp(h.c, h.r));
     if (s.defused) { sfx.create(); }
 
     for (const c of s.created) {
@@ -1099,6 +1244,58 @@ export class LevelScene extends Phaser.Scene {
     sfx.corrupt(); this.burst(this.fx.shadow, 10, p.x, p.y); this.burst(this.fx.stars, 6, p.x, p.y);
     this.tweens.killTweensOf(cv.list);
     this.tweens.add({ targets: cv, alpha: 0, scale: 1.4, duration: 300, onComplete: () => cv.destroy() });
+  }
+
+  private hitWeb(c: number, r: number) {
+    const k = key(c, r), img = this.webV.get(k); if (!img) return;
+    const p = this.pos(c, r); this.webV.delete(k);
+    sfx.webSnap();
+    this.fx.shards.setParticleTint(0xf2f0ff); this.burst(this.fx.shards, 7, p.x, p.y); this.burst(this.fx.glow, 3, p.x, p.y);
+    this.tweens.add({ targets: img, alpha: 0, scale: img.scale * 1.35, angle: 25, duration: 260, onComplete: () => img.destroy() });
+  }
+  private hitCocoon(c: number, r: number) {
+    const k = key(c, r), img = this.cocoonV.get(k); if (!img) return;
+    const p = this.pos(c, r); this.cocoonV.delete(k);
+    sfx.cocoonPop(); buzz(15);
+    this.fx.shards.setParticleTint(0xffffff); this.burst(this.fx.shards, 10, p.x, p.y); this.burst(this.fx.stars, 8, p.x, p.y); this.burst(this.fx.dust, 4, p.x, p.y);
+    this.tweens.killTweensOf(img);
+    this.tweens.add({ targets: img, alpha: 0, scaleX: img.scaleX * 1.5, scaleY: img.scaleY * 0.5, duration: 240, onComplete: () => img.destroy() });
+  }
+  private hitArmor(c: number, r: number, left: number) {
+    const k = key(c, r), img = this.armorV.get(k); if (!img) return;
+    const p = this.pos(c, r);
+    this.fx.shards.setParticleTint(0xd8a35a); this.burst(this.fx.shards, left <= 0 ? 12 : 6, p.x, p.y); this.burst(this.fx.fire, left <= 0 ? 6 : 3, p.x, p.y);
+    sfx.armorHit(left <= 0); buzz(15);
+    if (left <= 0) { this.armorV.delete(k); this.tweens.add({ targets: img, alpha: 0, scale: img.scale * 0.6, angle: -25, duration: 260, onComplete: () => img.destroy() }); }
+    else { img.setTexture("armor" + left); this.tweens.add({ targets: img, x: p.x + 3, duration: 40, yoyo: true, repeat: 2 }); }
+  }
+  private hitSwamp(c: number, r: number) {
+    const k = key(c, r), sv = this.swampV.get(k); if (!sv) return;
+    const p = this.pos(c, r); this.swampV.delete(k);
+    sfx.bubble();
+    const gem = this.g.board.cells[c][r].gem; const v = gem && this.views.get(gem.id); if (v) v.img.clearTint();
+    this.fx.shards.setParticleTint(0x8aff5a); this.burst(this.fx.shards, 7, p.x, p.y); this.burst(this.fx.glow, 3, p.x, p.y);
+    this.tweens.killTweensOf(sv.list);
+    this.tweens.add({ targets: sv, alpha: 0, scale: 1.3, duration: 280, onComplete: () => sv.destroy() });
+  }
+  /** Golem: a special or spell pried its armor open. */
+  private platesOpened() {
+    const e = this.enemy;
+    sfx.armorHit(true); buzz([30, 20, 30]);
+    e.img.setTint(0xffd08a); this.time.delayedCall(500, () => e.img.active && e.img.clearTint());
+    this.burst(this.fx.fire, 24, e.x, e.y); this.burst(this.fx.shards, 12, e.x, e.y);
+    this.floatText(e.x, e.y - 30, "PLATES OPEN!", 22, 0x2a8a3a);
+    this.refreshEnemy();
+  }
+  /** Boss enters a new phase: roar, shake and a banner naming it. */
+  private async phaseBanner(ph: BossPhase) {
+    const e = this.enemy;
+    sfx.roar(this.def.boss?.roar ?? "roar_dragon"); buzz([80, 40, 80]);
+    shakeCam(this, 500, 0.008);
+    this.tweens.add({ targets: e.img, scale: e.img.scale * 1.06, duration: 200, yoyo: true });
+    this.burst(this.fx.shadow, 20, e.x, e.y);
+    await this.banner("Phase " + (this.g.phase + 1) + ": " + ph.name, ph.text ?? "", 900);
+    this.refreshEnemy();
   }
 
   private floatText(x: number, y: number, s: string, size: number, tint: number) {
@@ -1321,32 +1518,59 @@ export class LevelScene extends Phaser.Scene {
     this.time.delayedCall(900, () => img.active && img.clearTint());
   }
 
-  private async bossAttack(cells: { gem: Gem; c: number; r: number }[]) {
+  private async bossAttack(att: BossAttack) {
     const e = this.enemy, img = e.img;
-    const wyrm = this.def.boss?.art === "boss_wyrm";
+    const art = this.def.boss?.art ?? "boss_dragon";
+    const wyrm = art === "boss_wyrm";
+    const K = att.kind;
+    const look: Record<string, { tint: number; orb: number; title: string; sub: string }> = {
+      petrify: art === "boss_golem" ? { tint: 0xffb347, orb: 0xffa040, title: "Stone Hurl!", sub: "The Golem turns gems to stone" } : wyrm ? { tint: 0x9fdcff, orb: 0x7fd0ff, title: "Frost Breath!", sub: "The Wyrm turns gems to stone" } : { tint: 0xd6a0ff, orb: 0x9b3dff, title: "Shadowfire!", sub: "The dragon turns gems to stone" },
+      web: { tint: 0xe6dcff, orb: 0xf2eeff, title: "Silk Snare!", sub: "The Widow webs your gems" },
+      armor: { tint: 0xffb347, orb: 0xffa040, title: "Rivet Barrage!", sub: "Iron plates bolt over your gems" },
+      bombs: { tint: 0x9dff6a, orb: 0x7dff4a, title: "Hex Bombs!", sub: "Morwenna plants bog bombs" },
+      portals: { tint: 0xc77dff, orb: 0x7dff4a, title: "Twisted Gates!", sub: "The portal exits swap places" },
+      swamp: { tint: 0x9dff6a, orb: 0x6aff3a, title: "Bog Surge!", sub: "Swamp water rises over your gems" },
+    };
+    const L = look[K] ?? look.petrify;
     sfx.roar(this.def.boss?.roar ?? "roar_dragon"); buzz([60, 40, 80]);
+    if (K === "web") sfx.webSpin(); else if (K === "armor") sfx.gear(); else if (K === "swamp" || K === "bombs") sfx.bubble();
     shakeCam(this, 600, 0.01);
-    img.setTint(wyrm ? 0x9fdcff : 0xd6a0ff);
+    img.setTint(L.tint);
     await tween(this, { targets: e.box, y: -10, duration: 260, yoyo: true, ease: "Quad.out" });
     img.clearTint();
-    await this.banner(wyrm ? "Frost Breath!" : "Shadowfire!", (wyrm ? "The Wyrm" : "The dragon") + " turns gems to stone", 450);
-    await Promise.all(cells.map((cl, k) => new Promise<void>((res) => {
+    await this.banner(L.title, L.sub, 450);
+    if (att.portals?.length) {
+      sfx.portal();
+      this.cameras.main.flash(220, 120, 255, 90);
+      this.rebuildPortals();
+      for (const pp of att.portals) { const p = this.pos(pp.c, pp.r); this.burst(this.fx.glow, 8, p.x, p.y); }
+      await wait(this, 300);
+    }
+    await Promise.all(att.cells.map((cl, k) => new Promise<void>((res) => {
       const p = this.pos(cl.c, cl.r);
-      const orb = this.add.image(e.x, e.y, "glow").setDisplaySize(44, 44).setTint(wyrm ? 0x7fd0ff : 0x9b3dff).setBlendMode(Phaser.BlendModes.ADD);
+      const orb = this.add.image(e.x, e.y, "glow").setDisplaySize(44, 44).setTint(L.orb).setBlendMode(Phaser.BlendModes.ADD);
       this.lFx.add(orb);
       this.tweens.add({ targets: orb, x: p.x, y: p.y, delay: k * 120, duration: 420, ease: "Quad.in", onComplete: () => {
-        orb.destroy(); sfx.petrify();
-        const v = this.views.get(cl.gem.id); if (v) { this.views.delete(cl.gem.id); v.box.destroy(); }
-        const cs = this.cellSize();
-        const st = this.add.image(p.x, p.y, "stone1").setDisplaySize(cs.w * 1.02, cs.h * 1.02);
-        this.lOver.add(st); this.stoneV.set(key(cl.c, cl.r), st);
-        const sc = st.scale; st.setScale(sc * 1.4).setAlpha(0);
-        this.tweens.add({ targets: st, scale: sc, alpha: 1, duration: 200 });
-        this.burst(wyrm ? this.fx.frost : this.colorFx[2], 12, p.x, p.y); this.fx.dust.explode(6, p.x, p.y);
+        orb.destroy();
+        const ck = key(cl.c, cl.r);
+        const pop = (o: Phaser.GameObjects.Image | Phaser.GameObjects.Container) => { const sc = o.scale; o.setScale(sc * 1.4).setAlpha(0); this.tweens.add({ targets: o, scale: sc, alpha: 1, duration: 200 }); };
+        if (K === "petrify" || K === "armor") {
+          const v = this.views.get(cl.gem.id); if (v) { this.views.delete(cl.gem.id); v.box.destroy(); }
+          if (K === "petrify") {
+            sfx.petrify();
+            const cs = this.cellSize();
+            const st = this.add.image(p.x, p.y, "stone1").setDisplaySize(cs.w * 1.02, cs.h * 1.02);
+            this.lOver.add(st); this.stoneV.set(ck, st); pop(st);
+          } else { sfx.armorHit(false); const a = this.makeArmor(p.x, p.y, 2); this.armorV.set(ck, a); pop(a); }
+        } else if (K === "web") { sfx.webSnap(); const w = this.makeWeb(p.x, p.y); this.webV.set(ck, w); pop(w); }
+        else if (K === "swamp") { sfx.swampSpread(); const v = this.views.get(cl.gem.id); if (v) v.img.setTint(0x7f9a70); const sv = this.makeSwamp(p.x, p.y); this.swampV.set(ck, sv); pop(sv); }
+        else { sfx.runeTick(); const v = this.views.get(cl.gem.id); if (v) { this.styleBadge(v); this.tweens.add({ targets: v.box, scale: 1.3, duration: 150, yoyo: true }); } }
+        this.burst(wyrm ? this.fx.frost : K === "web" ? this.fx.glow : K === "armor" || (K === "petrify" && art === "boss_golem") ? this.fx.fire : K === "petrify" ? this.colorFx[2] : this.colorFx[3], 12, p.x, p.y);
+        this.fx.dust.explode(6, p.x, p.y);
         res();
       } });
     })));
-    this.refreshEnemy();
+    this.refreshEnemy(); this.refreshHud();
   }
 
   private async reshuffle(booster = false) {
@@ -1393,7 +1617,8 @@ export class LevelScene extends Phaser.Scene {
     shakeCam(this, 900, 0.012);
     this.burst(this.fx.shadow, 30, e.x, e.y);
     const name = goldText(text(this, W / 2, e.y + 50, this.def.boss!.name.toUpperCase(), 28, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 7, shadow: { offsetX: 0, offsetY: 4, color: "#000", blur: 10, fill: true, stroke: true } }));
-    if (name.width > W - 20) name.setScale((W - 20) / name.width);
+    const fitW = (W - 36) / 1.25; // the camera is zoomed 1.25x during the reveal
+    if (name.width > fitW) name.setScale(fitW / name.width);
     const ns = name.scale; name.setScale(ns * 3).setAlpha(0);
     this.lTop.add(name);
     this.tweens.add({ targets: name, scale: ns, alpha: 1, duration: 300, ease: "Back.out" });
@@ -1413,7 +1638,7 @@ export class LevelScene extends Phaser.Scene {
       if (!economy.boosters.consume(b)) continue;
       if (b === "startLine") made.push(...this.g.board.seedSpecials(Special.Line, 2));
       else if (b === "startBomb") made.push(...this.g.board.seedSpecials(Special.Bomb, 1));
-      else if (b === "extraMoves") { this.g.movesLeft += 3; this.refreshHud(); this.floatText(this.v.W - 40, this.v.top + 60, "+3", 22, 0x2a7a2a); }
+      else if (b === "extraMoves") { this.g.movesLeft += 3; this.refreshHud(); this.floatText(this.movesPos.x, this.movesPos.y + 30, "+3", 22, 0x2a7a2a); }
     }
     for (const m of made) {
       const v = this.views.get(m.gem.id); if (!v) continue;
@@ -1456,7 +1681,7 @@ export class LevelScene extends Phaser.Scene {
       const conv = this.g.finaleConvert(); if (!conv) break; n++;
       const v = this.views.get(conv.gem.id); if (v) { this.styleGem(v); this.tweens.add({ targets: v.box, scale: 1.4, duration: 100, yoyo: true }); }
       const p = this.pos(conv.c, conv.r);
-      const zap = this.add.image(this.v.W - 40, this.v.top + 37, "glow").setDisplaySize(18, 18).setBlendMode(Phaser.BlendModes.ADD).setTint(0xffe08a); this.lFx.add(zap);
+      const zap = this.add.image(this.movesPos.x, this.movesPos.y, "glow").setDisplaySize(18, 18).setBlendMode(Phaser.BlendModes.ADD).setTint(0xffe08a); this.lFx.add(zap);
       this.tweens.add({ targets: zap, x: p.x, y: p.y, duration: 200, onComplete: () => { zap.destroy(); this.burst(this.fx.stars, 5, p.x, p.y); } });
       sfx.match(Math.min(7, 1 + (n >> 1)));
       this.refreshHud();

@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { setupView, text, goldText, View, goScene, settleCam } from "../ui/view";
-import { button, iconButton, drawBack, panel, GOLD } from "../ui/widgets";
+import { button, iconButton, drawBack, panel, GOLD, ensureCoin } from "../ui/widgets";
 import { save } from "../meta/save";
 import { sfx } from "../audio/sfx";
 import { economy } from "../meta/economy";
@@ -36,8 +36,11 @@ export class HeroesScene extends Phaser.Scene {
     this.add.rectangle(bx + 2, by, (bw - 4) * Math.max(0, Math.min(1, frac)), 8, 0x6fc6ff).setOrigin(0, 0.5);
     text(this, W / 2, by + 17, rank >= 10 ? "Max rank" : save.xp + " / " + hi + " XP to rank " + (rank + 1), 10, { color: "#cbb7e8", stroke: "#000", strokeThickness: 2 });
     // gold
-    this.add.image(W / 2 - 46, by + 42, "ustar_p").setDisplaySize(24, 24).setTint(0xffd36b);
-    text(this, W / 2 - 30, by + 42, save.gold + " gold", 17, { fontStyle: "900", color: "#ffe08a", stroke: "#000", strokeThickness: 3 }).setOrigin(0, 0.5);
+    ensureCoin(this);
+    const gt = text(this, 0, by + 42, save.gold.toLocaleString() + " gold", 17, { fontStyle: "900", color: "#ffe08a", stroke: "#000", strokeThickness: 3 }).setOrigin(0, 0.5);
+    const gx0 = W / 2 - (26 + gt.width) / 2;
+    this.add.image(gx0 + 11, by + 42, "coin_ui").setDisplaySize(22, 22);
+    gt.setX(gx0 + 26);
 
     const cardTop = by + 64;
     const bottomReserve = 120;

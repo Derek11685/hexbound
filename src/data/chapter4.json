@@ -1,0 +1,747 @@
+{
+  "chapter": 4,
+  "name": "Clockwork Foundry",
+  "levels": [
+    {
+      "id": 64,
+      "chapter": 4,
+      "name": "Foundry Gates",
+      "moves": 12,
+      "colors": 6,
+      "stars": [
+        19000,
+        38000,
+        45500
+      ],
+      "goals": [
+        {
+          "type": "score",
+          "target": 30000
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooroooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "tutorial": "rotor",
+      "weak": 1
+    },
+    {
+      "id": 65,
+      "chapter": 4,
+      "name": "Cogwheel Hall",
+      "moves": 12,
+      "colors": 6,
+      "stars": [
+        14500,
+        38000,
+        42500
+      ],
+      "goals": [
+        {
+          "type": "collect",
+          "color": 0,
+          "count": 45
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oorooooo",
+        "oooooooo",
+        "oooooroo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "weak": 1
+    },
+    {
+      "id": 66,
+      "chapter": 4,
+      "name": "Rivet Row",
+      "moves": 12,
+      "colors": 6,
+      "stars": [
+        5000,
+        21500,
+        28500
+      ],
+      "goals": [
+        {
+          "type": "armor"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oAAAAAAo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "tutorial": "armor",
+      "weak": 1
+    },
+    {
+      "id": 67,
+      "chapter": 4,
+      "name": "Steam Vents",
+      "moves": 12,
+      "colors": 6,
+      "stars": [
+        9000,
+        24500,
+        33500
+      ],
+      "goals": [
+        {
+          "type": "armor"
+        },
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oAooAooo",
+        "oooooooo",
+        "iiiiiiii",
+        "iiiiiiii",
+        "oooooAoo",
+        "AoAooAoA",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "weak": 4
+    },
+    {
+      "id": 68,
+      "chapter": 4,
+      "name": "Twin Gears",
+      "moves": 12,
+      "colors": 6,
+      "stars": [
+        17000,
+        38000,
+        50500
+      ],
+      "goals": [
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oorooroo",
+        "oooooooo",
+        "IIIIIIII",
+        "IIIIIIII",
+        "IIIIIIII"
+      ],
+      "weak": 1
+    },
+    {
+      "id": 69,
+      "chapter": 4,
+      "name": "Bellows Deep",
+      "moves": 13,
+      "colors": 6,
+      "stars": [
+        6500,
+        22500,
+        29000
+      ],
+      "goals": [
+        {
+          "type": "armor"
+        },
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooAAooo",
+        "oooooooo",
+        "ooAooooo",
+        "sosoAsos",
+        "oooooooo",
+        "oooooooo",
+        "oAoAAoAo",
+        "oooooooo"
+      ],
+      "weak": 0
+    },
+    {
+      "id": 70,
+      "chapter": 4,
+      "name": "Piston Walk",
+      "moves": 12,
+      "colors": 6,
+      "stars": [
+        9000,
+        25000,
+        36500
+      ],
+      "goals": [
+        {
+          "type": "chain"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "ocooooco",
+        "cooooooc",
+        "ocooooco",
+        "oooroooo",
+        "oooooooo",
+        "cooooooc",
+        "ooccccoo",
+        "cooooooc"
+      ],
+      "weak": 3
+    },
+    {
+      "id": 71,
+      "chapter": 4,
+      "name": "Brass Lattice",
+      "moves": 13,
+      "colors": 6,
+      "stars": [
+        20000,
+        46500,
+        51500
+      ],
+      "goals": [
+        {
+          "type": "armor"
+        },
+        {
+          "type": "collect",
+          "color": 2,
+          "count": 51
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "ooooooAo",
+        "oooooooo",
+        "ooAroooo",
+        "ooooAooA",
+        "AooooooA",
+        "aAaoaoao",
+        "oaAaAaoa",
+        "oAooAooo"
+      ],
+      "weak": 1
+    },
+    {
+      "id": 72,
+      "chapter": 4,
+      "name": "Furnace Core",
+      "moves": 13,
+      "colors": 6,
+      "stars": [
+        17500,
+        42000,
+        58000
+      ],
+      "goals": [
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "IooooooI",
+        "IooooooI",
+        "IorooroI",
+        "IooooooI",
+        "IooooooI",
+        "IooooooI",
+        "IIIIIIII",
+        "IIIIIIII"
+      ],
+      "weak": 0
+    },
+    {
+      "id": 73,
+      "chapter": 4,
+      "name": "Gearbox",
+      "moves": 15,
+      "colors": 6,
+      "stars": [
+        16000,
+        41500,
+        57500
+      ],
+      "goals": [
+        {
+          "type": "armor"
+        },
+        {
+          "type": "collect",
+          "color": 4,
+          "count": 48
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "AoooAooo",
+        "oooooooo",
+        "oAooooAo",
+        "oooroooo",
+        "ooAooAoo",
+        "ooAooooo",
+        "AooooooA",
+        "AoooAooo"
+      ],
+      "weak": 4
+    },
+    {
+      "id": 74,
+      "chapter": 4,
+      "name": "Clocktower",
+      "moves": 12,
+      "colors": 6,
+      "stars": [
+        27000,
+        47500,
+        57000
+      ],
+      "goals": [
+        {
+          "type": "score",
+          "target": 42000
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "oooooooo",
+        "oorooooo",
+        "oooooooo",
+        "oooooroo",
+        "oooooooo",
+        "oorooooo",
+        "oooooooo",
+        ".oooooo."
+      ],
+      "weak": 1
+    },
+    {
+      "id": 75,
+      "chapter": 4,
+      "name": "Molten Channel",
+      "moves": 13,
+      "colors": 6,
+      "stars": [
+        9500,
+        28500,
+        37000
+      ],
+      "goals": [
+        {
+          "type": "stone"
+        },
+        {
+          "type": "armor"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "ooooooAo",
+        "ooottoAo",
+        "oooooooA",
+        "ooSSSSoo",
+        "Aooooooo",
+        "AAooooAA",
+        "oAoooooo"
+      ],
+      "runeBombs": {
+        "every": 18,
+        "timer": 10,
+        "max": 2
+      },
+      "weak": 0
+    },
+    {
+      "id": 76,
+      "chapter": 4,
+      "name": "Copper Vault",
+      "moves": 15,
+      "colors": 6,
+      "stars": [
+        10000,
+        25500,
+        31000
+      ],
+      "goals": [
+        {
+          "type": "armor"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooA",
+        "oooAoooo",
+        "oooAAooo",
+        "oooooooA",
+        "AAAAAAAA",
+        "oooAoooo",
+        "oaaaaaaA",
+        "oAoooooo"
+      ],
+      "weak": 1
+    },
+    {
+      "id": 77,
+      "chapter": 4,
+      "name": "Smelter's Run",
+      "moves": 12,
+      "colors": 6,
+      "stars": [
+        16000,
+        33500,
+        40500
+      ],
+      "goals": [
+        {
+          "type": "collect",
+          "color": 1,
+          "count": 35
+        },
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "iiiiiiii",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooroooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "iiiiiiii"
+      ],
+      "portals": [
+        [
+          [
+            0,
+            3
+          ],
+          [
+            7,
+            6
+          ]
+        ],
+        [
+          [
+            7,
+            3
+          ],
+          [
+            0,
+            6
+          ]
+        ]
+      ],
+      "weak": 1
+    },
+    {
+      "id": 78,
+      "chapter": 4,
+      "name": "Pressure Gauge",
+      "moves": 16,
+      "colors": 6,
+      "stars": [
+        11500,
+        31000,
+        43000
+      ],
+      "goals": [
+        {
+          "type": "armor"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "ootootAo",
+        "oooooooo",
+        "oAooooAo",
+        "ooooooAo",
+        "ooAooAoo",
+        "AoAAAooA",
+        "ooAAAooo"
+      ],
+      "runeBombs": {
+        "every": 16,
+        "timer": 9,
+        "max": 3
+      },
+      "weak": 3
+    },
+    {
+      "id": 79,
+      "chapter": 4,
+      "name": "Chain Hoist",
+      "moves": 12,
+      "colors": 6,
+      "stars": [
+        8500,
+        26000,
+        35000
+      ],
+      "goals": [
+        {
+          "type": "chain"
+        },
+        {
+          "type": "armor"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oArooooo",
+        "oooccooo",
+        "ocAooAco",
+        "AAoAAooA",
+        "Aocoocoo",
+        "oooAoooo"
+      ],
+      "weak": 1
+    },
+    {
+      "id": 80,
+      "chapter": 4,
+      "name": "Spark Gallery",
+      "moves": 12,
+      "colors": 6,
+      "stars": [
+        19500,
+        42500,
+        64000
+      ],
+      "goals": [
+        {
+          "type": "ice"
+        },
+        {
+          "type": "collect",
+          "color": 0,
+          "count": 40
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oorooroo",
+        "oooooooo",
+        "oooooooo",
+        "IIIIIIII",
+        "IIIIIIII",
+        "IIIIIIII",
+        "IIIIIIII"
+      ],
+      "weak": 0
+    },
+    {
+      "id": 81,
+      "chapter": 4,
+      "name": "Anvil Hall",
+      "moves": 13,
+      "colors": 6,
+      "stars": [
+        10000,
+        24000,
+        37500
+      ],
+      "goals": [
+        {
+          "type": "armor"
+        },
+        {
+          "type": "stone"
+        },
+        {
+          "type": "chain"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "AoAAoooA",
+        "oooooooo",
+        "cocoocAc",
+        "oooooooo",
+        "AAoAAoAA",
+        "oooooooo",
+        "ssssssss"
+      ],
+      "weak": 2
+    },
+    {
+      "id": 82,
+      "chapter": 4,
+      "name": "Overdrive",
+      "moves": 13,
+      "colors": 6,
+      "stars": [
+        21000,
+        45500,
+        58000
+      ],
+      "goals": [
+        {
+          "type": "armor"
+        },
+        {
+          "type": "collect",
+          "color": 5,
+          "count": 58
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "AAAooAAo",
+        "oArooooo",
+        "ooooorAo",
+        "oooAoooo",
+        "oooaaooo",
+        "oorooooo",
+        "oAoAoooA",
+        "AAAAAooA"
+      ],
+      "weak": 1
+    },
+    {
+      "id": 83,
+      "chapter": 4,
+      "name": "Golem's Forge",
+      "moves": 13,
+      "colors": 6,
+      "stars": [
+        15000,
+        39000,
+        46000
+      ],
+      "goals": [
+        {
+          "type": "armor"
+        },
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "AoAAoAoo",
+        "AAoooooA",
+        "oooroooo",
+        "oooAooAo",
+        "oAooooAo",
+        "IIIIIIII",
+        "IIIIIIII"
+      ],
+      "weak": 1
+    },
+    {
+      "id": 84,
+      "chapter": 4,
+      "name": "The Clockwork Golem",
+      "moves": 26,
+      "colors": 6,
+      "stars": [
+        57000,
+        110500,
+        120500
+      ],
+      "goals": [
+        {
+          "type": "boss"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oorooroo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "tutorial": "golem",
+      "boss": {
+        "name": "The Clockwork Golem",
+        "hp": 9500,
+        "attackEvery": 3,
+        "attackCount": 2,
+        "weak": 1,
+        "art": "boss_golem",
+        "icon": "golem_icon",
+        "roar": "roar_golem",
+        "bg": "foundry_bg",
+        "attack": "armor",
+        "armored": 0.35,
+        "phases": [
+          {
+            "at": 1,
+            "name": "Iron Shell",
+            "attacks": [
+              "armor"
+            ],
+            "attackEvery": 3,
+            "attackCount": 2,
+            "openTurns": 2
+          },
+          {
+            "at": 0.66,
+            "name": "Overdrive",
+            "text": "Its gears spin faster and it hurls stone!",
+            "attacks": [
+              "armor",
+              "petrify"
+            ],
+            "attackEvery": 3,
+            "attackCount": 3,
+            "openTurns": 2
+          },
+          {
+            "at": 0.33,
+            "name": "Meltdown",
+            "text": "Its plates now snap shut after one turn!",
+            "attacks": [
+              "armor"
+            ],
+            "attackEvery": 2,
+            "attackCount": 3,
+            "openTurns": 1
+          }
+        ]
+      }
+    }
+  ]
+}

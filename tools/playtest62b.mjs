@@ -117,7 +117,7 @@ log("== Title screen version");
   const p = await pageNew(ctx);
   await p.goto(BASE, { waitUntil: "load" }); await waitScene(p, "Title"); await sleep(800);
   const v = await p.evaluate(() => { let t = []; const walk = (o) => { for (const c of (o.list || [])) { if (c.type === "Text" && /^v\d/.test(c.text)) t.push(c.text); if (c.list) walk(c); } }; walk(window.__hexbound.scene.getScene("Title").children); return t; });
-  check("title shows v0.6.2", v.some((t) => t.startsWith("v0.6.2")), v.join(","));
+  check("title shows v0.7", v.some((t) => t.startsWith("v0.7")), v.join(","));
   await p.screenshot({ path: OUT + "/09-title.png" });
   await ctx.close();
 }

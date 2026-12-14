@@ -1,11 +1,11 @@
 import Phaser from "phaser";
 import { setupView, text, goldText, View, shakeCam, goScene, settleCam } from "../ui/view";
-import { button, iconButton, drawBack, drawGear, drawSword, panel, modal, GOLD } from "../ui/widgets";
+import { button, iconButton, drawBack, drawGear, drawSword, panel, modal, GOLD, ensureCoin } from "../ui/widgets";
 import { openSettings } from "../ui/settings";
 import { save, totalStars, persist } from "../meta/save";
 import { sfx } from "../audio/sfx";
 import { economy, BoosterId } from "../meta/economy";
-import { CHAPTERS, CHESTS, chestState, openChest, BOOSTERS, PRE_BOOSTERS, dailyAvailable, DAILY_ID, levelById } from "../meta/progression";
+import { CHAPTERS, CHESTS, chestState, openChest, BOOSTERS, PRE_BOOSTERS, dailyAvailable, DAILY_ID, levelById, maxChapter, CHAPTER_STYLE } from "../meta/progression";
 import { LevelDef, COLORS } from "../engine/types";
 
 export class MapScene extends Phaser.Scene {
@@ -21,8 +21,8 @@ export class MapScene extends Phaser.Scene {
   constructor() { super("Map"); }
 
   init(data: { chapter?: number; autostart?: number }) {
-    const maxCh = save.unlocked >= CHAPTERS[1].levels[0].id ? 2 : 1;
-    this.chapter = Math.min(maxCh, data?.chapter ?? save.chapter ?? 1) || 1;
+    const maxCh = maxChapter(save.unlocked);
+    this.chapter = Math.max(1, Math.min(maxCh, data?.chapter ?? save.chapter ?? 1) || 1);
     (this as any).autostart = data?.autostart;
   }
 
@@ -31,6 +31,7 @@ export class MapScene extends Phaser.Scene {
     const { W, H } = this.v;
     const ch = CHAPTERS[this.chapter - 1];
     const LEVELS = ch.levels;
+    const style = CHAPTER_STYLE[ch.id] ?? CHAPTER_STYLE[1];
     save.chapter = this.chapter; persist();
     sfx.musicFor(ch.id, "map");
     this.WH = Math.max(H, 1750);
@@ -45,7 +46,8 @@ export class MapScene extends Phaser.Scene {
     const pts: Phaser.Math.Vector2[] = [];
     const n = LEVELS.length;
     for (let i = 0; i < n; i++) {
-      const y = WH - 170 - i * ((WH - 380) / (n - 1));
+      const topY = this.v.top + 235; // keep the boss portrait (and its marker) clear of the header
+      const y = WH - 170 - i * ((WH - 170 - topY) / (n - 1));
       const x = i === n - 1 ? W / 2 : W / 2 + Math.sin(i * 0.9 + (this.chapter - 1) * 1.7) * 110;
       pts.push(new Phaser.Math.Vector2(x, y));
     }
@@ -53,7 +55,7 @@ export class MapScene extends Phaser.Scene {
     const road = this.add.graphics();
     const samples = curve.getSpacedPoints(Math.floor(curve.getLength() / 6));
     samples.forEach((p) => road.fillStyle(0x140a04, 0.55).fillCircle(p.x + 1, p.y + 3, 9));
-    samples.forEach((p) => road.fillStyle(this.chapter === 2 ? 0xbfd8e8 : 0xc9a467, 1).fillCircle(p.x, p.y, 7));
+    samples.forEach((p) => road.fillStyle(style.road, 1).fillCircle(p.x, p.y, 7));
     samples.forEach((p, i) => { if (i % 3 === 0) road.fillStyle(0xfff2c4, 0.9).fillCircle(p.x, p.y, 2.2); });
     const unlockedUpTo = save.unlocked;
     // glowing trail over the completed part of the road
@@ -64,7 +66,7 @@ export class MapScene extends Phaser.Scene {
       sub.forEach((p) => glow.fillStyle(0xffd36b, 0.18).fillCircle(p.x, p.y, 8));
     }
 
-    this.add.particles(0, 0, "spark", { x: { min: 0, max: W }, y: { min: 0, max: WH }, lifespan: 4000, speed: { min: 4, max: 14 }, scale: { start: 0.3, end: 0 }, alpha: { start: 0.9, end: 0 }, tint: this.chapter === 2 ? [0xffffff, 0xbfe8ff] : [0xfff1a8, 0xb6ff9a], blendMode: "ADD", frequency: 90 });
+    this.add.particles(0, 0, "spark", { x: { min: 0, max: W }, y: { min: 0, max: WH }, lifespan: 4000, speed: { min: 4, max: 14 }, scale: { start: 0.3, end: 0 }, alpha: { start: 0.9, end: 0 }, tint: style.motes, blendMode: "ADD", frequency: 90 });
 
     const currentId = Math.min(unlockedUpTo, LEVELS[n - 1].id);
     pts.forEach((p, i) => this.makeNode(p.x, p.y, LEVELS[i], LEVELS[i].id <= unlockedUpTo, LEVELS[i].id === currentId));
@@ -72,51 +74,87 @@ export class MapScene extends Phaser.Scene {
     // star chests beside the road
     for (const cdef of CHESTS.filter((c) => c.chapter === this.chapter)) {
       const idx = LEVELS.findIndex((l) => l.id === cdef.at); if (idx < 0) continue;
-      const p = pts[idx]; const side = p.x > W / 2 ? -1 : 1;
-      this.makeChest(p.x + side * 78, p.y + 10, cdef.id, cdef.stars);
+      // pick the spot beside the node that stays clearest of every node (chest + its label plate below)
+      const p = pts[idx]; let best = { x: p.x + (p.x > W / 2 ? -78 : 78), y: p.y + 10, d: -1 };
+      for (const dx of [-110, -90, -78, 78, 90, 110]) for (const dy of [-20, 0, 15]) {
+        const x = Phaser.Math.Clamp(p.x + dx, 52, W - 52), y = p.y + dy;
+        let d = 1e9;
+        for (const q of pts) d = Math.min(d, Math.hypot(q.x - x, q.y - y), Math.hypot(q.x - x, q.y - (y + 36)));
+        if (d > best.d) best = { x, y, d };
+      }
+      this.makeChest(best.x, best.y, cdef.id, cdef.stars);
     }
 
     // Lumi marker above the current level
     const ci = LEVELS.findIndex((l) => l.id === currentId);
     const cur = pts[Math.max(0, ci)];
     if (ci >= 0) {
-      const marker = this.add.container(cur.x, cur.y - (LEVELS[ci].boss ? 76 : 58));
-      const ring = this.add.image(0, 0, "iconbtn").setDisplaySize(50, 50);
-      const face = this.add.image(0, 0, "hero_lumi").setDisplaySize(34, 34);
-      const pin = this.add.graphics(); pin.fillStyle(GOLD, 1).fillTriangle(-7, 20, 7, 20, 0, 31);
+      // medallion centred over its node; the pin tip touches the node's top edge
+      const nr = LEVELS[ci].boss ? 38 : 25;
+      const marker = this.add.container(cur.x, cur.y - nr - 30 - (LEVELS[ci].boss ? 18 : 0));
+      const ring = this.add.image(0, 0, "iconbtn").setDisplaySize(44, 44);
+      const face = this.add.image(0, 0, "hero_lumi").setDisplaySize(30, 30);
+      const pin = this.add.graphics(); pin.fillStyle(0x000000, 0.35).fillTriangle(-6, 18, 6, 18, 0, 30); pin.fillStyle(GOLD, 1).fillTriangle(-6, 17, 6, 17, 0, 28);
       marker.add([pin, ring, face]);
-      this.tweens.add({ targets: marker, y: marker.y - 8, duration: 700, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+      this.tweens.add({ targets: marker, y: marker.y - 6, duration: 700, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     }
 
     // header (pinned to the camera)
     this.header = this.add.container(0, 0).setDepth(50);
-    const top = this.v.top + 4;
-    const hp = panel(this, 52, top, W - 104, 64, "topbar");
-    const title = goldText(text(this, W / 2, top + 24, ch.name, 19, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 }));
+    // 8-unit margin grid inside the safe area: [back] [chapter banner] [settings], then a row with
+    // [◂ prev chapter] [chapter · stars pill] [next chapter ▸]
+    const M = 8, top = this.v.top + 6, BH = 54, br = 17, bcx = M + br * 1.15;
+    const bx0 = bcx + br * 1.15 + 6, bw = W - 2 * bx0;
+    const hp = panel(this, bx0, top, bw, BH, "topbar");
+    const title = goldText(text(this, W / 2, top + BH / 2 + 1, ch.name.toUpperCase(), 18, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 }));
+    if (title.width > bw - 70) title.setScale((bw - 70) / title.width);
+    const back = iconButton(this, bcx, top + BH / 2, br, drawBack, () => this.go("Title"));
+    const snd = iconButton(this, W - bcx, top + BH / 2, br, drawGear, () => { if (this.popup) return; const mm = openSettings(this, W, H, { yOff: this.scrollY, depth: 120, onClose: () => (this.popup = null) }); this.popup = mm.c; });
+    this.header.add([hp, title, back, snd]);
+    // chapter + star pill
     const totalMax = CHAPTERS.reduce((a, c) => a + c.levels.length * 3, 0);
-    const sub = text(this, W / 2, top + 46, "Chapter " + this.chapter + "   ★ " + totalStars() + "/" + totalMax, 11, { color: "#e7d3a3" });
-    const back = iconButton(this, 28, top + 32, 17, drawBack, () => this.go("Title"));
-    const snd = iconButton(this, W - 28, top + 32, 17, drawGear, () => { if (this.popup) return; const mm = openSettings(this, W, H, { yOff: this.scrollY, depth: 120, onClose: () => (this.popup = null) }); this.popup = mm.c; });
-    this.header.add([hp, title, sub, back, snd]);
-    // chapter arrows
-    const maxCh = save.unlocked >= CHAPTERS[1].levels[0].id ? 2 : 1;
-    if (this.chapter > 1) this.header.add(this.arrowBtn(76, top + 92, "◂ Ch " + (this.chapter - 1), () => this.go("Map", { chapter: this.chapter - 1 })));
+    const ry = top + BH + 22;
+    const pill = this.add.container(W / 2, ry);
+    const chT = text(this, 0, 0.5, "CHAPTER " + this.chapter, 12, { fontStyle: "900", color: "#e9dcff" }).setOrigin(0, 0.5);
+    const stI = this.add.image(0, 0, "ustar_p").setDisplaySize(20, 20);
+    const stT = text(this, 0, 0.5, totalStars() + " / " + totalMax, 15, { fontStyle: "900", color: "#ffe08a", stroke: "#1a0b04", strokeThickness: 3 }).setOrigin(0, 0.5);
+    const pw = 14 + chT.width + 16 + 20 + 5 + stT.width + 14;
+    chT.x = -pw / 2 + 14; stI.x = chT.x + chT.width + 16 + 10; stT.x = stI.x + 15;
+    const pg = this.add.graphics();
+    pg.fillStyle(0x000000, 0.4).fillRoundedRect(-pw / 2 + 1, -15 + 2, pw, 30, 15);
+    pg.fillStyle(0x140a24, 0.94).fillRoundedRect(-pw / 2, -15, pw, 30, 15);
+    pg.lineStyle(2, GOLD, 1).strokeRoundedRect(-pw / 2, -15, pw, 30, 15);
+    pg.lineStyle(1, 0xffffff, 0.18).lineBetween(chT.x + chT.width + 8, -8, chT.x + chT.width + 8, 8);
+    pill.add([pg, chT, stI, stT]);
+    this.header.add(pill);
+    // chapter arrows, clear of the pill
+    const maxCh = maxChapter(save.unlocked);
+    const aw = Math.min(92, (W - pw) / 2 - M - 10), ax = M + aw / 2;
+    if (this.chapter > 1) this.header.add(this.arrowBtn(ax, ry, aw, "◂ CH " + (this.chapter - 1), () => this.go("Map", { chapter: this.chapter - 1 })));
     if (this.chapter < CHAPTERS.length) {
       const locked = this.chapter + 1 > maxCh;
-      this.header.add(this.arrowBtn(W - 76, top + 92, locked ? "🔒 Ch " + (this.chapter + 1) : "Ch " + (this.chapter + 1) + " ▸", () => locked ? this.toast("Defeat the boss to reach " + CHAPTERS[this.chapter].name) : this.go("Map", { chapter: this.chapter + 1 })));
+      this.header.add(this.arrowBtn(W - ax, ry, aw, locked ? "🔒 CH " + (this.chapter + 1) : "CH " + (this.chapter + 1) + " ▸", () => locked ? this.toast("Defeat " + (this.chapter ? (CHAPTERS[this.chapter - 1].levels.at(-1)?.boss?.name ?? "the boss") : "the boss") + " to reach " + CHAPTERS[this.chapter].name) : this.go("Map", { chapter: this.chapter + 1 })));
     }
     // bottom bar: gold, heroes, daily
-    const by = H - this.v.bottom - 44;
-    const bp = panel(this, 6, by - 30, W - 12, 68, "topbar");
-    const coin = this.add.image(34, by + 4, "ustar_p").setDisplaySize(26, 26).setTint(0xffd36b);
-    this.goldText = text(this, 52, by + 4, String(save.gold), 17, { fontStyle: "900", color: "#ffe08a", stroke: "#000", strokeThickness: 3 }).setOrigin(0, 0.5);
-    const heroes = button(this, W / 2 + 18, by + 4, 120, 44, "HEROES", () => this.go("Heroes", { chapter: this.chapter }), "purple", 16);
-    const heroIcon = this.add.image(W / 2 - 34, by + 2, "hero_aldric").setDisplaySize(30, 30);
-    const daily = button(this, W - 66, by + 4, 104, 44, "DAILY", () => this.openDaily(), "gold", 16);
-    this.header.add([bp, coin, this.goldText, heroes, daily]);
-    void heroIcon; heroIcon.destroy();
-    heroes.add(this.add.image(-44, -2, "hero_aldric").setDisplaySize(26, 26));
-    if (dailyAvailable()) { const dot = this.add.circle(46, -16, 7, 0xff3b3b).setStrokeStyle(2, 0xffffff); daily.add(dot); this.tweens.add({ targets: dot, scale: 1.3, duration: 500, yoyo: true, repeat: -1 }); }
+    // bottom bar: [gold] [HEROES] [DAILY] on the same grid, above the home indicator
+    const BBH = 64, by = H - Math.max(this.v.bottom, 10) - 6 - BBH / 2;
+    const bp = panel(this, M - 2, by - BBH / 2, W - 2 * (M - 2), BBH, "topbar");
+    ensureCoin(this);
+    const gw = 104, gx = M + 12;
+    const gpl = this.add.graphics(); gpl.fillStyle(0x0d0818, 0.85).fillRoundedRect(gx, by - 15, gw, 30, 15); gpl.lineStyle(1.5, GOLD, 0.9).strokeRoundedRect(gx, by - 15, gw, 30, 15);
+    const coin = this.add.image(gx + 15, by, "coin_ui").setDisplaySize(24, 24);
+    this.goldText = text(this, gx + 32, by + 1, save.gold.toLocaleString(), 16, { fontStyle: "900", color: "#ffe08a", stroke: "#000", strokeThickness: 3 }).setOrigin(0, 0.5);
+    if (this.goldText.width > gw - 40) this.goldText.setScale((gw - 40) / this.goldText.width);
+    const hbw = 132;
+    const heroes = button(this, W / 2 + 6, by, hbw, 44, "HEROES", () => this.go("Heroes", { chapter: this.chapter }), "purple", 16);
+    // portrait sits inside the button's left end, label shifted right to balance it
+    const pr = this.add.graphics(); pr.fillStyle(0x140a24, 1).fillCircle(-hbw / 2 + 22, -1, 15); pr.lineStyle(2, GOLD, 1).strokeCircle(-hbw / 2 + 22, -1, 15);
+    const face = this.add.image(-hbw / 2 + 22, -1, "hero_aldric").setDisplaySize(28, 28);
+    heroes.add([pr, face]);
+    (heroes.list[3] as Phaser.GameObjects.Text).x = 14;
+    const daily = button(this, W - M - 12 - 50, by, 100, 44, "DAILY", () => this.openDaily(), "gold", 16);
+    this.header.add([bp, gpl, coin, this.goldText, heroes, daily]);
+    if (dailyAvailable()) { const dot = this.add.circle(42, -15, 7, 0xff3b3b).setStrokeStyle(2, 0xffffff); daily.add(dot); this.tweens.add({ targets: dot, scale: 1.3, duration: 500, yoyo: true, repeat: -1 }); }
     void drawSword;
 
     // scrolling
@@ -142,8 +180,20 @@ export class MapScene extends Phaser.Scene {
 
   update() { settleCam(this); }
 
-  private arrowBtn(x: number, y: number, label: string, cb: () => void) {
-    return button(this, x, y, 104, 34, label, cb, "purple", 13);
+  private arrowBtn(x: number, y: number, w: number, label: string, cb: () => void) {
+    return button(this, x, y, w, 32, label, cb, "purple", 13);
+  }
+  /** Gold coin icon (drawn once) so gold never reads as stars. */
+  private ensureCoin() {
+    if (this.textures.exists("coin_ui")) return;
+    const g = this.make.graphics({}, false);
+    g.fillStyle(0x7a4a08, 1).fillCircle(32, 34, 28);
+    g.fillStyle(0xe0a020, 1).fillCircle(32, 31, 28);
+    g.fillStyle(0xffd76a, 1).fillCircle(32, 29, 23);
+    g.lineStyle(3, 0xb87a10, 1).strokeCircle(32, 30, 19);
+    g.fillStyle(0xfff2b0, 0.9).fillEllipse(24, 20, 14, 8);
+    g.fillStyle(0xb87a10, 1).fillRect(29, 19, 6, 22); g.fillRect(24, 24, 16, 4); g.fillRect(24, 32, 16, 4);
+    g.generateTexture("coin_ui", 64, 64); g.destroy();
   }
   private go(scene: string, data?: object) { goScene(this, scene, data); }
   private applyScroll() {
@@ -193,8 +243,13 @@ export class MapScene extends Phaser.Scene {
     const glow = this.add.image(0, 0, "glow").setDisplaySize(110, 110).setTint(0xffd36b).setBlendMode(Phaser.BlendModes.ADD).setAlpha(state === "ready" ? 0.8 : 0);
     const img = this.add.image(0, 0, state === "open" ? "chest_open" : "chest").setDisplaySize(state === "open" ? 50 : 56, state === "open" ? 50 : 48);
     if (state === "locked") img.setTint(0x8a8090);
-    const lbl = text(this, 0, 34, state === "open" ? "opened" : "★ " + need, 12, { fontStyle: "900", color: state === "ready" ? "#ffe08a" : "#d8cce8", stroke: "#000", strokeThickness: 3 });
-    c.add([glow, img, lbl]);
+    // requirement label on a dark backing plate so it reads over the painted map
+    const lbl = text(this, 0, 35, state === "open" ? "OPENED" : String(need), state === "open" ? 11 : 14, { fontStyle: "900", color: state === "ready" ? "#ffe08a" : "#f3eaff", stroke: "#000", strokeThickness: 3 });
+    const si = this.add.image(0, 35, "ustar_p").setDisplaySize(16, 16).setVisible(state !== "open");
+    const lw = lbl.width + (state === "open" ? 18 : 34);
+    if (state !== "open") { si.x = -lw / 2 + 15; lbl.x = si.x + 10 + lbl.width / 2; }
+    const plate = this.add.graphics(); plate.fillStyle(0x0d0818, 0.88).fillRoundedRect(-lw / 2, 35 - 12, lw, 24, 12); plate.lineStyle(1.5, state === "ready" ? 0xffe08a : GOLD, 0.95).strokeRoundedRect(-lw / 2, 35 - 12, lw, 24, 12);
+    c.add([glow, img, plate, si, lbl]);
     if (state === "ready") {
       this.tweens.add({ targets: img, angle: { from: -6, to: 6 }, duration: 160, yoyo: true, repeat: -1, repeatDelay: 900 });
       this.tweens.add({ targets: glow, alpha: 0.3, duration: 700, yoyo: true, repeat: -1 });
@@ -284,6 +339,10 @@ export class MapScene extends Phaser.Scene {
         case "stone": return "Break every stone";
         case "chain": return "Break all the chains";
         case "corrupt": return "Purge all corruption";
+        case "web": return "Tear down every web";
+        case "cocoon": return "Burst every cocoon";
+        case "armor": return "Break all armored plates";
+        case "swamp": return "Drain all swamp water";
         case "boss": return "Defeat " + (def.boss?.name ?? "the boss");
       }
     });

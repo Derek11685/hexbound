@@ -47,12 +47,12 @@ log("== Music: chapter map themes");
   check("map showing chapter 2", ch === 2, "chapter " + ch);
   await p.screenshot({ path: OUT + "/01-map-ch2.png" });
   // wait past nothing; switch to chapter 1 with the arrow
-  check("tap Ch 1 arrow", await tapText(p, "Map", "◂ Ch 1"));
+  check("tap Ch 1 arrow", await tapText(p, "Map", "◂ CH 1"));
   await waitScene(p, "Map"); await sleep(500);
   m = await music(p, "map.m4a");
   check("switch to Chapter 1 -> map.m4a", m.playing === "map.m4a" && m.ctx === "running", JSON.stringify({ playing: m.playing, ctx: m.ctx }));
   await p.screenshot({ path: OUT + "/02-map-ch1.png" });
-  check("tap Ch 2 arrow", await tapText(p, "Map", "Ch 2 ▸"));
+  check("tap Ch 2 arrow", await tapText(p, "Map", "CH 2 ▸"));
   await waitScene(p, "Map"); await sleep(500);
   m = await music(p, "ch2_map.m4a");
   check("switch back to Chapter 2 -> ch2_map.m4a", m.playing === "ch2_map.m4a" && m.ctx === "running", JSON.stringify({ playing: m.playing, ctx: m.ctx }));

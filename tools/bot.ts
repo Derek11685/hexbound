@@ -31,7 +31,10 @@ export function bestMove(g: Game) {
         for (const gr of groups) {
           s += gr.cells.size + (gr.maxLen >= 5 ? 15 : gr.axes.size >= 2 || gr.cluster ? 8 : gr.maxLen === 4 ? 5 : 0);
           if (want.has(gr.color)) s += 3;
-          for (const k of gr.cells) { const c = b.cells[Math.floor(k / 100)][k % 100]; s += c.ice * 2 + c.chain * 3; }
+          for (const k of gr.cells) {
+            const c = b.cells[Math.floor(k / 100)][k % 100]; s += c.ice * 2 + c.chain * 3 + c.web * 3;
+            for (const d of RING) { const n = b.get(...step(c.c, c.r, d)); if (n && !gr.cells.has(key(n.c, n.r))) s += (n.stone + n.corrupt + n.armor + n.cocoon + n.swamp + n.web) * 1.5; }
+          }
         }
       }
       s = casual ? b.rng() : s + b.rng() * 2;
@@ -58,7 +61,7 @@ export function playFull(def: LevelDef, seed: number) {
     resolve(g, out.special, m);
     g.bossTick();
     const am = g.afterMove();
-    if (am.portals.length) resolve(g, null, []);
+    if (am.portals.length || am.rotors.length) resolve(g, null, []);
     if (!g.board.findMove()) g.board.shuffle();
   }
   const win = g.goalsDone();

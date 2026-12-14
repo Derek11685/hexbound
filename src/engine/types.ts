@@ -15,6 +15,12 @@ export interface Cell {
   chain: number; // gem is locked in place (cannot swap or fall) until the chain breaks
   corrupt: number; // spreading shadow corruption (blocker)
   portal: number;  // portal pair id (0 = none): gems on paired portals swap after every move
+  // ---- v0.7 (chapters 3-5) ----
+  web: number;     // spider web over a gem: the gem can't move until a match next to it (or a blast) tears the web
+  cocoon: number;  // silk cocoon blocker: pops when matched next to / blasted and drops a bonus special gem
+  armor: number;   // armored plate blocker (2 hits from adjacent matches; any special or spell breaks it outright)
+  swamp: number;   // swamp water over a gem: the gem is stuck; it spreads each turn unless you clear next to it
+  rotor: number;   // hex rotor hub id (0 = none): the 6 cells around it rotate one step after every move
 }
 
 export type GoalDef =
@@ -24,9 +30,38 @@ export type GoalDef =
   | { type: "stone" }
   | { type: "chain" }
   | { type: "corrupt" }
+  | { type: "web" }
+  | { type: "cocoon" }
+  | { type: "armor" }
+  | { type: "swamp" }
   | { type: "boss" };
 
-export interface BossDef { name: string; hp: number; attackEvery: number; attackCount: number; weak?: number; art?: string; icon?: string; roar?: string; }
+export type BossAttackKind = "petrify" | "web" | "armor" | "bombs" | "portals" | "swamp";
+export interface BossPhase {
+  /** Phase starts once boss HP falls to this fraction of max (first phase: 1). */
+  at: number;
+  name: string;
+  /** Short line shown with the phase banner. */
+  text?: string;
+  attackEvery?: number;
+  attackCount?: number;
+  /** Attacks used in this phase, in order (they cycle). */
+  attacks?: BossAttackKind[];
+  /** Turns the armor stays open after a special/spell hits (Clockwork Golem). */
+  openTurns?: number;
+}
+export interface BossDef {
+  name: string; hp: number; attackEvery: number; attackCount: number; weak?: number; art?: string; icon?: string; roar?: string;
+  /** Level background key for the fight. */
+  bg?: string;
+  /** Default attack (petrify if omitted). */
+  attack?: BossAttackKind;
+  phases?: BossPhase[];
+  /** Armored boss: damage is cut to this fraction unless its plates are open (a special or spell opens them). */
+  armored?: number;
+  /** Rune-bomb timer used by "bombs" attacks. */
+  bombTimer?: number;
+}
 
 export interface LevelDef {
   id: number;
@@ -48,6 +83,8 @@ export interface LevelDef {
   portals?: [[number, number], [number, number]][];
   /** Timed rune bombs: a new one appears every N refills; each counts down this many moves. */
   runeBombs?: { every: number; timer: number; max?: number };
+  /** Moves lost when a bomb goes off (default 5). */
+  bombPenalty?: number;
 }
 
 export interface Pos { c: number; r: number; }

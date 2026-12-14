@@ -110,3 +110,16 @@ export function drawGear(g: Phaser.GameObjects.Graphics) {
   g.fillCircle(0, 0, 8.2);
   g.fillStyle(0x2a1a48, 1).fillCircle(0, 0, 3.6);
 }
+
+/** Gold coin icon texture ("coin_ui"), shared by the map and Heroes screens. */
+export function ensureCoin(scene: Phaser.Scene) {
+  if (scene.textures.exists("coin_ui")) return;
+  const g = scene.make.graphics({}, false);
+  g.fillStyle(0x7a4a08, 1).fillCircle(32, 34, 28);
+  g.fillStyle(0xe0a020, 1).fillCircle(32, 31, 28);
+  g.fillStyle(0xffd76a, 1).fillCircle(32, 29, 23);
+  g.lineStyle(3, 0xb87a10, 1).strokeCircle(32, 30, 19);
+  g.fillStyle(0xfff2b0, 0.9).fillEllipse(24, 20, 14, 8);
+  g.fillStyle(0xb87a10, 1).fillRect(29, 19, 6, 22); g.fillRect(24, 24, 16, 4); g.fillRect(24, 32, 16, 4);
+  g.generateTexture("coin_ui", 64, 64); g.destroy();
+}

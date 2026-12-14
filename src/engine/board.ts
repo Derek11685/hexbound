@@ -17,6 +17,10 @@ export interface StepResult {
   stoneHits: { c: number; r: number; left: number }[];
   chainHits: { c: number; r: number; left: number }[];
   corruptHits: { c: number; r: number }[];
+  webHits: { c: number; r: number }[];
+  cocoonHits: { c: number; r: number }[];
+  armorHits: { c: number; r: number; left: number }[];
+  swampHits: { c: number; r: number }[];
   defused: number;
   matchCells: Pos[];
   collected: number[];   // per colour
@@ -56,9 +60,16 @@ export class Board {
           chain: ch === "c" ? 1 : 0,
           corrupt: ch === "x" ? 1 : 0,
           portal: 0,
+          web: ch === "w" ? 1 : 0,
+          cocoon: ch === "k" ? 1 : 0,
+          armor: ch === "a" ? 1 : ch === "A" ? 2 : 0,
+          swamp: ch === "m" ? 1 : 0,
+          rotor: 0,
         };
       }
     }
+    let rotorId = 0;
+    def.layout.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === "r" && this.cells[c]?.[r]) this.cells[c][r].rotor = ++rotorId; }));
     (def.portals ?? []).forEach((pair, i) => pair.forEach(([c, r]) => { if (this.cells[c]?.[r]) this.cells[c][r].portal = i + 1; }));
     this.fillInitial();
     def.layout.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === "t") { const g = this.cells[c][r].gem; if (g) g.timer = def.runeBombs?.timer ?? 9; } }));
@@ -77,10 +88,14 @@ export class Board {
     return { id: this.nextId++, color: color ?? Math.floor(this.rng() * this.nColors), special, axis };
   }
   movable(cell: Cell | undefined): cell is Cell & { gem: Gem } {
-    return !!cell && !!cell.gem && cell.stone === 0 && cell.chain === 0 && cell.corrupt === 0;
+    return !!cell && !!cell.gem && cell.stone === 0 && cell.chain === 0 && cell.corrupt === 0 && cell.web === 0 && cell.swamp === 0 && cell.cocoon === 0 && cell.armor === 0;
   }
+  /** Solid blockers that hold no gem. */
+  solid(cell: Cell) { return cell.stone > 0 || cell.cocoon > 0 || cell.armor > 0; }
+  /** Cells gravity can't pass through or move. */
+  fixed(cell: Cell) { return cell.stone > 0 || cell.chain > 0 || cell.corrupt > 0 || cell.web > 0 || cell.swamp > 0 || cell.cocoon > 0 || cell.armor > 0; }
   matchable(cell: Cell | undefined, color: number): boolean {
-    return !!cell && !!cell.gem && cell.stone === 0 && cell.gem.special !== Special.Prism && cell.gem.color === color;
+    return !!cell && !!cell.gem && !this.solid(cell) && cell.swamp === 0 && cell.gem.special !== Special.Prism && cell.gem.color === color;
   }
   canSwap(a: Pos, b: Pos): boolean {
     return areAdjacent(a.c, a.r, b.c, b.r) && this.movable(this.get(a.c, a.r)) && this.movable(this.get(b.c, b.r));
@@ -90,9 +105,13 @@ export class Board {
   stoneLeft() { return this.all().reduce((s, c) => s + c.stone, 0); }
   chainLeft() { return this.all().reduce((s, c) => s + c.chain, 0); }
   corruptLeft() { return this.all().reduce((s, c) => s + c.corrupt, 0); }
+  webLeft() { return this.all().reduce((s, c) => s + c.web, 0); }
+  cocoonLeft() { return this.all().reduce((s, c) => s + c.cocoon, 0); }
+  armorLeft() { return this.all().reduce((s, c) => s + c.armor, 0); }
+  swampLeft() { return this.all().reduce((s, c) => s + c.swamp, 0); }
 
   private fillInitial() {
-    for (const cell of this.all()) if (cell.stone === 0 && cell.corrupt === 0) cell.gem = this.newGem();
+    for (const cell of this.all()) if (!this.solid(cell) && cell.corrupt === 0) cell.gem = this.newGem();
     this.removeStartingMatches();
     if (!this.findMove()) this.shuffle();
   }
@@ -113,7 +132,7 @@ export class Board {
   findGroups(): Group[] {
     const runs: { cells: number[]; axis: number; color: number; cluster: boolean }[] = [];
     for (const cell of this.all()) {
-      if (!cell.gem || cell.stone || cell.gem.special === Special.Prism) continue;
+      if (!cell.gem || this.solid(cell) || cell.swamp || cell.gem.special === Special.Prism) continue;
       const color = cell.gem.color;
       for (let a = 0; a < 3; a++) {
         const d = AXES[a];
@@ -184,7 +203,7 @@ export class Board {
   }
 
   private emptyStep(): StepResult {
-    return { removed: [], created: [], transformed: [], blasts: [], iceHits: [], stoneHits: [], chainHits: [], corruptHits: [], defused: 0, matchCells: [], collected: new Array(6).fill(0), gemsCleared: 0, points: 0, specialsMade: 0 };
+    return { removed: [], created: [], transformed: [], blasts: [], iceHits: [], stoneHits: [], chainHits: [], corruptHits: [], webHits: [], cocoonHits: [], armorHits: [], swampHits: [], defused: 0, matchCells: [], collected: new Array(6).fill(0), gemsCleared: 0, points: 0, specialsMade: 0 };
   }
 
   /** Find matches and clear them. preferred = cells the player just swapped (specials spawn there). */
@@ -240,7 +259,11 @@ export class Board {
       const cell = this.get(c, r);
       if (!cell) continue;
       if (cell.stone > 0) { cell.stone--; res.stoneHits.push({ c, r, left: cell.stone }); res.points += 40; continue; }
+      if (cell.armor > 0) { cell.armor = 0; res.armorHits.push({ c, r, left: 0 }); res.points += 120; continue; } // blasts break plates outright
+      if (cell.cocoon > 0) { this.popCocoon(cell, res); continue; }
       if (cell.corrupt > 0) { cell.corrupt = 0; res.corruptHits.push({ c, r }); res.points += 60; continue; }
+      if (cell.swamp > 0) { cell.swamp = 0; res.swampHits.push({ c, r }); res.points += 60; continue; }
+      if (cell.web > 0) { cell.web = 0; res.webHits.push({ c, r }); res.points += 50; continue; }
       if (cell.chain > 0) { cell.chain--; res.chainHits.push({ c, r, left: cell.chain }); res.points += 40; continue; }
       const gem = cell.gem;
       if (!gem) continue;
@@ -268,8 +291,26 @@ export class Board {
         if (!n || seen.has(nk) || hitNeighbours.has(nk)) continue;
         if (n.stone > 0) { hitNeighbours.add(nk); n.stone--; res.stoneHits.push({ c: nc, r: nr, left: n.stone }); res.points += 40; }
         else if (n.corrupt > 0) { hitNeighbours.add(nk); n.corrupt = 0; res.corruptHits.push({ c: nc, r: nr }); res.points += 60; }
+        else if (n.armor > 0) { hitNeighbours.add(nk); n.armor--; res.armorHits.push({ c: nc, r: nr, left: n.armor }); res.points += 60; }
+        else if (n.cocoon > 0) { hitNeighbours.add(nk); this.popCocoon(n, res); }
+        else if (n.swamp > 0) { hitNeighbours.add(nk); n.swamp = 0; res.swampHits.push({ c: nc, r: nr }); res.points += 60; }
+        else if (n.web > 0) { hitNeighbours.add(nk); n.web = 0; res.webHits.push({ c: nc, r: nr }); res.points += 50; }
       }
     });
+  }
+
+  /** A cocoon bursts open and drops a bonus Line Blaster or Bomb in its place. */
+  private popCocoon(cell: Cell, res: StepResult) {
+    cell.cocoon = 0;
+    res.cocoonHits.push({ c: cell.c, r: cell.r });
+    res.points += 150;
+    if (!cell.gem) {
+      const sp = this.rng() < 0.6 ? Special.Line : Special.Bomb;
+      const gem = this.newGem(undefined, sp, Math.floor(this.rng() * 3));
+      cell.gem = gem;
+      res.created.push({ gem, c: cell.c, r: cell.r });
+      res.specialsMade++;
+    }
   }
 
   lineCells(c: number, r: number, a: number): number[] {
@@ -415,7 +456,7 @@ export class Board {
       for (let r = this.rows - 1; r >= 0; r--) {
         const cell = this.cells[c][r];
         if (!cell.exists) continue;
-        if (cell.stone > 0 || cell.chain > 0 || cell.corrupt > 0) { flush(false); continue; }
+        if (this.fixed(cell)) { flush(false); continue; }
         segment.push(cell);
       }
       flush(true);
@@ -452,6 +493,58 @@ export class Board {
     const gem = t.gem!; t.gem = null; t.corrupt = 1;
     return { c: t.c, r: t.r, gem };
   }
+  // ---------- chapter 3-5 hazards ----------
+  /** Swamp water seeps over one neighbouring gem. */
+  spreadSwamp(): { c: number; r: number } | null {
+    const cands: Cell[] = [];
+    for (const s of this.all()) if (s.swamp > 0) for (const d of RING) { const n = this.get(...step(s.c, s.r, d)); if (n && this.movable(n) && n.gem!.special === Special.None && !n.gem!.timer && n.portal === 0 && n.rotor === 0) cands.push(n); }
+    if (!cands.length) return null;
+    const t = pick(this.rng, cands);
+    t.swamp = 1;
+    return { c: t.c, r: t.r };
+  }
+  /** Ring cells of a rotor hub, in turning order. */
+  rotorRing(hub: Cell): Cell[] {
+    return RING.map((d) => this.get(...step(hub.c, hub.r, d))).filter((x): x is Cell => !!x);
+  }
+  /** Every rotor turns its ring of gems one step (blocked cells stay put and are skipped). */
+  rotateRotors(): { hub: Pos; moves: { gem: Gem; from: Pos; to: Pos }[] }[] {
+    const out: { hub: Pos; moves: { gem: Gem; from: Pos; to: Pos }[] }[] = [];
+    for (const hub of this.all()) {
+      if (!hub.rotor) continue;
+      const ring = this.rotorRing(hub).filter((cl) => this.movable(cl));
+      if (ring.length < 2) continue;
+      const gems = ring.map((cl) => cl.gem!);
+      const moves: { gem: Gem; from: Pos; to: Pos }[] = [];
+      ring.forEach((cl, i) => { const g = gems[(i - 1 + ring.length) % ring.length]; cl.gem = g; const from = ring[(i - 1 + ring.length) % ring.length]; moves.push({ gem: g, from: { c: from.c, r: from.r }, to: { c: cl.c, r: cl.r } }); });
+      out.push({ hub: { c: hub.c, r: hub.r }, moves });
+    }
+    return out;
+  }
+  /** Boss: re-pair the portals so every gate leads somewhere new. Returns the new pair id per portal cell. */
+  shufflePortals(): { c: number; r: number; id: number }[] {
+    const cells = this.all().filter((cl) => cl.portal > 0);
+    if (cells.length < 4) return [];
+    const before = new Map(cells.map((cl) => [key(cl.c, cl.r), cl.portal]));
+    for (let t = 0; t < 12; t++) {
+      const order = shuffleInPlace(this.rng, cells.slice());
+      order.forEach((cl, i) => (cl.portal = (i >> 1) + 1));
+      // make sure at least one pair actually changed partner
+      const pairs = new Map<number, number[]>();
+      for (const cl of cells) pairs.set(cl.portal, [...(pairs.get(cl.portal) ?? []), before.get(key(cl.c, cl.r))!]);
+      if ([...pairs.values()].some((p) => p[0] !== p[1])) break;
+    }
+    return cells.map((cl) => ({ c: cl.c, r: cl.r, id: cl.portal }));
+  }
+  /** Boss attacks that smother plain gems. */
+  private attackTargets(n: number): Cell[] {
+    return shuffleInPlace(this.rng, this.all().filter((cl) => this.movable(cl) && cl.gem!.special === Special.None && !cl.gem!.timer && !cl.portal && !cl.rotor)).slice(0, n);
+  }
+  webGems(n: number): { c: number; r: number; gem: Gem }[] { return this.attackTargets(n).map((cl) => { cl.web = 1; return { c: cl.c, r: cl.r, gem: cl.gem! }; }); }
+  swampGems(n: number): { c: number; r: number; gem: Gem }[] { return this.attackTargets(n).map((cl) => { cl.swamp = 1; return { c: cl.c, r: cl.r, gem: cl.gem! }; }); }
+  armorGems(n: number): { c: number; r: number; gem: Gem }[] { return this.attackTargets(n).filter((cl) => cl.ice === 0).map((cl) => { const gem = cl.gem!; cl.gem = null; cl.armor = 2; return { c: cl.c, r: cl.r, gem }; }); }
+  bombGems(n: number, timer: number): { c: number; r: number; gem: Gem }[] { return this.attackTargets(n).map((cl) => { cl.gem!.timer = timer; return { c: cl.c, r: cl.r, gem: cl.gem! }; }); }
+
   /** Gems standing on paired portals trade places. */
   portalSwap(): { a: Pos; b: Pos; ga: Gem; gb: Gem }[] {
     const out: { a: Pos; b: Pos; ga: Gem; gb: Gem }[] = [];
