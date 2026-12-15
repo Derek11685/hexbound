@@ -207,6 +207,7 @@ class AudioMan {
   spell(h: number) {
     if (h === 0) { this.play("spell_frost", { vol: 1 }); this.play("ice_crack", { vol: 0.6, delay: 0.35 }); }
     else if (h === 1) { this.play("spell_lightning", { vol: 1 }); this.play("spell_arcane", { vol: 0.6 }); }
+    else if (h === 3) { this.play("whoosh", { vol: 0.9, rate: 0.7 }); this.play("bomb_fire", { vol: 1, delay: 0.3 }); this.play("bomb", { vol: 0.8, delay: 0.38 }); }
     else { for (let i = 0; i < 5; i++) this.play(i % 2 ? "arrow1" : "arrow2", { vol: 0.8, rate: 0.9 + Math.random() * 0.25, delay: i * 0.09 }); }
   }
   arrowHit() { this.play("arrow_hit", { vol: 0.5, rate: 1 + Math.random() * 0.2 }); }
@@ -236,6 +237,9 @@ class AudioMan {
   win(big = false) { this.play(big ? "victory_big" : "win", { vol: 0.8 }); }
   lose() { this.play("lose", { vol: 0.8 }); }
   coins() { this.play("coins", { vol: 0.7 }); }
+  /** v0.8 */
+  coin() { this.play("coins", { vol: 0.45, rate: 1.25 }); this.play("sparkle1", { vol: 0.3, rate: 1.4 }); }
+  chime() { this.play("sparkle2", { vol: 0.45, rate: 0.85 }); this.play("sparkle1", { vol: 0.25, rate: 1.1, delay: 0.05 }); }
   chest() { this.play("chest_open", { vol: 0.9 }); this.play("sparkle1", { vol: 0.6, delay: 0.2 }); this.play("coins", { vol: 0.7, delay: 0.35 }); }
   whoosh() { this.play("whoosh", { vol: 0.6 }); }
   tick() { this.play("tick", { vol: 0.5 }); }

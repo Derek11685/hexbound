@@ -1,13 +1,19 @@
 import { Board, StepResult } from "./board";
 import { Rng, shuffleInPlace } from "./rng";
-import { LevelDef, Pos, Special, key, unkey, BossAttackKind, BossPhase, Gem } from "./types";
+import { LevelDef, Pos, Special, key, unkey, BossAttackKind, BossPhase, Gem, GemKind } from "./types";
 import { hexDist } from "./hex";
 
 export const HEROES = [
   { id: "aldric", name: "Sir Aldric", title: "Knight of the North", element: "Frost", color: 1, tint: 0x4fb4ff, spell: "Glacier Cleave", desc: "Shatters two full columns and freezes the boss's next attack." },
   { id: "lumi", name: "Lumi Foxheart", title: "Fox Mage", element: "Arcane", color: 2, tint: 0xc77dff, spell: "Chain Lightning", desc: "Lightning leaps across up to 12 gems of the most common colour." },
   { id: "borin", name: "Borin Stonebow", title: "Dwarf Archer", element: "Nature", color: 3, tint: 0x6ee06a, spell: "Rootshot Volley", desc: "Six arrows strike blockers first, each blasting a small area." },
+  // v0.8: the first unlockable hero (beat Morwenna, the Chapter 5 boss)
+  { id: "valka", name: "Valka Emberheart", title: "Phoenix Valkyrie", element: "Fire", color: 0, tint: 0xff7a3d, spell: "Phoenix Dive", desc: "Dives into the most crowded spot and blasts all three lines through it." },
 ] as const;
+/** Level of the boss whose defeat unlocks each hero (heroes 0-2 are starters). */
+export const HERO_UNLOCK: Record<number, number> = { 3: 105 };
+/** Passive party bonuses from boss relics (see meta/relics.ts). */
+export interface PartyMods { chargeStart?: number; chargeMul?: number; spellDamage?: number; }
 export const CHARGE_MAX = 24;
 
 /** Pure game rules for one level: shared by the Phaser scene and the headless balance simulator. */
@@ -30,6 +36,18 @@ export const ENEMIES: Record<string, { name: string; art: string; roar: string; 
   swamphag: { name: "Swamp Hag", art: "swamphag", roar: "roar_witch", hp: 1.4 },
   bogtoad: { name: "Bog Toad", art: "bogtoad", roar: "bubble", hp: 1.5 },
   mudgolem: { name: "Mire Golem", art: "mudgolem", roar: "roar_golem", hp: 1.8 },
+  // Chapter 6 - Sunscorch Dunes
+  scarab: { name: "Sun Scarab", art: "scarab", roar: "gear_clank", hp: 1.5 },
+  jackal: { name: "Jackal Warrior", art: "jackal", roar: "roar_beast", hp: 1.6 },
+  sandgolem: { name: "Sand Golem", art: "sandgolem", roar: "roar_golem", hp: 1.9 },
+  // Chapter 7 - Sunken Tides
+  puffer: { name: "Spine Puffer", art: "puffer", roar: "bubble", hp: 1.6 },
+  naga: { name: "Coral Naga", art: "naga", roar: "roar_witch", hp: 1.7 },
+  crabturtle: { name: "Shellback Crab", art: "crabturtle", roar: "roar_beast", hp: 2.0 },
+  // Chapter 8 - Stormspire Citadel
+  stormwisp: { name: "Storm Wisp", art: "stormwisp", roar: "web_spin", hp: 1.7 },
+  gargoyle: { name: "Spire Gargoyle", art: "gargoyle", roar: "roar_beast", hp: 1.8 },
+  stormknight: { name: "Storm Knight", art: "stormknight", roar: "steam_hiss", hp: 2.1 },
 };
 /** Default minion line-up per chapter (a level can override it with "enemies"). */
 export const CHAPTER_ENEMIES: Record<number, string[]> = {
@@ -38,6 +56,9 @@ export const CHAPTER_ENEMIES: Record<number, string[]> = {
   3: ["spider", "webwraith", "deadtree"],
   4: ["gearling", "brassscorp", "steamknight"],
   5: ["swamphag", "bogtoad", "mudgolem"],
+  6: ["scarab", "jackal", "sandgolem"],
+  7: ["puffer", "naga", "crabturtle"],
+  8: ["stormwisp", "gargoyle", "stormknight"],
 };
 export interface BossAttack { kind: BossAttackKind; cells: { c: number; r: number; gem: Gem }[]; portals?: { c: number; r: number; id: number }[]; }
 
@@ -58,6 +79,8 @@ export interface AfterMove {
   swamp: ReturnType<Board["spreadSwamp"]>;
   spread: ReturnType<Board["spreadCorruption"]>;
   bombs: ReturnType<Board["tickBombs"]>;
+  currents: ReturnType<Board["flowCurrents"]>;
+  mimics: ReturnType<Board["shiftMimics"]>;
 }
 
 /** Pure game rules for one level: shared by the Phaser scene and the headless balance simulator. */
@@ -67,6 +90,8 @@ export class Game {
   score = 0;
   collected = [0, 0, 0, 0, 0, 0];
   charge = [0, 0, 0];
+  /** v0.8: flavoured gems cleared (golden / lantern / mimic) */
+  kinds: Record<GemKind, number> = { golden: 0, lantern: 0, mimic: 0 };
   bossHp = 0;
   bossMax = 0;
   bossTimer = 0;
@@ -83,7 +108,8 @@ export class Game {
   plateJustOpened = false;
   private attackN = 0;
   readonly startIce: number; readonly startStone: number; readonly startChain: number;
-  constructor(public def: LevelDef, rng: Rng, public heroLevels: number[] = [1, 1, 1]) {
+  /** heroLevels/party are per party slot: party[slot] = hero index into HEROES, heroLevels[slot] = that hero's level. */
+  constructor(public def: LevelDef, rng: Rng, public heroLevels: number[] = [1, 1, 1], public party: number[] = [0, 1, 2], public mods: PartyMods = {}) {
     this.board = new Board(def, rng);
     this.movesLeft = def.moves;
     this.startIce = this.board.iceLeft();
@@ -92,7 +118,9 @@ export class Game {
     if (def.boss) { this.bossHp = this.bossMax = def.boss.hp; this.bossTimer = def.boss.attackEvery; }
     this.weak = def.boss?.weak ?? def.weak ?? (def.id * 7) % def.colors;
     this.spawnEnemy();
+    if (mods.chargeStart) this.charge = this.charge.map(() => Math.round(CHARGE_MAX * mods.chargeStart!));
   }
+  heroOf(slot: number) { return HEROES[this.party[slot] ?? slot]; }
   get isBoss() { return !!this.def.boss; }
   get enemyId(): string { const l = this.def.enemies ?? CHAPTER_ENEMIES[this.def.chapter ?? 1] ?? CHAPTER_ENEMIES[1]; return l[this.enemyIdx % l.length]; }
   get phases(): BossPhase[] { return this.def.boss?.phases ?? []; }
@@ -111,6 +139,7 @@ export class Game {
     for (let i = 0; i < 6; i++) this.collected[i] += s.collected[i];
     if (s.corruptHits.length) this.corruptHit = true;
     if (s.swampHits.length) this.swampHit = true;
+    for (const k of ["golden", "lantern", "mimic"] as GemKind[]) this.kinds[k] += s.kinds?.[k] ?? 0;
     // armored boss: any special blast (or hero spell) pries its plates open for a few turns
     if (this.isBoss && this.def.boss!.armored && (s.blasts.length || fromSpell) && this.bossHp > 0) {
       const open = (this.phaseDef?.openTurns ?? 2) + 1; // +1: the tick at the end of this move doesn't count
@@ -119,7 +148,7 @@ export class Game {
     }
     // heroes charge from their element (faster with hero level); fire, lightning & pearl charge everyone a little
     for (let h = 0; h < 3; h++) {
-      const own = s.collected[HEROES[h].color] * heroPower(h, this.heroLevels[h]).chargeMul;
+      const own = s.collected[this.heroOf(h).color] * heroPower(h, this.heroLevels[h]).chargeMul * (1 + (this.mods.chargeMul ?? 0));
       const shared = (s.collected[0] + s.collected[4] + s.collected[5]) * 0.2;
       if (!fromSpell) this.charge[h] = Math.min(CHARGE_MAX, this.charge[h] + own + shared);
     }
@@ -153,7 +182,9 @@ export class Game {
     this.swampHit = false;
     const bombs = this.board.tickBombs();
     if (bombs.length) this.movesLeft = Math.max(0, this.movesLeft - (this.def.bombPenalty ?? 5) * bombs.length);
-    return { portals, rotors, spread, swamp, bombs };
+    const currents = this.board.flowCurrents();
+    const mimics = this.board.shiftMimics();
+    return { portals, rotors, spread, swamp, bombs, currents, mimics };
   }
 
   goalProgress(): { label: string; icon: string; left: number; done: boolean; color?: number }[] {
@@ -163,9 +194,12 @@ export class Game {
         case "score": out.push({ label: "Score", icon: "score", left: Math.max(0, g.target - this.score), done: this.score >= g.target }); break;
         case "collect": { const left = Math.max(0, g.count - this.collected[g.color]); out.push({ label: "Collect", icon: "gem" + g.color, left, done: left === 0, color: g.color }); break; }
         case "ice": { const left = this.board.iceLeft(); out.push({ label: "Ice", icon: "ice", left, done: left === 0 }); break; }
-        case "stone": { const left = this.board.stoneLeft(); out.push({ label: "Stone", icon: "stone", left, done: left === 0 }); break; }
+        case "stone": { const left = this.board.stoneLeft(); const coral = (this.def.chapter ?? 1) === 7; out.push({ label: coral ? "Coral" : "Stone", icon: coral ? "coral" : "stone", left, done: left === 0 }); break; }
         case "chain": { const left = this.board.chainLeft(); out.push({ label: "Chains", icon: "chain", left, done: left === 0 }); break; }
-        case "corrupt": { const left = this.board.corruptLeft(); out.push({ label: "Corruption", icon: "corrupt", left, done: left === 0 }); break; }
+        case "corrupt": { const left = this.board.corruptLeft(); const sand = (this.def.chapter ?? 1) === 6; out.push({ label: sand ? "Sand" : "Corruption", icon: sand ? "sand" : "corrupt", left, done: left === 0 }); break; }
+        case "cloud": { const left = this.board.cloudLeft(); out.push({ label: "Clouds", icon: "cloud", left, done: left === 0 }); break; }
+        case "lantern": { const left = Math.max(0, g.count - this.kinds.lantern); out.push({ label: "Lanterns", icon: "lantern", left, done: left === 0 }); break; }
+        case "golden": { const left = Math.max(0, g.count - this.kinds.golden); out.push({ label: "Gold Gems", icon: "golden", left, done: left === 0 }); break; }
         case "web": { const left = this.board.webLeft(); out.push({ label: "Webs", icon: "web", left, done: left === 0 }); break; }
         case "cocoon": { const left = this.board.cocoonLeft(); out.push({ label: "Cocoons", icon: "cocoon", left, done: left === 0 }); break; }
         case "armor": { const left = this.board.armorLeft(); out.push({ label: "Armor", icon: "armor", left, done: left === 0 }); break; }
@@ -200,6 +234,9 @@ export class Game {
       case "web": return { kind, cells: b.webGems(n) };
       case "armor": return { kind, cells: b.armorGems(n) };
       case "swamp": return { kind, cells: b.swampGems(n) };
+      case "sand": return { kind, cells: b.sandGems(n) };
+      case "clouds": return { kind, cells: b.cloudGems(n) };
+      case "coral": return { kind, cells: b.petrify(n) };
       case "bombs": return { kind, cells: b.bombGems(n, this.def.boss!.bombTimer ?? 6) };
       case "portals": { const portals = b.shufflePortals(); return { kind, cells: b.bombGems(Math.max(1, n - 1), this.def.boss!.bombTimer ?? 6), portals }; }
       default: return { kind: "petrify", cells: b.petrify(n) };
@@ -213,8 +250,20 @@ export class Game {
     this.charge[h] = 0;
     const b = this.board;
     const pw = heroPower(h, this.heroLevels[h]);
-    const bonus = pw.damage;
-    if (h === 0) {
+    const bonus = Math.round(pw.damage * (1 + (this.mods.spellDamage ?? 0)));
+    const hid = this.heroOf(h).id;
+    if (hid === "valka") {
+      // Phoenix Dive: the spot whose three lines hold the most clearable stuff, then all three lines through it
+      const val = (k: number) => { const p = unkey(k); const cl = b.get(p.c, p.r); return cl ? 1 + cl.ice + cl.cloud + (cl.stone + cl.chain + cl.armor + cl.cocoon + cl.web + cl.swamp + cl.corrupt) * 2 : 0; };
+      let best = b.all()[0], bestS = -1;
+      for (const cl of b.all()) { let s = 0; const seen = new Set<number>(); for (let a = 0; a < 3; a++) for (const k of b.lineCells(cl.c, cl.r, a)) if (!seen.has(k)) { seen.add(k); s += val(k); } s += b.rng() * 0.5; if (s > bestS) { bestS = s; best = cl; } }
+      const set = new Set<number>(); for (let a = 0; a < 3; a++) for (const k of b.lineCells(best.c, best.r, a)) if (b.get(unkey(k).c, unkey(k).r)) set.add(k);
+      for (const k of b.radiusCells(best.c, best.r, 1)) set.add(k);
+      const targets = [...set].map(unkey);
+      const step = b.trigger(targets, { kind: "spell", c: best.c, r: best.r, targets });
+      return { step, targets, order: [{ c: best.c, r: best.r }], bonus };
+    }
+    if (hid === "aldric") {
       // Glacier Cleave: the two columns with the most clearable stuff
       const scoreCol = (c: number) => { let s = 0; for (let r = 0; r < b.rows; r++) { const cl = b.get(c, r); if (cl) s += 1 + cl.ice + cl.stone * 2 + cl.chain * 2 + cl.armor * 2 + cl.cocoon * 2 + cl.web * 2 + cl.swamp * 2; } return s; };
       let best = 0, bestS = -1;
@@ -226,7 +275,7 @@ export class Game {
       const step = b.trigger(targets, { kind: "spell", c: best, r: 0, targets });
       return { step, targets, order: targets, bonus };
     }
-    if (h === 1) {
+    if (hid === "lumi") {
       // Chain Lightning across the most common colour, ordered as a nearest-neighbour path
       const color = b.mostCommonColor();
       let pool = b.colorCells(color).map(unkey);

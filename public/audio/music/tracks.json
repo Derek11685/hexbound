@@ -25,6 +25,21 @@
       "map": "ch5_map.m4a",
       "battle": "ch5_battle.m4a",
       "boss": "ch5_boss.m4a"
+    },
+    "6": {
+      "map": "ch6_map.m4a",
+      "battle": "ch6_battle.m4a",
+      "boss": "ch6_boss.m4a"
+    },
+    "7": {
+      "map": "ch7_map.m4a",
+      "battle": "ch7_battle.m4a",
+      "boss": "ch7_boss.m4a"
+    },
+    "8": {
+      "map": "ch8_map.m4a",
+      "battle": "ch8_battle.m4a",
+      "boss": "ch8_boss.m4a"
     }
   }
 }

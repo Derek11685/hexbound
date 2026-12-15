@@ -1,0 +1,850 @@
+{
+ "chapter": 7,
+ "name": "Sunken Tides",
+ "levels": [
+  {
+   "id": 127,
+   "chapter": 7,
+   "name": "Kelp Forest",
+   "moves": 17,
+   "colors": 6,
+   "stars": [
+    26500,
+    49000,
+    54000
+   ],
+   "goals": [
+    {
+     "type": "score",
+     "target": 40000
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo"
+   ],
+   "currents": [
+    5
+   ],
+   "tutorial": "current",
+   "weak": 4
+  },
+  {
+   "id": 128,
+   "chapter": 7,
+   "name": "Coral Gardens",
+   "moves": 12,
+   "colors": 6,
+   "stars": [
+    5500,
+    20000,
+    26000
+   ],
+   "goals": [
+    {
+     "type": "stone"
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "soooooos",
+    "oooooooo",
+    "osssssso",
+    "oooooooo"
+   ],
+   "tutorial": "coral",
+   "weak": 4
+  },
+  {
+   "id": 129,
+   "chapter": 7,
+   "name": "Lantern Reef",
+   "moves": 12,
+   "colors": 6,
+   "stars": [
+    9000,
+    22500,
+    31500
+   ],
+   "goals": [
+    {
+     "type": "lantern",
+     "count": 6
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo"
+   ],
+   "gemKind": {
+    "kind": "lantern",
+    "chance": 0.07,
+    "start": 3,
+    "max": 4
+   },
+   "tutorial": "lantern",
+   "weak": 4
+  },
+  {
+   "id": 130,
+   "chapter": 7,
+   "name": "Turtle Shoals",
+   "moves": 12,
+   "colors": 6,
+   "stars": [
+    9000,
+    23500,
+    33000
+   ],
+   "goals": [
+    {
+     "type": "stone"
+    },
+    {
+     "type": "lantern",
+     "count": 5
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "ooooooos",
+    "oooooooo",
+    "oosooooo",
+    "oooosooo",
+    "oooooooo",
+    "osooooso",
+    "ooossooo"
+   ],
+   "gemKind": {
+    "kind": "lantern",
+    "chance": 0.06,
+    "start": 3,
+    "max": 4
+   },
+   "currents": [
+    4
+   ],
+   "weak": 4
+  },
+  {
+   "id": 131,
+   "chapter": 7,
+   "name": "Clam Beds",
+   "moves": 15,
+   "colors": 6,
+   "stars": [
+    15000,
+    29500,
+    45500
+   ],
+   "goals": [
+    {
+     "type": "stone"
+    },
+    {
+     "type": "collect",
+     "color": 5,
+     "count": 40
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "sooooooo",
+    "oosooooo",
+    "oooooooo",
+    "sooSSooo",
+    "SooooooS",
+    "ooSooSoo",
+    "oooooooo"
+   ],
+   "weak": 5
+  },
+  {
+   "id": 132,
+   "chapter": 7,
+   "name": "Riptide Run",
+   "moves": 12,
+   "colors": 6,
+   "stars": [
+    9500,
+    28500,
+    33500
+   ],
+   "goals": [
+    {
+     "type": "lantern",
+     "count": 7
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo"
+   ],
+   "gemKind": {
+    "kind": "lantern",
+    "chance": 0.06,
+    "start": 3,
+    "max": 4
+   },
+   "currents": [
+    3,
+    -6
+   ],
+   "weak": 4
+  },
+  {
+   "id": 133,
+   "chapter": 7,
+   "name": "Shipwreck",
+   "moves": 12,
+   "colors": 6,
+   "stars": [
+    9000,
+    26500,
+    39000
+   ],
+   "goals": [
+    {
+     "type": "stone"
+    },
+    {
+     "type": "ice"
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "ooosoooo",
+    "ssoooooo",
+    "osoososo",
+    "ooossooo",
+    "oooooooo",
+    "iiiiiiii",
+    "iiiiiiii"
+   ],
+   "currents": [
+    3
+   ],
+   "weak": 4
+  },
+  {
+   "id": 134,
+   "chapter": 7,
+   "name": "Treasure Hold",
+   "moves": 12,
+   "colors": 6,
+   "stars": [
+    8500,
+    26000,
+    35500
+   ],
+   "goals": [
+    {
+     "type": "stone"
+    },
+    {
+     "type": "chain"
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "ocooooco",
+    "oooccooo",
+    "oossooos",
+    "oooooooo",
+    "SsoooooS",
+    "ooSooSoo"
+   ],
+   "weak": 4
+  },
+  {
+   "id": 135,
+   "chapter": 7,
+   "name": "Drowned Plaza",
+   "moves": 12,
+   "colors": 6,
+   "stars": [
+    12000,
+    34000,
+    41500
+   ],
+   "goals": [
+    {
+     "type": "lantern",
+     "count": 8
+    },
+    {
+     "type": "stone"
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "osoooooo",
+    "oooooooo",
+    "ooooooso",
+    "ooooosoo",
+    "ooooosoo",
+    "oooooooo",
+    "soossoos"
+   ],
+   "gemKind": {
+    "kind": "lantern",
+    "chance": 0.06,
+    "start": 3,
+    "max": 4
+   },
+   "currents": [
+    5
+   ],
+   "weak": 4
+  },
+  {
+   "id": 136,
+   "chapter": 7,
+   "name": "Marble Arches",
+   "moves": 12,
+   "colors": 6,
+   "stars": [
+    5000,
+    18000,
+    27000
+   ],
+   "goals": [
+    {
+     "type": "stone"
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "SosooooS",
+    "oso..oso",
+    "oSooooSo",
+    "oooooooo",
+    "ooSooSoo",
+    "ooooosoo"
+   ],
+   "weak": 4
+  },
+  {
+   "id": 137,
+   "chapter": 7,
+   "name": "Mermaid Steps",
+   "moves": 12,
+   "colors": 6,
+   "stars": [
+    17000,
+    38500,
+    51000
+   ],
+   "goals": [
+    {
+     "type": "collect",
+     "color": 4,
+     "count": 45
+    },
+    {
+     "type": "lantern",
+     "count": 6
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "ootootoo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo"
+   ],
+   "gemKind": {
+    "kind": "lantern",
+    "chance": 0.06,
+    "start": 3,
+    "max": 4
+   },
+   "runeBombs": {
+    "every": 18,
+    "timer": 10,
+    "max": 2
+   },
+   "currents": [
+    6
+   ],
+   "weak": 4
+  },
+  {
+   "id": 138,
+   "chapter": 7,
+   "name": "Jellyfish Trench",
+   "moves": 12,
+   "colors": 6,
+   "stars": [
+    14500,
+    41500,
+    50500
+   ],
+   "goals": [
+    {
+     "type": "stone"
+    },
+    {
+     "type": "ice"
+    }
+   ],
+   "layout": [
+    "IIIIIIII",
+    "IIIIIIII",
+    "osoooooo",
+    "oooooooo",
+    "soooosoo",
+    "oooooooo",
+    "ooossooo",
+    "ssooooso",
+    "sooooooo"
+   ],
+   "currents": [
+    4,
+    -6
+   ],
+   "weak": 4
+  },
+  {
+   "id": 139,
+   "chapter": 7,
+   "name": "Sea Lantern Row",
+   "moves": 12,
+   "colors": 6,
+   "stars": [
+    13000,
+    27000,
+    33000
+   ],
+   "goals": [
+    {
+     "type": "lantern",
+     "count": 10
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "ocooooco",
+    "oooooooo",
+    "oooooooo",
+    "oocoocoo",
+    "oooooooo",
+    "oooooooo"
+   ],
+   "gemKind": {
+    "kind": "lantern",
+    "chance": 0.07,
+    "start": 4,
+    "max": 5
+   },
+   "weak": 4
+  },
+  {
+   "id": 140,
+   "chapter": 7,
+   "name": "Pearl Market",
+   "moves": 15,
+   "colors": 6,
+   "stars": [
+    15500,
+    36000,
+    44500
+   ],
+   "goals": [
+    {
+     "type": "stone"
+    },
+    {
+     "type": "collect",
+     "color": 5,
+     "count": 50
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "ooooooso",
+    "soooosoo",
+    "SooooooS",
+    "oooooooo",
+    "oooSSoss",
+    "oooooooo"
+   ],
+   "portals": [
+    [
+     [
+      0,
+      1
+     ],
+     [
+      7,
+      7
+     ]
+    ],
+    [
+     [
+      7,
+      1
+     ],
+     [
+      0,
+      7
+     ]
+    ]
+   ],
+   "weak": 5
+  },
+  {
+   "id": 141,
+   "chapter": 7,
+   "name": "Sunken Bell",
+   "moves": 12,
+   "colors": 6,
+   "stars": [
+    7000,
+    21500,
+    32500
+   ],
+   "goals": [
+    {
+     "type": "stone"
+    },
+    {
+     "type": "chain"
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oosooooo",
+    "oosooooo",
+    "cocoococ",
+    "oooooooo",
+    "osooooso",
+    "ooooooso",
+    "ooosoooo",
+    "ooosssoo"
+   ],
+   "currents": [
+    7
+   ],
+   "weak": 4
+  },
+  {
+   "id": 142,
+   "chapter": 7,
+   "name": "Undertow",
+   "moves": 12,
+   "colors": 6,
+   "stars": [
+    12000,
+    30000,
+    39000
+   ],
+   "goals": [
+    {
+     "type": "lantern",
+     "count": 8
+    },
+    {
+     "type": "ice"
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "iiiiiiii",
+    "iiiiiiii",
+    "oooooooo"
+   ],
+   "gemKind": {
+    "kind": "lantern",
+    "chance": 0.06,
+    "start": 3,
+    "max": 4
+   },
+   "currents": [
+    3,
+    -5
+   ],
+   "weak": 4
+  },
+  {
+   "id": 143,
+   "chapter": 7,
+   "name": "Statue of the Sea King",
+   "moves": 12,
+   "colors": 6,
+   "stars": [
+    8500,
+    24000,
+    35500
+   ],
+   "goals": [
+    {
+     "type": "stone"
+    },
+    {
+     "type": "armor"
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "sooooooo",
+    "oooooooo",
+    "oAooooAo",
+    "oooosooo",
+    "oooAAsso",
+    "oooosooo",
+    "sosossos"
+   ],
+   "weak": 4
+  },
+  {
+   "id": 144,
+   "chapter": 7,
+   "name": "Glowing Abyss",
+   "moves": 12,
+   "colors": 6,
+   "stars": [
+    10500,
+    30500,
+    41000
+   ],
+   "goals": [
+    {
+     "type": "stone"
+    },
+    {
+     "type": "lantern",
+     "count": 8
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oosooooo",
+    "ooooooso",
+    "oooooooo",
+    "oosooooo",
+    "oooooooo",
+    "sooooooo",
+    "SooooooS",
+    "sosSSooo"
+   ],
+   "gemKind": {
+    "kind": "lantern",
+    "chance": 0.06,
+    "start": 3,
+    "max": 4
+   },
+   "currents": [
+    5
+   ],
+   "weak": 4
+  },
+  {
+   "id": 145,
+   "chapter": 7,
+   "name": "Palace Moat",
+   "moves": 14,
+   "colors": 6,
+   "stars": [
+    18000,
+    39500,
+    53500
+   ],
+   "goals": [
+    {
+     "type": "stone"
+    },
+    {
+     "type": "collect",
+     "color": 1,
+     "count": 50
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "sosooooo",
+    "ooooosoo",
+    "oooooooo",
+    "soooooos",
+    "sooooooo",
+    "oSooooSo",
+    "oooooooo",
+    "SoSooSoS"
+   ],
+   "currents": [
+    4
+   ],
+   "weak": 4
+  },
+  {
+   "id": 146,
+   "chapter": 7,
+   "name": "Tentacle Gate",
+   "moves": 12,
+   "colors": 6,
+   "stars": [
+    13000,
+    30000,
+    43000
+   ],
+   "goals": [
+    {
+     "type": "stone"
+    },
+    {
+     "type": "lantern",
+     "count": 8
+    },
+    {
+     "type": "chain"
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "ooooooss",
+    "oosooooo",
+    "ocooooco",
+    "oooooooo",
+    "ooooooso",
+    "oossoooo",
+    "ooossooo",
+    "soooooos"
+   ],
+   "gemKind": {
+    "kind": "lantern",
+    "chance": 0.06,
+    "start": 3,
+    "max": 4
+   },
+   "currents": [
+    5
+   ],
+   "weak": 4
+  },
+  {
+   "id": 147,
+   "chapter": 7,
+   "name": "The Kraken Queen",
+   "moves": 39,
+   "colors": 6,
+   "stars": [
+    76500,
+    138000,
+    144500
+   ],
+   "goals": [
+    {
+     "type": "boss"
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "soossoos"
+   ],
+   "tutorial": "kraken",
+   "currents": [
+    5
+   ],
+   "boss": {
+    "name": "The Kraken Queen",
+    "hp": 12500,
+    "attackEvery": 3,
+    "attackCount": 2,
+    "weak": 4,
+    "art": "boss_kraken",
+    "icon": "kraken_icon",
+    "roar": "roar_witch",
+    "bg": "tides_bg",
+    "attack": "coral",
+    "phases": [
+     {
+      "at": 1,
+      "name": "Coral Crush",
+      "attacks": [
+       "coral"
+      ],
+      "attackEvery": 3,
+      "attackCount": 2
+     },
+     {
+      "at": 0.6,
+      "name": "Ink Cloud",
+      "text": "She plants ink bombs among your gems!",
+      "attacks": [
+       "bombs",
+       "coral"
+      ],
+      "attackEvery": 3,
+      "attackCount": 2
+     },
+     {
+      "at": 0.3,
+      "name": "Maelstrom",
+      "text": "The whole sea turns against you!",
+      "attacks": [
+       "coral",
+       "bombs"
+      ],
+      "attackEvery": 2,
+      "attackCount": 3
+     }
+    ]
+   },
+   "bombPenalty": 4
+  }
+ ]
+}

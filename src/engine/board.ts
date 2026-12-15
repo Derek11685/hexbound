@@ -1,6 +1,6 @@
 import { AXES, RING, Dir, step, hexDist, areAdjacent } from "./hex";
 import { Rng, pick, shuffleInPlace } from "./rng";
-import { Cell, Gem, LevelDef, Special, key, unkey, Pos } from "./types";
+import { Cell, Gem, LevelDef, Special, key, unkey, Pos, GemKind } from "./types";
 
 export interface Blast {
   kind: "line" | "bomb" | "prism" | "cross" | "thickcross" | "bigbomb" | "all" | "spell";
@@ -21,6 +21,9 @@ export interface StepResult {
   cocoonHits: { c: number; r: number }[];
   armorHits: { c: number; r: number; left: number }[];
   swampHits: { c: number; r: number }[];
+  cloudHits: { c: number; r: number }[];
+  /** v0.8: flavoured gems cleared this step */
+  kinds: Record<GemKind, number>;
   defused: number;
   matchCells: Pos[];
   collected: number[];   // per colour
@@ -65,6 +68,7 @@ export class Board {
           armor: ch === "a" ? 1 : ch === "A" ? 2 : 0,
           swamp: ch === "m" ? 1 : 0,
           rotor: 0,
+          cloud: ch === "q" ? 1 : 0,
         };
       }
     }
@@ -72,9 +76,24 @@ export class Board {
     def.layout.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === "r" && this.cells[c]?.[r]) this.cells[c][r].rotor = ++rotorId; }));
     (def.portals ?? []).forEach((pair, i) => pair.forEach(([c, r]) => { if (this.cells[c]?.[r]) this.cells[c][r].portal = i + 1; }));
     this.fillInitial();
+    this.seedKinds();
     def.layout.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === "t") { const g = this.cells[c][r].gem; if (g) g.timer = def.runeBombs?.timer ?? 9; } }));
   }
   private spawnCount = 0;
+  /** v0.8: flavoured gems (golden / lantern / mimic) */
+  kindCount(kind: GemKind) { return this.all().filter((cl) => cl.gem?.kind === kind).length; }
+  private seedKinds() {
+    const gk = this.def.gemKind; if (!gk || !gk.start) return;
+    const pool = shuffleInPlace(this.rng, this.all().filter((cl) => this.movable(cl) && cl.gem!.special === Special.None && !cl.gem!.timer && cl.cloud === 0));
+    for (const cl of pool.slice(0, gk.start)) cl.gem!.kind = gk.kind;
+  }
+  /** A freshly spawned gem may come in the level's flavour. */
+  flavour(g: Gem) {
+    const gk = this.def.gemKind; if (!gk || g.special !== Special.None) return g;
+    if (this.rng() < gk.chance && this.kindCount(gk.kind) < gk.max) g.kind = gk.kind;
+    return g;
+  }
+  cloudLeft() { return this.all().reduce((s, c) => s + c.cloud, 0); }
 
   // ---------- basics ----------
   get(c: number, r: number): Cell | undefined {
@@ -203,7 +222,7 @@ export class Board {
   }
 
   private emptyStep(): StepResult {
-    return { removed: [], created: [], transformed: [], blasts: [], iceHits: [], stoneHits: [], chainHits: [], corruptHits: [], webHits: [], cocoonHits: [], armorHits: [], swampHits: [], defused: 0, matchCells: [], collected: new Array(6).fill(0), gemsCleared: 0, points: 0, specialsMade: 0 };
+    return { removed: [], created: [], transformed: [], blasts: [], iceHits: [], stoneHits: [], chainHits: [], corruptHits: [], webHits: [], cocoonHits: [], armorHits: [], swampHits: [], cloudHits: [], kinds: { golden: 0, lantern: 0, mimic: 0 }, defused: 0, matchCells: [], collected: new Array(6).fill(0), gemsCleared: 0, points: 0, specialsMade: 0 };
   }
 
   /** Find matches and clear them. preferred = cells the player just swapped (specials spawn there). */
@@ -274,6 +293,8 @@ export class Board {
         for (const t of targets) queue.push(t);
       }
       cell.gem = null;
+      if (cell.cloud > 0) { cell.cloud = 0; res.cloudHits.push({ c, r }); res.points += 60; }
+      if (gem.kind) { res.kinds[gem.kind]++; res.points += gem.kind === "golden" ? 150 : 100; }
       if (gem.timer) { res.defused++; res.points += 300; }
       res.removed.push({ gem, c, r });
       if (gem.special !== Special.Prism) res.collected[gem.color]++;
@@ -295,6 +316,7 @@ export class Board {
         else if (n.cocoon > 0) { hitNeighbours.add(nk); this.popCocoon(n, res); }
         else if (n.swamp > 0) { hitNeighbours.add(nk); n.swamp = 0; res.swampHits.push({ c: nc, r: nr }); res.points += 60; }
         else if (n.web > 0) { hitNeighbours.add(nk); n.web = 0; res.webHits.push({ c: nc, r: nr }); res.points += 50; }
+        else if (n.cloud > 0) { hitNeighbours.add(nk); n.cloud = 0; res.cloudHits.push({ c: nc, r: nr }); res.points += 50; }
       }
     });
   }
@@ -443,7 +465,7 @@ export class Board {
         let n = 0;
         for (let i = gems.length; i < segment.length; i++) {
           const cl = segment[i];
-          const g = this.newGem(this.refillColor(cl));
+          const g = this.flavour(this.newGem(this.refillColor(cl)));
           cl.gem = g;
           n++;
           const rb = this.def.runeBombs;
@@ -545,6 +567,42 @@ export class Board {
   armorGems(n: number): { c: number; r: number; gem: Gem }[] { return this.attackTargets(n).filter((cl) => cl.ice === 0).map((cl) => { const gem = cl.gem!; cl.gem = null; cl.armor = 2; return { c: cl.c, r: cl.r, gem }; }); }
   bombGems(n: number, timer: number): { c: number; r: number; gem: Gem }[] { return this.attackTargets(n).map((cl) => { cl.gem!.timer = timer; return { c: cl.c, r: cl.r, gem: cl.gem! }; }); }
 
+  sandGems(n: number): { c: number; r: number; gem: Gem }[] { return this.attackTargets(n).filter((cl) => cl.ice === 0 && cl.cloud === 0).map((cl) => { const gem = cl.gem!; cl.gem = null; cl.corrupt = 1; return { c: cl.c, r: cl.r, gem }; }); }
+  cloudGems(n: number): { c: number; r: number; gem: Gem }[] { return this.attackTargets(n * 2).filter((cl) => cl.cloud === 0).slice(0, n).map((cl) => { cl.cloud = 1; return { c: cl.c, r: cl.r, gem: cl.gem! }; }); }
+  /** v0.8 Mimic gems shift to a new colour after every move (never into a ready-made match). */
+  shiftMimics(): { c: number; r: number; gem: Gem; from: number }[] {
+    const out: { c: number; r: number; gem: Gem; from: number }[] = [];
+    for (const cl of this.all()) {
+      const g = cl.gem; if (!g || g.kind !== "mimic" || g.special !== Special.None || this.solid(cl)) continue;
+      const opts = shuffleInPlace(this.rng, Array.from({ length: this.nColors }, (_, i) => i).filter((i) => i !== g.color));
+      const col = opts.find((i) => !this.wouldMatch(cl, i)); if (col === undefined) continue;
+      out.push({ c: cl.c, r: cl.r, gem: g, from: g.color }); g.color = col;
+    }
+    return out;
+  }
+  /** v0.8 Tidal currents: gems in the level's current rows drift one cell along the row (wrapping inside each open stretch). */
+  flowCurrents(): { gem: Gem; from: Pos; to: Pos; wrap: boolean }[] {
+    const out: { gem: Gem; from: Pos; to: Pos; wrap: boolean }[] = [];
+    for (const row of this.def.currents ?? []) {
+      const dir = row < 0 ? -1 : 1, r = Math.abs(row) - 1;
+      if (r < 0 || r >= this.rows) continue;
+      let seg: Cell[] = [];
+      const flush = () => {
+        if (seg.length >= 3) {
+          const order = dir > 0 ? seg : seg.slice().reverse();
+          const gems = order.map((cl) => cl.gem!);
+          order.forEach((cl, i) => { const src = order[(i - 1 + order.length) % order.length]; cl.gem = gems[(i - 1 + order.length) % order.length]; out.push({ gem: cl.gem!, from: { c: src.c, r: src.r }, to: { c: cl.c, r: cl.r }, wrap: i === 0 }); });
+        }
+        seg = [];
+      };
+      for (let c = 0; c < this.cols; c++) {
+        const cl = this.get(c, r);
+        if (cl && this.movable(cl) && !cl.portal && !cl.rotor) seg.push(cl); else flush();
+      }
+      flush();
+    }
+    return out;
+  }
   /** Gems standing on paired portals trade places. */
   portalSwap(): { a: Pos; b: Pos; ga: Gem; gb: Gem }[] {
     const out: { a: Pos; b: Pos; ga: Gem; gb: Gem }[] = [];

@@ -4,7 +4,9 @@ export const COLOR_ELEMENT = ["Fire", "Frost", "Arcane", "Nature", "Lightning", 
 
 export enum Special { None = 0, Line = 1, Bomb = 2, Prism = 3 }
 
-export interface Gem { id: number; color: number; special: Special; axis: number; timer?: number; }
+/** v0.8: gem flavours - golden (bonus gold), lantern (collect goal), mimic (changes colour every move). */
+export type GemKind = "golden" | "lantern" | "mimic";
+export interface Gem { id: number; color: number; special: Special; axis: number; timer?: number; kind?: GemKind; }
 
 export interface Cell {
   c: number; r: number;
@@ -21,6 +23,8 @@ export interface Cell {
   armor: number;   // armored plate blocker (2 hits from adjacent matches; any special or spell breaks it outright)
   swamp: number;   // swamp water over a gem: the gem is stuck; it spreads each turn unless you clear next to it
   rotor: number;   // hex rotor hub id (0 = none): the 6 cells around it rotate one step after every move
+  // ---- v0.8 (chapter 8) ----
+  cloud: number;   // storm cloud over a gem: hides its colour (the gem still swaps and matches); clears when the gem goes or a match lands next to it
 }
 
 export type GoalDef =
@@ -34,9 +38,12 @@ export type GoalDef =
   | { type: "cocoon" }
   | { type: "armor" }
   | { type: "swamp" }
+  | { type: "cloud" }
+  | { type: "lantern"; count: number }
+  | { type: "golden"; count: number }
   | { type: "boss" };
 
-export type BossAttackKind = "petrify" | "web" | "armor" | "bombs" | "portals" | "swamp";
+export type BossAttackKind = "petrify" | "web" | "armor" | "bombs" | "portals" | "swamp" | "sand" | "clouds" | "coral";
 export interface BossPhase {
   /** Phase starts once boss HP falls to this fraction of max (first phase: 1). */
   at: number;
@@ -85,6 +92,10 @@ export interface LevelDef {
   runeBombs?: { every: number; timer: number; max?: number };
   /** Moves lost when a bomb goes off (default 5). */
   bombPenalty?: number;
+  /** v0.8: rows whose gems drift one cell along the tide after every move (Sunken Tides). Positive = to the right. */
+  currents?: number[];
+  /** v0.8: special gem flavour for this level: chance per refilled gem, how many start on the board, cap on the board at once. */
+  gemKind?: { kind: GemKind; chance: number; start: number; max: number };
 }
 
 export interface Pos { c: number; r: number; }

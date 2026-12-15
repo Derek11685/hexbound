@@ -1,0 +1,808 @@
+{
+ "chapter": 6,
+ "name": "Sunscorch Dunes",
+ "levels": [
+  {
+   "id": 106,
+   "chapter": 6,
+   "name": "Oasis Gate",
+   "moves": 25,
+   "colors": 6,
+   "stars": [
+    1000,
+    5000,
+    9000
+   ],
+   "goals": [
+    {
+     "type": "corrupt"
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "xooxxoox"
+   ],
+   "tutorial": "sand",
+   "weak": 1
+  },
+  {
+   "id": 107,
+   "chapter": 6,
+   "name": "Palm Shade",
+   "moves": 25,
+   "colors": 6,
+   "stars": [
+    1000,
+    5000,
+    9000
+   ],
+   "goals": [
+    {
+     "type": "corrupt"
+    },
+    {
+     "type": "collect",
+     "color": 1,
+     "count": 30
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oxooooxo",
+    "ooxooxoo"
+   ],
+   "weak": 1
+  },
+  {
+   "id": 108,
+   "chapter": 6,
+   "name": "Merchant Road",
+   "moves": 25,
+   "colors": 6,
+   "stars": [
+    1000,
+    5000,
+    9000
+   ],
+   "goals": [
+    {
+     "type": "golden",
+     "count": 6
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo"
+   ],
+   "gemKind": {
+    "kind": "golden",
+    "chance": 0.07,
+    "start": 3,
+    "max": 4
+   },
+   "tutorial": "golden",
+   "weak": 1
+  },
+  {
+   "id": 109,
+   "chapter": 6,
+   "name": "Camel Caravan",
+   "moves": 25,
+   "colors": 6,
+   "stars": [
+    1000,
+    5000,
+    9000
+   ],
+   "goals": [
+    {
+     "type": "corrupt"
+    },
+    {
+     "type": "golden",
+     "count": 5
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "xoooooox",
+    "oooxxooo"
+   ],
+   "gemKind": {
+    "kind": "golden",
+    "chance": 0.05,
+    "start": 3,
+    "max": 4
+   },
+   "weak": 1
+  },
+  {
+   "id": 110,
+   "chapter": 6,
+   "name": "Shifting Sands",
+   "moves": 25,
+   "colors": 6,
+   "stars": [
+    1000,
+    5000,
+    9000
+   ],
+   "goals": [
+    {
+     "type": "corrupt"
+    },
+    {
+     "type": "ice"
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "iiiiiiii",
+    "iiiiiiii",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooxxooo",
+    "oxooooxo"
+   ],
+   "weak": 1
+  },
+  {
+   "id": 111,
+   "chapter": 6,
+   "name": "Dune Sea",
+   "moves": 25,
+   "colors": 6,
+   "stars": [
+    1000,
+    5000,
+    9000
+   ],
+   "goals": [
+    {
+     "type": "corrupt"
+    }
+   ],
+   "layout": [
+    ".oooooo.",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "xoooooox",
+    "oooooooo",
+    "ooxooxoo",
+    "oooxxooo"
+   ],
+   "weak": 5
+  },
+  {
+   "id": 112,
+   "chapter": 6,
+   "name": "Buried Statue",
+   "moves": 25,
+   "colors": 6,
+   "stars": [
+    1000,
+    5000,
+    9000
+   ],
+   "goals": [
+    {
+     "type": "corrupt"
+    },
+    {
+     "type": "stone"
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oossssoo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "xoxooxox"
+   ],
+   "weak": 1
+  },
+  {
+   "id": 113,
+   "chapter": 6,
+   "name": "Gilded Ruins",
+   "moves": 25,
+   "colors": 6,
+   "stars": [
+    1000,
+    5000,
+    9000
+   ],
+   "goals": [
+    {
+     "type": "golden",
+     "count": 8
+    },
+    {
+     "type": "collect",
+     "color": 4,
+     "count": 40
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "ocooooco",
+    "oooooooo",
+    "oooccooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo"
+   ],
+   "gemKind": {
+    "kind": "golden",
+    "chance": 0.05,
+    "start": 3,
+    "max": 4
+   },
+   "weak": 4
+  },
+  {
+   "id": 114,
+   "chapter": 6,
+   "name": "Mirage Pools",
+   "moves": 25,
+   "colors": 6,
+   "stars": [
+    1000,
+    5000,
+    9000
+   ],
+   "goals": [
+    {
+     "type": "corrupt"
+    },
+    {
+     "type": "collect",
+     "color": 1,
+     "count": 45
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oxooooxo",
+    "oooooooo",
+    "oooxxooo"
+   ],
+   "portals": [
+    [
+     [
+      0,
+      2
+     ],
+     [
+      7,
+      6
+     ]
+    ],
+    [
+     [
+      7,
+      2
+     ],
+     [
+      0,
+      6
+     ]
+    ]
+   ],
+   "weak": 1
+  },
+  {
+   "id": 115,
+   "chapter": 6,
+   "name": "Scarab Nest",
+   "moves": 25,
+   "colors": 6,
+   "stars": [
+    1000,
+    5000,
+    9000
+   ],
+   "goals": [
+    {
+     "type": "corrupt"
+    },
+    {
+     "type": "chain"
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "ocooooco",
+    "oooccooo",
+    "oocoocoo",
+    "ooooooox",
+    "xoooooox",
+    "ooxooxoo"
+   ],
+   "weak": 1
+  },
+  {
+   "id": 116,
+   "chapter": 6,
+   "name": "Canyon Bridge",
+   "moves": 25,
+   "colors": 6,
+   "stars": [
+    1000,
+    5000,
+    9000
+   ],
+   "goals": [
+    {
+     "type": "corrupt"
+    },
+    {
+     "type": "golden",
+     "count": 6
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "ooo..ooo",
+    "oooooooo",
+    "oooooooo",
+    "oooxxoxo",
+    "xoooooox"
+   ],
+   "gemKind": {
+    "kind": "golden",
+    "chance": 0.05,
+    "start": 3,
+    "max": 4
+   },
+   "weak": 1
+  },
+  {
+   "id": 117,
+   "chapter": 6,
+   "name": "Cliff Dwellings",
+   "moves": 25,
+   "colors": 6,
+   "stars": [
+    1000,
+    5000,
+    9000
+   ],
+   "goals": [
+    {
+     "type": "corrupt"
+    },
+    {
+     "type": "ice"
+    }
+   ],
+   "layout": [
+    "IIIIIIII",
+    "IIIIIIII",
+    "IIIIIIII",
+    "oooooooo",
+    "oooooooo",
+    "oooooxoo",
+    "oooxxooo",
+    "oooooooo",
+    "oxooooxo"
+   ],
+   "weak": 1
+  },
+  {
+   "id": 118,
+   "chapter": 6,
+   "name": "Sun Dial",
+   "moves": 25,
+   "colors": 6,
+   "stars": [
+    1000,
+    5000,
+    9000
+   ],
+   "goals": [
+    {
+     "type": "score",
+     "target": 46000
+    },
+    {
+     "type": "corrupt"
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oxoooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooroooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "xoooooox"
+   ],
+   "weak": 0
+  },
+  {
+   "id": 119,
+   "chapter": 6,
+   "name": "Tomb of Kings",
+   "moves": 25,
+   "colors": 6,
+   "stars": [
+    1000,
+    5000,
+    9000
+   ],
+   "goals": [
+    {
+     "type": "corrupt"
+    },
+    {
+     "type": "armor"
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oAooooAo",
+    "oooxoooo",
+    "oooAAooo",
+    "oooooooo",
+    "xoxooxox"
+   ],
+   "weak": 1
+  },
+  {
+   "id": 120,
+   "chapter": 6,
+   "name": "Obelisk Avenue",
+   "moves": 25,
+   "colors": 6,
+   "stars": [
+    1000,
+    5000,
+    9000
+   ],
+   "goals": [
+    {
+     "type": "golden",
+     "count": 10
+    },
+    {
+     "type": "corrupt"
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "ootootoo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooxxoxo",
+    "oxooooxo"
+   ],
+   "gemKind": {
+    "kind": "golden",
+    "chance": 0.05,
+    "start": 3,
+    "max": 4
+   },
+   "runeBombs": {
+    "every": 18,
+    "timer": 10,
+    "max": 2
+   },
+   "weak": 1
+  },
+  {
+   "id": 121,
+   "chapter": 6,
+   "name": "Sphinx Statues",
+   "moves": 25,
+   "colors": 6,
+   "stars": [
+    1000,
+    5000,
+    9000
+   ],
+   "goals": [
+    {
+     "type": "corrupt"
+    },
+    {
+     "type": "stone"
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "ooooooox",
+    "oooooooo",
+    "SooSSooS",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oxoxxoxo"
+   ],
+   "weak": 1
+  },
+  {
+   "id": 122,
+   "chapter": 6,
+   "name": "Burning Braziers",
+   "moves": 25,
+   "colors": 6,
+   "stars": [
+    1000,
+    5000,
+    9000
+   ],
+   "goals": [
+    {
+     "type": "corrupt"
+    },
+    {
+     "type": "collect",
+     "color": 0,
+     "count": 50
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oxoooxxo",
+    "oooooooo",
+    "xoxooxox"
+   ],
+   "weak": 1
+  },
+  {
+   "id": 123,
+   "chapter": 6,
+   "name": "Golden Hoard",
+   "moves": 25,
+   "colors": 6,
+   "stars": [
+    1000,
+    5000,
+    9000
+   ],
+   "goals": [
+    {
+     "type": "golden",
+     "count": 12
+    },
+    {
+     "type": "ice"
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "iiiiiiii",
+    "iiiiiiii",
+    "iiiiiiii"
+   ],
+   "gemKind": {
+    "kind": "golden",
+    "chance": 0.07,
+    "start": 4,
+    "max": 5
+   },
+   "weak": 4
+  },
+  {
+   "id": 124,
+   "chapter": 6,
+   "name": "Sandstorm Pass",
+   "moves": 25,
+   "colors": 6,
+   "stars": [
+    1000,
+    5000,
+    9000
+   ],
+   "goals": [
+    {
+     "type": "corrupt"
+    },
+    {
+     "type": "chain"
+    },
+    {
+     "type": "collect",
+     "color": 1,
+     "count": 40
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "xcoccocx",
+    "oooooooo",
+    "oooooooo",
+    "xoooooox",
+    "oooxxooo",
+    "ooxooxoo"
+   ],
+   "weak": 1
+  },
+  {
+   "id": 125,
+   "chapter": 6,
+   "name": "Pyramid Steps",
+   "moves": 25,
+   "colors": 6,
+   "stars": [
+    1000,
+    5000,
+    9000
+   ],
+   "goals": [
+    {
+     "type": "corrupt"
+    },
+    {
+     "type": "golden",
+     "count": 8
+    }
+   ],
+   "layout": [
+    ".oooooo.",
+    ".oooooo.",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "xxoooooo",
+    "oooooooo",
+    "oxooooxo",
+    "xooxxoox"
+   ],
+   "gemKind": {
+    "kind": "golden",
+    "chance": 0.05,
+    "start": 3,
+    "max": 4
+   },
+   "weak": 1
+  },
+  {
+   "id": 126,
+   "chapter": 6,
+   "name": "The Sand Sphinx",
+   "moves": 25,
+   "colors": 6,
+   "stars": [
+    1000,
+    5000,
+    9000
+   ],
+   "goals": [
+    {
+     "type": "boss"
+    }
+   ],
+   "layout": [
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "oooooooo",
+    "xoooooox"
+   ],
+   "tutorial": "sphinx",
+   "gemKind": {
+    "kind": "golden",
+    "chance": 0.05,
+    "start": 2,
+    "max": 3
+   },
+   "boss": {
+    "name": "The Sand Sphinx",
+    "hp": 11500,
+    "attackEvery": 3,
+    "attackCount": 2,
+    "weak": 1,
+    "art": "boss_sphinx",
+    "icon": "sphinx_icon",
+    "roar": "roar_golem",
+    "bg": "dunes_bg",
+    "attack": "sand",
+    "phases": [
+     {
+      "at": 1,
+      "name": "Riddle of Sand",
+      "attacks": [
+       "sand"
+      ],
+      "attackEvery": 3,
+      "attackCount": 2
+     },
+     {
+      "at": 0.6,
+      "name": "Sandstorm",
+      "text": "A sandstorm buries your gems in drifts!",
+      "attacks": [
+       "sand",
+       "petrify"
+      ],
+      "attackEvery": 3,
+      "attackCount": 3
+     },
+     {
+      "at": 0.3,
+      "name": "Wrath of the Sun",
+      "text": "The Sphinx strikes every other turn!",
+      "attacks": [
+       "sand"
+      ],
+      "attackEvery": 2,
+      "attackCount": 3
+     }
+    ]
+   }
+  }
+ ]
+}

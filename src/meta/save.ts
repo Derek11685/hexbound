@@ -6,16 +6,31 @@ export interface SaveData {
   sfx: boolean; music: boolean; seenTutorials: string[];
   shake: "off" | "low" | "full"; musicVol: number; sfxVol: number; gold: number; xp: number; heroLevels: number[]; chests: string[]; daily: { date: string; done: boolean }; chapter: number; starter: boolean;
   savedAt?: number;
+  /** v0.8: hero indices in the active party (3 of the unlocked heroes) */
+  party?: number[];
+  /** v0.8: relics whose one-time gold has been collected */
+  relicsClaimed?: string[];
 }
 const KEY = "hexbound.save.v1";
 const ECON_KEY = "hexbound.economy.v1"; // booster inventory lives beside the save; backed up with it
 function freshSave(): SaveData {
   const reduced = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  return { shake: reduced ? "off" : "low", musicVol: 0.8, sfxVol: 1, v: 1, stars: {}, best: {}, unlocked: 1, sfx: true, music: true, seenTutorials: [], gold: 0, xp: 0, heroLevels: [1, 1, 1], chests: [], daily: { date: "", done: false }, chapter: 1, starter: false };
+  return { shake: reduced ? "off" : "low", musicVol: 0.8, sfxVol: 1, v: 1, stars: {}, best: {}, unlocked: 1, sfx: true, music: true, seenTutorials: [], gold: 0, xp: 0, heroLevels: [1, 1, 1, 1], party: [0, 1, 2], relicsClaimed: [], chests: [], daily: { date: "", done: false }, chapter: 1, starter: false };
 }
 function parseSave(raw: string | null): SaveData | null {
   if (!raw) return null;
-  try { const j = JSON.parse(raw); if (!j || typeof j !== "object" || Array.isArray(j)) return null; return { ...freshSave(), ...j }; } catch { return null; }
+  try { const j = JSON.parse(raw); if (!j || typeof j !== "object" || Array.isArray(j)) return null; return migrate({ ...freshSave(), ...j }); } catch { return null; }
+}
+/** v0.8 save migration: 4 hero levels, a valid 3-hero party, relic claims. Old saves load unchanged otherwise. */
+export const HERO_COUNT = 4;
+export function migrate(s: SaveData): SaveData {
+  const hl = Array.isArray(s.heroLevels) ? s.heroLevels.map((n) => (typeof n === "number" && n >= 1 ? Math.floor(n) : 1)) : [];
+  while (hl.length < HERO_COUNT) hl.push(1);
+  s.heroLevels = hl;
+  const p = Array.isArray(s.party) ? s.party.filter((n, i, a) => Number.isInteger(n) && n >= 0 && n < HERO_COUNT && a.indexOf(n) === i) : [];
+  s.party = p.length === 3 ? p : [0, 1, 2];
+  if (!Array.isArray(s.relicsClaimed)) s.relicsClaimed = [];
+  return s;
 }
 function load(): SaveData {
   try { const s = parseSave(localStorage.getItem(KEY)); if (s) return s; } catch { /* private mode */ }
@@ -96,6 +111,7 @@ export async function requestPersistentStorage() {
 function adopt(s: SaveData) {
   for (const k of Object.keys(save)) delete (save as any)[k];
   Object.assign(save, freshSave(), s);
+  migrate(save);
 }
 
 /** Reconcile localStorage and the IndexedDB mirror. Call once at startup, before anything writes the save. */
@@ -161,7 +177,7 @@ export function parseSaveCode(code: string): { ok: true; data: RestoreData } | {
   if (raw.stars !== undefined && !isNumMap(raw.stars)) return { ok: false, error: "The backup's level data is damaged." };
   if (raw.best !== undefined && !isNumMap(raw.best)) return { ok: false, error: "The backup's level data is damaged." };
   if (raw.heroLevels !== undefined && !(Array.isArray(raw.heroLevels) && raw.heroLevels.every((n: unknown) => typeof n === "number"))) return { ok: false, error: "The backup's hero data is damaged." };
-  const clean: SaveData = { ...freshSave(), ...raw, v: 1 };
+  const clean: SaveData = migrate({ ...freshSave(), ...raw, v: 1 });
   clean.unlocked = Math.floor(clean.unlocked);
   return { ok: true, data: { save: clean, economy: isObj(economy) ? economy : null } };
 }

@@ -6,10 +6,14 @@ import { grantStarter, DAILY_ID } from "../meta/progression";
 import { initStorage, saveStatus } from "../meta/save";
 
 const V1 = ["title_bg", "map_bg", "level_bg", "hero_aldric", "hero_lumi", "hero_borin", "boss_dragon", "boss_icon", "emblem"];
-const V2 = ["box", "boss_wyrm", "btn_gold", "btn_purple", "chest", "chest_open", "corrupt", "forest_bg2", "frost_bg", "frost_map", "frostwolf", "goblin", "iceimp", "iconbtn", "node", "node_locked", "portal", "runebomb", "shadowwolf", "socket", "star", "thornbeast", "ui_card", "ui_panel", "ui_topbar", "ui_hud", "ui_bar", "ui_shield", "mapw1", "mapw2", "mapw3", "mapw4", "mapw5", "wyrm_icon", "yeti", "tablet", "tablet_gem", "hammer", "swapicon", "shuffleicon", "stone1", "stone2",
+const V2 = ["box", "boss_wyrm", "btn_gold", "btn_purple", "chest", "chest_open", "corrupt", "forest_bg2", "frost_bg", "frost_map", "frostwolf", "goblin", "iceimp", "iconbtn", "node", "node_locked", "portal", "runebomb", "shadowwolf", "socket", "star", "thornbeast", "ui_card", "ui_panel", "ui_topbar", "ui_hud", "ui_bar", "ui_shield", "wyrm_icon", "yeti", "tablet", "tablet_gem", "hammer", "swapicon", "shuffleicon", "stone1", "stone2",
   // v0.7: chapters 3-5
   "webwood_map", "foundry_map", "mirefen_map", "webwood_bg", "foundry_bg", "mirefen_bg", "boss_widow", "boss_golem", "boss_witch", "widow_icon", "golem_icon", "witch_icon",
-  "spider", "webwraith", "deadtree", "gearling", "steamknight", "brassscorp", "bogtoad", "swamphag", "mudgolem", "web", "cocoon", "armor1", "armor2", "swamp", "gear"];
+  "spider", "webwraith", "deadtree", "gearling", "steamknight", "brassscorp", "bogtoad", "swamphag", "mudgolem", "cocoon", "armor1", "armor2", "swamp", "gear",
+  // v0.8: chapters 6-8, the 4th hero, boss relics (chapter world maps load on demand in MapScene)
+  "dunes_bg", "tides_bg", "storm_bg", "shelf_bg", "boss_sphinx", "boss_kraken", "boss_lich", "sphinx_icon", "kraken_icon", "lich_icon",
+  "scarab", "jackal", "sandgolem", "puffer", "naga", "crabturtle", "stormwisp", "gargoyle", "stormknight", "sand", "coral", "cloud", "hero_valka",
+  "relic_dragon", "relic_wyrm", "relic_widow", "relic_golem", "relic_witch", "relic_sphinx", "relic_kraken", "relic_lich"];
 
 export class BootScene extends Phaser.Scene {
   constructor() { super("Boot"); }
@@ -47,6 +51,8 @@ export class BootScene extends Phaser.Scene {
     const unlock = () => sfx.unlock();
     window.addEventListener("pointerdown", unlock, { capture: true });
     window.addEventListener("touchend", unlock, { capture: true });
+    window.addEventListener("touchstart", unlock, { capture: true, passive: true });
+    window.addEventListener("keydown", unlock, { capture: true });
     const params = new URLSearchParams(location.search);
     const lvl = Number(params.get("level"));
     if (params.has("daily")) this.scene.start("Level", { id: DAILY_ID });

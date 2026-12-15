@@ -215,4 +215,77 @@ export function makeTextures(scene: Phaser.Scene) {
   });
   canvasTex(scene, "bolt", 64, 16, (ctx) => { const g = ctx.createLinearGradient(0, 0, 64, 0); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(255,255,255,1)"); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(36, 8, 28, 5, 0, 0, Math.PI * 2); ctx.fill(); });
   canvasTex(scene, "smoke", 64, 64, (ctx) => { const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(255,255,255,0.55)"); g.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(32, 32, 32, 0, Math.PI * 2); ctx.fill(); });
+
+  // ---- v0.8 ----
+  // Spider silk web: radial spokes + sagging spiral threads, bright white with a soft sheen (reads over every gem colour)
+  canvasTex(scene, "web", 360, 312, (ctx) => {
+    const cx = 180 + 6, cy = 156 - 4, R = 176;
+    ctx.save();
+    path(ctx, hexPts(180, 156, 180)); ctx.clip();
+    // faint milky veil so the web separates from the gem underneath
+    const veil = ctx.createRadialGradient(cx, cy, 10, cx, cy, R); veil.addColorStop(0, "rgba(255,255,255,0.28)"); veil.addColorStop(0.7, "rgba(240,244,255,0.16)"); veil.addColorStop(1, "rgba(230,236,255,0.05)");
+    ctx.fillStyle = veil; ctx.fillRect(0, 0, 360, 312);
+    const N = 14; const ang: number[] = [];
+    for (let i = 0; i < N; i++) ang.push((i / N) * Math.PI * 2 + Math.sin(i * 1.7) * 0.09);
+    const pass = (lw: number, col: string, blur: number) => {
+      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.shadowColor = "rgba(255,255,255,0.9)"; ctx.shadowBlur = blur; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      // spokes
+      for (const a of ang) { ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * R * 1.1, cy + Math.sin(a) * R * 1.1); ctx.stroke(); }
+      // spiral: each ring sags toward the hub between spokes
+      for (let k = 0; k < 11; k++) {
+        const r0 = 16 + k * 15.5 + (k > 6 ? (k - 6) * 3 : 0);
+        ctx.beginPath();
+        for (let i = 0; i <= N; i++) {
+          const a = ang[i % N], a2 = ang[(i + 1) % N] + (i + 1 === N ? Math.PI * 2 : 0);
+          const r = r0 + (i / N) * 15.5 * 0.9;
+          const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(x, y);
+          if (i < N) { const am = (a + (i + 1 === N ? a2 : ang[i + 1])) / 2; const rn = r0 + ((i + 1) / N) * 15.5 * 0.9; const sag = 0.86; ctx.quadraticCurveTo(cx + Math.cos(am) * (r + rn) / 2 * sag, cy + Math.sin(am) * (r + rn) / 2 * sag, cx + Math.cos(i + 1 === N ? a2 : ang[i + 1]) * rn, cy + Math.sin(i + 1 === N ? a2 : ang[i + 1]) * rn); }
+        }
+        ctx.stroke();
+      }
+      // a few stray anchor threads
+      ctx.beginPath(); ctx.moveTo(10, 60); ctx.quadraticCurveTo(cx - 40, cy - 30, 300, 20); ctx.moveTo(40, 290); ctx.quadraticCurveTo(cx, cy + 50, 350, 230); ctx.stroke();
+    };
+    pass(5.5, "rgba(120,130,170,0.35)", 0);     // soft dark under-stroke for contrast on bright gems
+    pass(3.2, "rgba(255,255,255,0.95)", 10);    // bright silk
+    pass(1.2, "rgba(255,255,255,1)", 0);        // crisp core
+    // sheen: a diagonal glint across the threads
+    ctx.globalCompositeOperation = "source-atop";
+    const sh = ctx.createLinearGradient(40, 40, 320, 280); sh.addColorStop(0.25, "rgba(255,255,255,0)"); sh.addColorStop(0.42, "rgba(220,235,255,0.55)"); sh.addColorStop(0.5, "rgba(255,255,255,0.0)"); sh.addColorStop(0.62, "rgba(255,240,250,0.35)"); sh.addColorStop(0.75, "rgba(255,255,255,0)");
+    ctx.fillStyle = sh; ctx.fillRect(0, 0, 360, 312);
+    ctx.globalCompositeOperation = "source-over";
+    // dew drops
+    for (let i = 0; i < 18; i++) { const a = ang[(i * 5) % N], r = 30 + ((i * 37) % 140); const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r; ctx.fillStyle = "rgba(255,255,255,0.95)"; ctx.shadowBlur = 6; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+  });
+  canvasTex(scene, "arrowhead", 64, 64, (ctx) => { ctx.fillStyle = "#fff"; ctx.shadowColor = "#fff"; ctx.shadowBlur = 8; ctx.beginPath(); ctx.moveTo(14, 12); ctx.lineTo(50, 32); ctx.lineTo(14, 52); ctx.lineTo(24, 32); ctx.closePath(); ctx.fill(); });
+  canvasTex(scene, "coin", 64, 64, (ctx) => {
+    const g = ctx.createRadialGradient(26, 22, 4, 32, 32, 30); g.addColorStop(0, "#fff7c8"); g.addColorStop(0.45, "#ffcc33"); g.addColorStop(1, "#a8650a");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(32, 32, 26, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = "#6a3a04"; ctx.stroke();
+    ctx.lineWidth = 2; ctx.strokeStyle = "rgba(255,240,180,0.9)"; ctx.beginPath(); ctx.arc(32, 32, 19, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "#7a4406"; ctx.font = "900 24px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("✦", 32, 33);
+  });
+  canvasTex(scene, "lantern", 96, 96, (ctx) => {
+    ctx.translate(48, 50);
+    const glow = ctx.createRadialGradient(0, 4, 2, 0, 4, 40); glow.addColorStop(0, "rgba(220,255,250,1)"); glow.addColorStop(0.35, "rgba(120,255,230,0.75)"); glow.addColorStop(1, "rgba(60,200,200,0)");
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 4, 40, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#3a2a14"; ctx.strokeStyle = "#ffd36b"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-14, -22); ctx.lineTo(14, -22); ctx.lineTo(10, -30); ctx.lineTo(-10, -30); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, -34, 6, Math.PI, 0); ctx.stroke();
+    const body = ctx.createLinearGradient(-16, 0, 16, 0); body.addColorStop(0, "rgba(140,255,235,0.85)"); body.addColorStop(0.5, "rgba(240,255,252,1)"); body.addColorStop(1, "rgba(120,240,220,0.85)");
+    ctx.fillStyle = body; ctx.beginPath(); ctx.moveTo(-15, -20); ctx.quadraticCurveTo(-22, 4, -13, 24); ctx.lineTo(13, 24); ctx.quadraticCurveTo(22, 4, 15, -20); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(0, 24); ctx.moveTo(-8, -20); ctx.quadraticCurveTo(-12, 4, -7, 24); ctx.moveTo(8, -20); ctx.quadraticCurveTo(12, 4, 7, 24); ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.fillStyle = "#3a2a14"; ctx.lineWidth = 3; ctx.beginPath(); ctx.rect(-14, 24, 28, 7); ctx.fill(); ctx.stroke();
+  });
+  canvasTex(scene, "mimicring", 128, 128, (ctx) => {
+    ctx.translate(64, 64);
+    const cols = ["#ff5a5a", "#5ab4ff", "#c77dff", "#6ee06a", "#ffd36b", "#ffffff"];
+    ctx.lineWidth = 5; ctx.shadowBlur = 8;
+    for (let i = 0; i < 6; i++) { ctx.strokeStyle = cols[i]; ctx.shadowColor = cols[i]; ctx.beginPath(); ctx.arc(0, 0, 54, (i / 6) * Math.PI * 2 + 0.12, ((i + 1) / 6) * Math.PI * 2 - 0.12); ctx.stroke(); }
+    ctx.shadowBlur = 0; ctx.fillStyle = "rgba(255,255,255,0.95)";
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 46, Math.sin(a) * 46); ctx.lineTo(Math.cos(a + 0.18) * 58, Math.sin(a + 0.18) * 58); ctx.lineTo(Math.cos(a - 0.05) * 60, Math.sin(a - 0.05) * 60); ctx.closePath(); ctx.fill(); }
+  });
+
 }

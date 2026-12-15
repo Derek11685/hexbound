@@ -8,6 +8,9 @@ import { save } from "../meta/save";
 import { CHAPTERS } from "../meta/progression";
 
 export class TitleScene extends Phaser.Scene {
+  /** v0.8: iOS only starts audio inside a touch, so the first visit shows a "Tap to begin" splash. Once audio is
+   *  running (or after the first tap) the title opens straight to the Continue button. */
+  static begun = false;
   constructor() { super("Title"); }
   update() { settleCam(this); }
   create() {
@@ -46,27 +49,65 @@ export class TitleScene extends Phaser.Scene {
     this.tweens.add({ targets: logo, scale: 1, alpha: 1, duration: 700, delay: 200, ease: "Cubic.in", onComplete: () => { shakeCam(this, 180, 0.006); sfx.star(0); } });
     tag.setAlpha(0); this.tweens.add({ targets: tag, alpha: 1, delay: 900, duration: 500 });
 
-    // hero line-up
-    const heroes = ["hero_aldric", "hero_lumi", "hero_borin"];
-    heroes.forEach((k, i) => {
-      const x = W / 2 + (i - 1) * 104, y = H - v.bottom - H * 0.36;
-      const ring = this.add.image(x, y, "iconbtn").setDisplaySize(96, 96);
-      const img = this.add.image(x, y, circleTexture(this, k)).setDisplaySize(70, 70);
-      for (const o of [ring, img]) { o.setAlpha(0); this.tweens.add({ targets: o, alpha: 1, y: y, delay: 900 + i * 150, duration: 400 }); }
-      this.tweens.add({ targets: [ring, img], y: y - 5, duration: 1600 + i * 200, yoyo: true, repeat: -1, ease: "Sine.inOut", delay: 1400 });
-    });
-
+    // hero line-up (the active party)
+    const keys = ["hero_aldric", "hero_lumi", "hero_borin", "hero_valka"];
+    const heroes = (save.party ?? [0, 1, 2]).map((h) => keys[h] ?? keys[0]);
     const py = H - v.bottom - H * 0.19;
-    const play = button(this, W / 2, py, 230, 66, save.unlocked > 1 ? "CONTINUE" : "PLAY", () => {
-      sfx.whoosh();
-      goScene(this, "Map", undefined, { fade: 350, zoom: false });
-    }, "gold", 26);
-    this.tweens.add({ targets: play, scale: 1.05, duration: 900, yoyo: true, repeat: -1, ease: "Sine.inOut" });
-    const ch = CHAPTERS[(save.chapter ?? 1) - 1] ?? CHAPTERS[0];
-    text(this, W / 2, py + 52, "Chapter " + ch.id + " · " + ch.name, 13, { color: "#cdb98a", stroke: "#000", strokeThickness: 2 });
+    const revealParts: Phaser.GameObjects.GameObject[] = [];
+    const reveal = (instant: boolean) => {
+      heroes.forEach((k, i) => {
+        const x = W / 2 + (i - 1) * 104, y = H - v.bottom - H * 0.36;
+        const ring = this.add.image(x, y, "iconbtn").setDisplaySize(96, 96);
+        const img = this.add.image(x, y, circleTexture(this, k)).setDisplaySize(70, 70);
+        const halo = this.add.image(x, y, "glow").setDisplaySize(150, 150).setTint(0xffd27a).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+        halo.setDepth(-1);
+        for (const o of [ring, img]) { o.setAlpha(0).setY(y + 26).setScale(o.scale * 0.6); this.tweens.add({ targets: o, alpha: 1, y, scale: o.scale / 0.6, delay: (instant ? 900 : 120) + i * 140, duration: 520, ease: "Back.out" }); }
+        if (!instant) this.tweens.add({ targets: halo, alpha: { from: 0.9, to: 0 }, delay: 120 + i * 140, duration: 900 });
+        this.tweens.add({ targets: [ring, img], y: y - 5, duration: 1600 + i * 200, yoyo: true, repeat: -1, ease: "Sine.inOut", delay: (instant ? 1400 : 800) + i * 140 });
+        revealParts.push(ring, img, halo);
+      });
+      const play = button(this, W / 2, py, 230, 66, save.unlocked > 1 ? "CONTINUE" : "PLAY", () => {
+        sfx.whoosh();
+        goScene(this, "Map", undefined, { fade: 350, zoom: false });
+      }, "gold", 26);
+      play.setAlpha(0).setScale(0.7);
+      this.tweens.add({ targets: play, alpha: 1, scale: 1, delay: instant ? 600 : 520, duration: 420, ease: "Back.out", onComplete: () => this.tweens.add({ targets: play, scale: 1.05, duration: 900, yoyo: true, repeat: -1, ease: "Sine.inOut" }) });
+      const ch = CHAPTERS[(save.chapter ?? 1) - 1] ?? CHAPTERS[0];
+      const chT = text(this, W / 2, py + 52, "Chapter " + ch.id + " · " + ch.name, 13, { color: "#cdb98a", stroke: "#000", strokeThickness: 2 });
+      chT.setAlpha(0); this.tweens.add({ targets: chT, alpha: 1, delay: instant ? 800 : 700, duration: 400 });
+      (window as any).__title = { begun: true };
+    };
+    const running = sfx.ctx?.state === "running";
+    if (TitleScene.begun || running) { TitleScene.begun = true; reveal(true); }
+    else {
+      // "Tap to begin": same art, a softly pulsing gold prompt; the first touch unlocks audio and starts the theme
+      const tapY = H - v.bottom - H * 0.27;
+      const halo = this.add.image(W / 2, tapY, "glow").setDisplaySize(320, 110).setTint(0xffc75a).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.25);
+      const tap = goldText(text(this, W / 2, tapY, "TAP TO BEGIN", 30, { deco: true, fontStyle: "900", stroke: "#2a1206", strokeThickness: 6, shadow: { offsetX: 0, offsetY: 3, color: "#000", blur: 10, fill: true, stroke: true } }));
+      const hint = text(this, W / 2, tapY + 34, "sound on for the full adventure", 11, { color: "#bfa8e0", stroke: "#000", strokeThickness: 2 });
+      for (const o of [tap, hint, halo]) o.setAlpha(0);
+      this.tweens.add({ targets: [tap, hint], alpha: 1, delay: 1100, duration: 600 });
+      this.tweens.add({ targets: halo, alpha: { from: 0.12, to: 0.4 }, scale: { from: halo.scale * 0.9, to: halo.scale * 1.08 }, delay: 1100, duration: 1300, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+      this.tweens.add({ targets: tap, scale: { from: 0.96, to: 1.04 }, alpha: { from: 0.7, to: 1 }, delay: 1700, duration: 1300, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+      (window as any).__title = { begun: false };
+      const begin = () => {
+        if (TitleScene.begun) return;
+        TitleScene.begun = true;
+        sfx.unlock();
+        sfx.music("map");
+        sfx.star(1);
+        this.tweens.killTweensOf([tap, hint, halo]);
+        this.tweens.add({ targets: [tap, hint], alpha: 0, scale: 1.15, duration: 260, ease: "Quad.in", onComplete: () => { tap.destroy(); hint.destroy(); } });
+        this.tweens.add({ targets: halo, alpha: 0, duration: 300, onComplete: () => halo.destroy() });
+        const flash = this.add.image(W / 2, tapY, "glow").setDisplaySize(60, 60).setTint(0xffe7a6).setBlendMode(Phaser.BlendModes.ADD);
+        this.tweens.add({ targets: flash, displayWidth: W * 1.6, displayHeight: W * 1.6, alpha: 0, duration: 650, ease: "Quad.out", onComplete: () => flash.destroy() });
+        reveal(false);
+      };
+      this.input.once("pointerdown", begin);
+    }
 
     iconButton(this, W - 30, v.top + 30, 17, drawGear, () => openSettings(this, W, H));
-    text(this, W / 2, H - v.bottom - 14, "v0.7.4 · music & art made for Hexbound", 10, { color: "#8a7aa8" });
+    text(this, W / 2, H - v.bottom - 14, "v0.8.0 · music & art made for Hexbound", 10, { color: "#8a7aa8" });
     this.cameras.main.fadeIn(600, 5, 3, 12);
   }
 }

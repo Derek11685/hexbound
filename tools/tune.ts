@@ -11,7 +11,11 @@ const target = (id: number) => (id <= 3 ? 0.97 : id <= 10 ? 0.85 : id <= 20 ? 0.
   // chapters 3-5: each opens gently on its new mechanic, then settles a little harder than the chapter before
   : id <= 45 ? 0.85 : id <= 55 ? 0.72 : id <= 62 ? 0.66 : id === 63 ? 0.55
   : id <= 66 ? 0.82 : id <= 76 ? 0.7 : id <= 83 ? 0.64 : id === 84 ? 0.52
-  : id <= 87 ? 0.8 : id <= 97 ? 0.68 : id <= 104 ? 0.62 : 0.5);
+  : id <= 87 ? 0.8 : id <= 97 ? 0.68 : id <= 104 ? 0.62 : id === 105 ? 0.5
+  // v0.8 chapters 6-8
+  : id <= 108 ? 0.8 : id <= 118 ? 0.68 : id <= 125 ? 0.62 : id === 126 ? 0.5
+  : id <= 129 ? 0.8 : id <= 139 ? 0.66 : id <= 146 ? 0.6 : id === 147 ? 0.48
+  : id <= 150 ? 0.78 : id <= 160 ? 0.64 : id <= 167 ? 0.58 : 0.46);
 const only = Number(process.argv[3] || 0);
 for (const def of data.levels as LevelDef[]) {
   if (only && def.id !== only) continue;

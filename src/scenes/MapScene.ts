@@ -520,13 +520,16 @@ export class MapScene extends Phaser.Scene {
         case "score": return "Reach " + gd.target.toLocaleString() + " points";
         case "collect": return "Collect " + gd.count + " " + COLORS[gd.color];
         case "ice": return "Shatter all the ice";
-        case "stone": return "Break every stone";
+        case "stone": return def.chapter === 7 ? "Break all the coral" : "Break every stone";
         case "chain": return "Break all the chains";
-        case "corrupt": return "Purge all corruption";
+        case "corrupt": return def.chapter === 6 ? "Sweep away every sand drift" : "Purge all corruption";
         case "web": return "Tear down every web";
         case "cocoon": return "Burst every cocoon";
         case "armor": return "Break all armored plates";
         case "swamp": return "Drain all swamp water";
+        case "cloud": return "Blow away every storm cloud";
+        case "lantern": return "Collect " + gd.count + " sea lanterns";
+        case "golden": return "Collect " + gd.count + " golden gems";
         case "boss": return "Defeat " + (def.boss?.name ?? "the boss");
       }
     });

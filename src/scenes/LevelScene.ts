@@ -7,6 +7,7 @@ import { sfx } from "../audio/sfx";
 import { save, persist, recordWin, flushSave } from "../meta/save";
 import { hooks, economy, BoosterId } from "../meta/economy";
 import { levelById, chapterOf, ALL_LEVELS, levelRewards, partyRank, BOOSTERS, IN_BOOSTERS, DAILY_ID, claimDaily, rankXp, CHAPTER_STYLE } from "../meta/progression";
+import { relicMods, relicByBoss } from "../meta/relics";
 import { Game, HEROES, CHARGE_MAX, ENEMIES, heroPower, AfterMove, BossAttack } from "../engine/game";
 import { StepResult, GravityResult, Blast } from "../engine/board";
 import { makeRng } from "../engine/rng";
@@ -14,7 +15,7 @@ import { Gem, LevelDef, Pos, Special, key, COLORS, COLOR_ELEMENT, BossPhase } fr
 import { hexPixel, axisAngle, hexDist, RING, step as hexStep } from "../engine/hex";
 
 const SQ3 = Math.sqrt(3);
-const HERO_KEYS = ["hero_aldric", "hero_lumi", "hero_borin"];
+const HERO_KEYS = ["hero_aldric", "hero_lumi", "hero_borin", "hero_valka"];
 const PORTAL_TINT = [0, 0x5fc8ff, 0xff8a3d, 0x9dff7a, 0xff6ad5];
 const MAX_PARTICLES_PER_STEP = 90;
 
@@ -40,10 +41,21 @@ const TUTORIALS: Record<string, { title: string; body: string }> = {
   swamp: { title: "Swamp Water", body: "Swamp water drowns a gem so it can't be moved or matched.\n\nAfter every move where you don't clear water, it spreads to a neighbour. Match right next to it, or blast it, to drain it. Drain it all to win!" },
   bogbomb: { title: "Bog Bombs", body: "Bog bombs count down with every move. If one reaches zero it bursts and costs you 5 moves!\n\nMatch the gem to defuse it for bonus points." },
   witch: { title: "Morwenna the Bog Witch", body: "Morwenna fears nature: Emerald matches hurt her most.\n\nShe plants bog bombs, and as she weakens she swaps where the portals lead and makes the swamp rise. Defuse bombs fast!" },
+  // ---- v0.8: chapters 6-8 ----
+  sand: { title: "Sand Drifts", body: "Desert sand piles up in drifts that bury gems.\n\nAfter every move where you don't clear a drift, the sand creeps over a neighbouring gem. Match right next to a drift, or blast it, to sweep it away. Clear every drift to win!" },
+  golden: { title: "Golden Gems", body: "Some gems glitter with real gold.\n\nMatch a Golden Gem to collect it: each one pays bonus gold after the level, and some levels ask you to collect them." },
+  sphinx: { title: "The Sand Sphinx", body: "The Sphinx guards the pyramid, and Sapphire water hurts it most.\n\nEvery few turns it buries gems in sand drifts. As it weakens it calls a sandstorm and turns gems to stone. Keep the board clear!" },
+  current: { title: "Tidal Currents", body: "Glowing arrows mark a current. After every move, the gems in that row drift one cell along the tide (the last one wraps around to the start).\n\nPlan your matches for where the gems will land!" },
+  coral: { title: "Coral Reefs", body: "Coral grows over the board like stone.\n\nMake matches right next to it, or blast it, to break it. Thick coral takes two hits." },
+  lantern: { title: "Sea Lanterns", body: "Glowing Sea Lanterns drift among your gems.\n\nMatch a lantern with gems of its colour to collect it. Collect the number the level asks for to win!" },
+  kraken: { title: "The Kraken Queen", body: "The Queen of the drowned city hates Gold lightning: Gold matches shock her most.\n\nShe grows coral over your gems, then fills the board with ink bombs. Defuse them before they burst!" },
+  cloud: { title: "Storm Clouds", body: "Storm clouds hide the colour of the gem underneath. The gem still swaps and matches as normal.\n\nMatch the hidden gem, match right next to the cloud, or blast it, to blow the cloud away. Clear every cloud to win!" },
+  mimic: { title: "Mimic Gems", body: "Mimic gems have a swirling rune. After every move they change to a different colour (never into a ready-made match).\n\nMatch them before they shift!" },
+  lich: { title: "The Storm Lich", body: "The Lich rules the storm, and Emerald nature hurts him most.\n\nHe smothers your gems in storm clouds, then strikes with lightning and rune bombs. Blasts clear clouds fast!" },
   wyrm: { title: "The Frost Wyrm", body: "The Wyrm of Frostfang hates fire: Ruby matches burn it badly.\n\nEvery few turns it breathes frost and turns gems to stone. Freeze its breath with Glacier Cleave." },
 };
 
-interface GemView { box: Phaser.GameObjects.Container; img: Phaser.GameObjects.Image; glow?: Phaser.GameObjects.Image; badge?: Phaser.GameObjects.Container; gem: Gem; }
+interface GemView { box: Phaser.GameObjects.Container; img: Phaser.GameObjects.Image; glow?: Phaser.GameObjects.Image; badge?: Phaser.GameObjects.Container; kindFx?: Phaser.GameObjects.Container; gem: Gem; }
 interface HeroCard { box: Phaser.GameObjects.Container; fill: Phaser.GameObjects.Rectangle; glow: Phaser.GameObjects.Image; aura: Phaser.GameObjects.Image; por: Phaser.GameObjects.Image; tap: Phaser.GameObjects.Text; ready: boolean; w: number; h: number; barW: number; baseY: number; cx: number; }
 
 export class LevelScene extends Phaser.Scene {
@@ -85,6 +97,10 @@ export class LevelScene extends Phaser.Scene {
   private preBoosters: BoosterId[] = [];
   private particleBudget = MAX_PARTICLES_PER_STEP;
   private hpShown = 0;
+  /** v0.8: hero index (into HEROES) in each of the three party slots */
+  private party: number[] = [0, 1, 2];
+  private cloudV = new Map<number, Phaser.GameObjects.Container>();
+  private currentV: Phaser.GameObjects.GameObject[] = [];
 
   constructor() { super("Level"); }
   init(data: { id: number; boosters?: BoosterId[] }) {
@@ -93,6 +109,7 @@ export class LevelScene extends Phaser.Scene {
     this.views = new Map(); this.iceV = new Map(); this.stoneV = new Map(); this.chainV = new Map(); this.corruptV = new Map(); this.webV = new Map(); this.cocoonV = new Map(); this.armorV = new Map(); this.swampV = new Map(); this.gearV = []; this.portalV = [];
     this.heroes = []; this.fx = {}; this.colorFx = []; this.hud = {}; this.busy = true; this.ended = false; this.selected = null; this.shownScore = 0; this.hintTweens = [];
     this.mode = "none"; this.boosterBtns = {}; this.modeText = undefined;
+    this.party = (save.party ?? [0, 1, 2]).slice(0, 3); this.cloudV = new Map(); this.currentV = [];
   }
 
   get isBoss() { return !!this.def.boss; }
@@ -100,7 +117,8 @@ export class LevelScene extends Phaser.Scene {
   create() {
     this.v = setupView(this);
     const { W, H } = this.v;
-    this.g = new Game(this.def, makeRng((Date.now() ^ (this.def.id * 7919)) >>> 0), save.heroLevels.slice());
+    this.g = new Game(this.def, makeRng((Date.now() ^ (this.def.id * 7919)) >>> 0), this.party.map((h) => save.heroLevels[h] ?? 1), this.party, this.def.id === DAILY_ID ? {} : relicMods.party());
+    if (this.def.id !== DAILY_ID) this.g.movesLeft += relicMods.extraMoves(!!this.def.boss);
     hooks.levelStart(this.def.id);
     const ch = chapterOf(this.def);
     sfx.musicFor(ch.id, this.isBoss ? "boss" : "battle");
@@ -259,7 +277,7 @@ export class LevelScene extends Phaser.Scene {
       const k = key(cell.c, cell.r);
       if (cell.portal) this.makePortal(cell.c, cell.r, cell.portal);
       if (cell.ice) this.iceV.set(k, this.makeIce(p.x, p.y, cell.ice));
-      if (cell.stone) this.stoneV.set(k, this.lOver.add(this.add.image(p.x, p.y, "stone" + Math.min(2, cell.stone)).setDisplaySize(cs.w * 1.02, cs.h * 1.02)) as any);
+      if (cell.stone) this.stoneV.set(k, this.lOver.add(this.add.image(p.x, p.y, this.stoneTex(cell.stone)).setDisplaySize(cs.w * 1.02, cs.h * 1.02)) as any);
       if (cell.chain) this.chainV.set(k, this.lOver.add(this.add.image(p.x, p.y, "chain").setDisplaySize(this.S * 1.7, this.S * 1.7)) as any);
       if (cell.corrupt) this.corruptV.set(k, this.makeCorrupt(p.x, p.y));
       if (cell.rotor) this.makeGear(cell.c, cell.r);
@@ -268,6 +286,45 @@ export class LevelScene extends Phaser.Scene {
       if (cell.gem) { const v = this.makeGemView(cell.gem, p.x, p.y); if (cell.swamp) v.img.setTint(0x7f9a70); }
       if (cell.web) this.webV.set(k, this.makeWeb(p.x, p.y));
       if (cell.swamp) this.swampV.set(k, this.makeSwamp(p.x, p.y));
+      if (cell.cloud) this.cloudV.set(k, this.makeCloud(p.x, p.y));
+    }
+    this.buildCurrents();
+  }
+  /** v0.8: coral (Ch7) and stone share the same rules; only the art changes. */
+  private stoneTex(hp: number) { return (this.def.chapter ?? 1) === 7 ? "coral" : "stone" + Math.min(2, hp); }
+  private get sandy() { return (this.def.chapter ?? 1) === 6; }
+  /** Storm cloud over a gem: hides its colour. */
+  private makeCloud(x: number, y: number) {
+    const cs = this.cellSize();
+    const c = this.add.container(x, y);
+    const img = this.add.image(0, 0, "cloud").setDisplaySize(cs.w * 1.04, cs.h * 1.04);
+    const glow = this.add.image(0, 0, "glow").setDisplaySize(this.S * 2, this.S * 2).setTint(0x7fb0ff).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.18);
+    c.add([img, glow]);
+    this.tweens.add({ targets: glow, alpha: { from: 0.05, to: 0.45 }, duration: 160, yoyo: true, repeat: -1, repeatDelay: 2600 + Math.random() * 4000, delay: Math.random() * 3000 });
+    this.lOver.add(c); return c;
+  }
+  private hitCloud(c: number, r: number) {
+    const k = key(c, r), cv = this.cloudV.get(k); if (!cv) return;
+    const p = this.pos(c, r); this.cloudV.delete(k);
+    sfx.whoosh();
+    this.burst(this.fx.dust, 6, p.x, p.y); this.burst(this.fx.glow, 3, p.x, p.y);
+    this.tweens.killTweensOf(cv.list);
+    this.tweens.add({ targets: cv, alpha: 0, scale: 1.5, y: p.y - 10, duration: 320, onComplete: () => cv.destroy() });
+  }
+  /** v0.8: glowing tide arrows along each current row. */
+  private buildCurrents() {
+    for (const o of this.currentV) o.destroy();
+    this.currentV = [];
+    const b = this.g.board;
+    for (const row of this.def.currents ?? []) {
+      const r = Math.abs(row) - 1, dir = row < 0 ? -1 : 1;
+      for (let c = 0; c < b.cols; c++) {
+        const cl = b.get(c, r); if (!cl) continue;
+        const p = this.pos(c, r);
+        const a = this.add.image(p.x + dir * this.S * 0.62, p.y + this.S * 0.62, "arrowhead").setDisplaySize(this.S * 0.5, this.S * 0.5).setTint(0x7fffe8).setAlpha(0.7).setBlendMode(Phaser.BlendModes.ADD).setAngle(dir > 0 ? 0 : 180);
+        this.lIce.add(a); this.currentV.push(a);
+        this.tweens.add({ targets: a, x: a.x + dir * 5, alpha: 0.25, duration: 700, yoyo: true, repeat: -1, delay: c * 90, ease: "Sine.inOut" });
+      }
     }
   }
   private makeWeb(x: number, y: number) {
@@ -318,7 +375,8 @@ export class LevelScene extends Phaser.Scene {
     const cs = this.cellSize();
     const c = this.add.container(x, y);
     const glow = this.add.image(0, 0, "glow").setDisplaySize(this.S * 2.6, this.S * 2.6).setTint(0x8a2be2).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5);
-    const img = this.add.image(0, 0, "corrupt").setDisplaySize(cs.w * 1.02, cs.h * 1.02);
+    const img = this.add.image(0, 0, this.sandy ? "sand" : "corrupt").setDisplaySize(cs.w * 1.02, cs.h * 1.02);
+    if (this.sandy) glow.setTint(0xffc060).setAlpha(0.3);
     c.add([glow, img]);
     this.tweens.add({ targets: glow, alpha: 0.15, scale: glow.scale * 0.85, duration: 900 + Math.random() * 400, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     this.lOver.add(c);
@@ -377,7 +435,35 @@ export class LevelScene extends Phaser.Scene {
       if (gem.special === Special.Bomb) this.tweens.add({ targets: v.img, scaleX: v.img.scaleX * 1.07, scaleY: v.img.scaleY * 1.07, duration: 420, yoyo: true, repeat: -1 });
       if (gem.special === Special.Prism) this.tweens.add({ targets: v.img, angle: 360, duration: 5000, repeat: -1 });
     }
+    this.styleKind(v);
     this.styleBadge(v);
+  }
+  /** v0.8: golden / lantern / mimic gem dressing. */
+  private styleKind(v: GemView) {
+    const S = this.S, k = v.gem.kind;
+    if (v.kindFx) { this.tweens.killTweensOf(v.kindFx.list); v.kindFx.destroy(); v.kindFx = undefined; }
+    if (!k || v.gem.special !== Special.None) return;
+    const c = this.add.container(0, 0);
+    if (k === "golden") {
+      const halo = this.add.image(0, 0, "glow").setDisplaySize(S * 2.4, S * 2.4).setTint(0xffd36b).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.55);
+      const coin = this.add.image(S * 0.48, -S * 0.46, "coin").setDisplaySize(S * 0.72, S * 0.72);
+      const glint = this.add.image(-S * 0.25, -S * 0.3, "star4").setDisplaySize(S * 0.7, S * 0.7).setTint(0xfff6c8).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+      c.add([halo, coin, glint]); v.box.addAt(c, 0); v.box.bringToTop(v.img); v.box.add([coin, glint]);
+      v.img.setTint(0xfff0b0);
+      this.tweens.add({ targets: halo, alpha: 0.25, duration: 700, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+      this.tweens.add({ targets: glint, alpha: 1, angle: 90, duration: 260, yoyo: true, repeat: -1, repeatDelay: 1400 + Math.random() * 900 });
+    } else if (k === "lantern") {
+      const halo = this.add.image(0, 0, "glow").setDisplaySize(S * 2.6, S * 2.6).setTint(0x8ffff0).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5);
+      const lamp = this.add.image(0, S * 0.05, "lantern").setDisplaySize(S * 0.95, S * 0.95);
+      c.add(halo); v.box.addAt(c, 0); v.box.add(lamp); c.add(lamp);
+      this.tweens.add({ targets: halo, alpha: 0.2, scale: halo.scale * 0.9, duration: 900, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+      this.tweens.add({ targets: lamp, y: lamp.y - 2, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+    } else if (k === "mimic") {
+      const ring = this.add.image(0, 0, "mimicring").setDisplaySize(S * 1.95, S * 1.95).setAlpha(0.95);
+      c.add(ring); v.box.add(c);
+      this.tweens.add({ targets: ring, angle: 360, duration: 4200, repeat: -1 });
+    }
+    v.kindFx = c;
   }
   /** Rune-bomb countdown on the gem. */
   private styleBadge(v: GemView) {
@@ -595,7 +681,7 @@ export class LevelScene extends Phaser.Scene {
   // ================= HUD =================
   private goalIcon(icon: string, size: number): Phaser.GameObjects.Image {
     const key = icon === "score" ? "ustar_p" : icon.startsWith("gem") ? icon : icon === "ice" ? "ice_p" : icon === "stone" ? "stone1" : icon === "armor" ? "armor2" : icon === "boss" ? (this.def.boss?.icon ?? "boss_icon") : icon;
-    const hexish = ["ice", "stone", "corrupt", "web", "cocoon", "armor", "swamp"].includes(icon);
+    const hexish = ["ice", "stone", "corrupt", "web", "cocoon", "armor", "swamp", "sand", "coral", "cloud"].includes(icon);
     return this.add.image(0, 0, key).setDisplaySize(hexish ? size * 1.12 : size, hexish ? size * 0.97 : size);
   }
   /** Top HUD: goal panel (left) · moves (centre) · score + star meter (right), mirrored on an 8-unit margin grid. */
@@ -691,19 +777,19 @@ export class LevelScene extends Phaser.Scene {
     const { W } = this.v;
     const M = 8, gap = 6;
     const w = (W - 2 * M - 2 * gap) / 3;
-    HEROES.forEach((hero, i) => {
+    this.party.map((h) => HEROES[h]).forEach((hero, i) => {
       const x = M + i * (w + gap);
       const box = this.add.container(x + w / 2, y + h / 2);
       const glow = this.add.image(0, 0, "glow").setDisplaySize(w * 1.6, h * 1.4).setTint(hero.tint).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
       const fr = panel(this, -w / 2, -h / 2, w, h, "card");
       const ps = Math.min(w - 26, h - 46);
-      const por = this.add.image(0, -h / 2 + 10 + ps / 2, HERO_KEYS[i]).setDisplaySize(ps, ps);
+      const por = this.add.image(0, -h / 2 + 10 + ps / 2, HERO_KEYS[this.party[i]]).setDisplaySize(ps, ps);
       por.setCrop(0, 0, por.width, por.height * 0.88);
       const aura = this.add.image(0, 0, "glow").setDisplaySize(w * 1.05, h * 1.05).setTint(hero.tint).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
       // hero level: a small medallion tucked inside the portrait's top-left corner
       const lx = -w / 2 + 19, ly = -h / 2 + 19;
       const lvBg = this.add.graphics(); lvBg.fillStyle(0x140a24, 0.95).fillCircle(lx, ly, 10); lvBg.lineStyle(2, GOLD, 1).strokeCircle(lx, ly, 10);
-      const lvl = text(this, lx, ly + 0.5, "" + save.heroLevels[i], 11, { fontStyle: "900", color: "#ffe7a6" });
+      const lvl = text(this, lx, ly + 0.5, "" + save.heroLevels[this.party[i]], 11, { fontStyle: "900", color: "#ffe7a6" });
       const nm = text(this, 0, h / 2 - 27, hero.name, 10.5, { fontStyle: "900", color: "#3a2104", stroke: "#ffe9b0", strokeThickness: 1.5 });
       if (nm.width > w - 20) nm.setScale((w - 20) / nm.width);
       const barW = w - 24;
@@ -936,7 +1022,7 @@ export class LevelScene extends Phaser.Scene {
       if (!this.isBoss && this.g.movesMade % 4 === 0 && this.g.enemyHp > 0) this.lunge();
       const am = this.g.afterMove();
       await this.animateHazards(am);
-      if (am.portals.length || am.rotors.length) await this.resolve(null, []);
+      if (am.portals.length || am.rotors.length || am.currents.length || am.mimics.length) await this.resolve(null, []);
     }
     if (this.g.goalsDone()) return this.win();
     if (this.g.movesLeft <= 0) return this.lose();
@@ -984,13 +1070,32 @@ export class LevelScene extends Phaser.Scene {
     // corruption devours a neighbour
     if (am.spread) {
       const s = am.spread; const p = this.pos(s.c, s.r);
-      sfx.corrupt();
+      if (this.sandy) sfx.whoosh(); else sfx.corrupt();
       const v = this.views.get(s.gem.id);
       if (v) { this.views.delete(s.gem.id); v.img.setTint(0x6a2a9a); this.tweens.add({ targets: v.box, scale: 0.2, alpha: 0, angle: -90, duration: 380, ease: "Quad.in", onComplete: () => v.box.destroy() }); }
       this.burst(this.fx.shadow, 12, p.x, p.y);
       const cv = this.makeCorrupt(p.x, p.y); this.corruptV.set(key(s.c, s.r), cv);
       cv.setScale(0); await tween(this, { targets: cv, scale: 1, duration: 420, ease: "Back.out" });
       this.refreshHud();
+    }
+    // v0.8 tidal currents: gems drift one cell along their row (the end gem wraps around)
+    if (am.currents.length) {
+      sfx.whoosh();
+      await Promise.all(am.currents.map((mv) => {
+        const v = this.views.get(mv.gem.id); if (!v) return Promise.resolve();
+        const b = this.pos(mv.to.c, mv.to.r);
+        if (mv.wrap) return tween(this, { targets: v.box, alpha: 0, scale: 0.4, duration: 160 }).then(() => { v.box.setPosition(b.x, b.y); return tween(this, { targets: v.box, alpha: 1, scale: 1, duration: 180, ease: "Back.out" }); });
+        return tween(this, { targets: v.box, x: b.x, y: b.y, duration: 320, ease: "Sine.inOut" });
+      }));
+      for (const mv of am.currents) { const v = this.views.get(mv.gem.id); if (v) { const b = this.pos(mv.to.c, mv.to.r); v.box.setPosition(b.x, b.y).setScale(1).setAlpha(1); } }
+    }
+    // v0.8 mimic gems shift colour
+    if (am.mimics.length) {
+      sfx.chime();
+      await Promise.all(am.mimics.map((m) => {
+        const v = this.views.get(m.gem.id); if (!v) return Promise.resolve();
+        return tween(this, { targets: v.img, scaleX: 0, duration: 120, ease: "Quad.in" }).then(() => { this.styleGem(v); this.burst(this.fx.glow, 3, v.box.x, v.box.y); v.img.scaleX = 0; return tween(this, { targets: v.img, scaleX: v.img.scaleY, duration: 140, ease: "Quad.out" }); });
+      }));
     }
     // rune bombs tick down (and some go off)
     for (const v of this.views.values()) if (v.gem.timer !== undefined) this.styleBadge(v);
@@ -1059,7 +1164,7 @@ export class LevelScene extends Phaser.Scene {
       this.tweens.add({ targets: v.box, scale: v.box.scale * 1.15, duration: 70, delay, onComplete: () => {
         this.tweens.add({ targets: v.box, scale: 0, alpha: 0, angle: 30, duration: 140, ease: "Quad.in", onComplete: () => { this.tweens.killTweensOf([v.img, v.glow, v.badge].filter(Boolean) as any); v.box.destroy(); } });
       } });
-      const hi = HEROES.findIndex((h) => h.color === r.gem.color);
+      const hi = this.party.findIndex((h) => HEROES[h].color === r.gem.color);
       if (hi >= 0 && Math.random() < (many ? 0.25 : 0.65)) this.flyOrb(p.x, p.y, hi, GEM_PAL[r.gem.color].hex, delay);
       const goal = this.hud.goals.find((hg: any) => hg.gp.color === r.gem.color);
       if (goal && Math.random() < (many ? 0.3 : 0.8)) this.flyCollect(p.x, p.y, r.gem.color, goal.c, delay);
@@ -1073,6 +1178,14 @@ export class LevelScene extends Phaser.Scene {
     for (const h of s.cocoonHits) this.time.delayedCall(dly(h.c, h.r, 30), () => this.hitCocoon(h.c, h.r));
     for (const h of s.armorHits) this.time.delayedCall(dly(h.c, h.r, 50), () => this.hitArmor(h.c, h.r, h.left));
     for (const h of s.swampHits) this.time.delayedCall(dly(h.c, h.r, 30), () => this.hitSwamp(h.c, h.r));
+    for (const h of s.cloudHits ?? []) this.time.delayedCall(dly(h.c, h.r, 20), () => this.hitCloud(h.c, h.r));
+    for (const r of s.removed) if (r.gem.kind === "golden" || r.gem.kind === "lantern") {
+      const p = this.pos(r.c, r.r);
+      if (r.gem.kind === "golden") { sfx.coin(); this.burst(this.fx.coins, 8, p.x, p.y); this.floatText(p.x, p.y - 14, "+" + relicMods.goldenGold() + " gold", 15, 0xffd36b); }
+      else { sfx.chime(); this.burst(this.fx.glow, 10, p.x, p.y); this.burst(this.fx.stars, 6, p.x, p.y); }
+      const goal = this.hud.goals?.find((hg: any) => hg.gp.icon === r.gem.kind);
+      if (goal) this.tweens.add({ targets: goal.c, scale: 1.25, duration: 120, yoyo: true });
+    }
     if (s.defused) { sfx.create(); }
 
     for (const c of s.created) {
@@ -1234,7 +1347,7 @@ export class LevelScene extends Phaser.Scene {
     this.fx.shards.setParticleTint(0x9a8f86); this.fx.shards.explode(9, p.x, p.y); this.fx.dust.explode(5, p.x, p.y);
     sfx.stoneHit(left <= 0); buzz(15);
     if (left <= 0) { this.stoneV.delete(k); this.tweens.add({ targets: img, alpha: 0, scale: img.scale * 0.6, angle: 25, duration: 260, onComplete: () => img.destroy() }); }
-    else { img.setTexture("stone" + left); this.tweens.add({ targets: img, x: p.x + 3, duration: 40, yoyo: true, repeat: 2 }); }
+    else { img.setTexture(this.stoneTex(left)); if ((this.def.chapter ?? 1) === 7) img.setAlpha(0.8); this.tweens.add({ targets: img, x: p.x + 3, duration: 40, yoyo: true, repeat: 2 }); }
   }
   private hitChain(c: number, r: number, left: number) {
     const k = key(c, r), img = this.chainV.get(k); if (!img) return;
@@ -1247,7 +1360,8 @@ export class LevelScene extends Phaser.Scene {
     const k = key(c, r), cv = this.corruptV.get(k); if (!cv) return;
     const p = this.pos(c, r);
     this.corruptV.delete(k);
-    sfx.corrupt(); this.burst(this.fx.shadow, 10, p.x, p.y); this.burst(this.fx.stars, 6, p.x, p.y);
+    if (this.sandy) { sfx.whoosh(); this.fx.dust.setParticleTint(0xe0b070); this.burst(this.fx.dust, 10, p.x, p.y); this.burst(this.fx.stars, 4, p.x, p.y); }
+    else { sfx.corrupt(); this.burst(this.fx.shadow, 10, p.x, p.y); this.burst(this.fx.stars, 6, p.x, p.y); }
     this.tweens.killTweensOf(cv.list);
     this.tweens.add({ targets: cv, alpha: 0, scale: 1.4, duration: 300, onComplete: () => cv.destroy() });
   }
@@ -1389,12 +1503,12 @@ export class LevelScene extends Phaser.Scene {
     this.busy = true; this.stopHint(); this.clearSelection(); this.setMode("none");
     buzz([30, 40, 30]);
     await this.heroSplash(i);
-    sfx.spell(i);
+    sfx.spell(this.party[i]);
     const res = this.g.cast(i);
     this.refreshHeroes();
     await this.spellFx(i, res.order, res.targets);
     await this.resolve(res.step, [], true, res.bonus);
-    if (i === 0 && this.isBoss) this.freezeBoss();
+    if (HEROES[this.party[i]].id === "aldric" && this.isBoss) this.freezeBoss();
     this.refreshEnemy();
     if (this.g.goalsDone()) return this.win();
     if (!this.g.board.findMove()) await this.reshuffle();
@@ -1402,7 +1516,7 @@ export class LevelScene extends Phaser.Scene {
   }
   /** Card zooms up into a cast pose, then a full-width splash. */
   private async heroSplash(i: number) {
-    const { W } = this.v; const hero = HEROES[i]; const hc = this.heroes[i];
+    const { W } = this.v; const hero = HEROES[this.party[i]]; const hc = this.heroes[i];
     this.tweens.killTweensOf([hc.box, hc.glow]);
     hc.glow.setAlpha(1);
     await tween(this, { targets: hc.box, scale: 1.18, y: hc.baseY - 26, duration: 200, ease: "Back.out" });
@@ -1414,11 +1528,11 @@ export class LevelScene extends Phaser.Scene {
     band.fillStyle(hero.tint, 0.28).fillRect(0, y - 78, W, 156);
     band.lineStyle(3, hero.tint, 1).lineBetween(0, y - 78, W, y - 78).lineBetween(0, y + 78, W, y + 78);
     const rays = this.add.image(96, y, "glow").setDisplaySize(260, 260).setTint(hero.tint).setBlendMode(Phaser.BlendModes.ADD);
-    const por = this.add.image(-140, y, HERO_KEYS[i]).setDisplaySize(160, 160);
+    const por = this.add.image(-140, y, HERO_KEYS[this.party[i]]).setDisplaySize(160, 160);
     const t = text(this, W + 160, y - 14, hero.spell.toUpperCase() + "!", 24, { deco: true, fontStyle: "900", color: "#ffffff", stroke: "#" + hero.tint.toString(16).padStart(6, "0"), strokeThickness: 6 });
     const maxW = W - 190; if (t.width > maxW) t.setScale(maxW / t.width);
-    const pw = heroPower(i, save.heroLevels[i]);
-    const t2 = text(this, W + 160, y + 20, hero.name + "  ·  Lv " + save.heroLevels[i] + "  ·  " + pw.damage + " dmg", 12, { color: "#ffe7a6", stroke: "#000", strokeThickness: 3 });
+    const pw = heroPower(i, save.heroLevels[this.party[i]]);
+    const t2 = text(this, W + 160, y + 20, hero.name + "  ·  Lv " + save.heroLevels[this.party[i]] + "  ·  " + Math.round(pw.damage * (1 + (this.g.mods.spellDamage ?? 0))) + " dmg", 12, { color: "#ffe7a6", stroke: "#000", strokeThickness: 3 });
     c.add([band, rays, por, t, t2]);
     this.lTop.add(c);
     band.setAlpha(0);
@@ -1436,7 +1550,28 @@ export class LevelScene extends Phaser.Scene {
   private async spellFx(i: number, order: Pos[], targets: Pos[]) {
     const S = this.S;
     const r = this.boardRect;
-    if (i === 0) {
+    const hid = HEROES[this.party[i]].id;
+    if (hid === "valka") {
+      // Phoenix Dive: a blazing phoenix dives from the top, then fire races along the three lines
+      const t = order[0]; const p = this.pos(t.c, t.r);
+      const bird = this.add.image(p.x - 120, r.y - 80, "glow").setDisplaySize(S * 3.4, S * 3.4).setTint(0xff7a3d).setBlendMode(Phaser.BlendModes.ADD);
+      const core = this.add.image(bird.x, bird.y, "star4").setDisplaySize(S * 1.6, S * 1.6).setTint(0xfff1a8).setBlendMode(Phaser.BlendModes.ADD);
+      this.lFx.add([bird, core]);
+      const trail = this.add.particles(0, 0, "spark", { follow: bird, lifespan: 420, speed: { min: 10, max: 60 }, scale: { start: 1.1, end: 0 }, alpha: { start: 1, end: 0 }, tint: [0xffd36b, 0xff7a3d, 0xff3b2d], blendMode: "ADD", frequency: 12 });
+      this.lFx.add(trail);
+      await tween(this, { targets: [bird, core], x: p.x, y: p.y, duration: 380, ease: "Quad.in" });
+      trail.stop(); this.time.delayedCall(450, () => trail.destroy());
+      bird.destroy(); core.destroy();
+      this.punch(0.03, 8); buzz([40, 20, 40]);
+      this.burst(this.fx.fire, 36, p.x, p.y);
+      const ring = this.add.image(p.x, p.y, "ring").setDisplaySize(S, S).setTint(0xff9a3d).setBlendMode(Phaser.BlendModes.ADD); this.lFx.add(ring);
+      this.tweens.add({ targets: ring, displayWidth: S * 9, displayHeight: S * 9, alpha: 0, duration: 520, onComplete: () => ring.destroy() });
+      const far = [...targets].sort((a, b) => hexDist(t.c, t.r, a.c, a.r) - hexDist(t.c, t.r, b.c, b.r));
+      far.forEach((q, k) => { const pp = this.pos(q.c, q.r); this.time.delayedCall(Math.min(360, hexDist(t.c, t.r, q.c, q.r) * 45), () => this.burst(this.fx.fire, 4, pp.x, pp.y)); void k; });
+      await wait(this, 380);
+      return;
+    }
+    if (hid === "aldric") {
       // Glacier Cleave: frost overlay + falling ice shards down the columns
       const frost = this.add.image(this.v.W / 2, this.v.H / 2, "frostedge").setDisplaySize(this.v.W * 1.1, this.v.H * 1.05).setAlpha(0);
       this.lTop.add(frost);
@@ -1458,7 +1593,7 @@ export class LevelScene extends Phaser.Scene {
       this.cameras.main.flash(220, 180, 230, 255);
       this.punch(0.03, 8);
       await wait(this, 520);
-    } else if (i === 1) {
+    } else if (hid === "lumi") {
       // Chain Lightning: flickering jagged arcs + glow nodes
       const g = this.add.graphics().setBlendMode(Phaser.BlendModes.ADD); this.lFx.add(g);
       const pts = order.map((p) => this.pos(p.c, p.r));
