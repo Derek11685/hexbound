@@ -20,6 +20,22 @@ export function panel(scene: Phaser.Scene, x: number, y: number, w: number, h: n
   return n;
 }
 
+/**
+ * v0.7.3: ornate carved-gold frames cut from the MOVES box art (corners kept, plain rails tiled, purple leather fill),
+ * drawn as nine-slices. x/y = top-left.
+ */
+export function ornateFrame(scene: Phaser.Scene, x: number, y: number, w: number, h: number, kind: "hud" | "bar" = "hud") {
+  if (kind === "hud") {
+    const l = 54, t = 40;
+    const s = Math.min(0.3, w / (2 * l + 8), h / (2 * t + 8));
+    return scene.add.nineslice(x + w / 2, y + h / 2, "ui_hud", undefined, w / s, h / s, l, l, t, t).setScale(s);
+  }
+  // bar frame: scale by height so the gold rails and end caps keep their proportions
+  const l = 46, t = 30;
+  const s = Math.min(h / 64, w / (2 * l + 8));
+  return scene.add.nineslice(x + w / 2, y + h / 2, "ui_bar", undefined, w / s, h / s, l, l, t, t).setScale(s);
+}
+
 export function button(scene: Phaser.Scene, x: number, y: number, w: number, h: number, label: string, onClick: () => void, kind: "gold" | "purple" | "red" = "gold", size = 20) {
   const c = scene.add.container(x, y);
   const key = kind === "gold" ? "btn_gold" : "btn_purple";

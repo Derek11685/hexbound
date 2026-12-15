@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { setupView, text, goldText, View, tween, wait, buzz, shakeCam, punchCam, setCamFree, setCamRest, settleCam, camRest, camBusy, stopCamFx, goScene } from "../ui/view";
 import { openSettings } from "../ui/settings";
-import { panel, button, iconButton, drawBars, drawPanel, modal, GOLD } from "../ui/widgets";
+import { panel, button, iconButton, drawBars, modal, ornateFrame, GOLD } from "../ui/widgets";
 import { GEM_PAL } from "../ui/textures";
 import { sfx } from "../audio/sfx";
 import { save, persist, recordWin, flushSave } from "../meta/save";
@@ -48,6 +48,7 @@ interface HeroCard { box: Phaser.GameObjects.Container; fill: Phaser.GameObjects
 
 export class LevelScene extends Phaser.Scene {
   private def!: LevelDef;
+  private enemyInfoY = 0;
   private g!: Game;
   private v!: View;
   private S = 28; private ox = 0; private oy = 0;
@@ -453,33 +454,36 @@ export class LevelScene extends Phaser.Scene {
     box.add([shadow, img]);
     // nameplate: enemy name + weakness gem, anchored at the left of the HP bar
     const NW = 150, PH = 24;
-    const plate = this.add.graphics();
-    plate.fillStyle(0x000000, 0.4).fillRoundedRect(M + 1, by - PH / 2 + 2, NW, PH, 12);
-    plate.fillStyle(0x140a24, 0.94).fillRoundedRect(M, by - PH / 2, NW, PH, 12);
-    plate.lineStyle(2, GOLD, 1).strokeRoundedRect(M, by - PH / 2, NW, PH, 12);
-    plate.lineStyle(1, 0xffffff, 0.12).lineBetween(M + NW - 34, by - 7, M + NW - 34, by + 7);
-    const name = text(this, M + 12, by + 0.5, "", 12, { fontStyle: "900", color: "#ffe7a6", stroke: "#000", strokeThickness: 3 }).setOrigin(0, 0.5);
-    const weakIcon = this.add.image(M + NW - 17, by, "gem" + this.g.weak).setDisplaySize(19, 19);
-    const weakLbl = text(this, M + NW - 17, by - PH / 2 - 1, "WEAK", 7, { fontStyle: "900", color: "#ffcf9a", stroke: "#000", strokeThickness: 2.5 });
-    this.lUi.add([plate, name, weakIcon, weakLbl]);
+    // v0.7.3: ornate carved-gold nameplate with a shield-framed weakness emblem
+    const NPH = 32;
+    const plate = ornateFrame(this, M - 2, by - NPH / 2, NW + 4, NPH, "bar");
+    const name = text(this, M + 14, by + 0.5, "", 12, { fontStyle: "900", color: "#ffe7a6", stroke: "#000", strokeThickness: 3 }).setOrigin(0, 0.5);
+    const weakShield = this.add.image(M + NW - 17, by + 0.5, "ui_shield").setDisplaySize(27, 31);
+    const weakIcon = this.add.image(M + NW - 17, by - 1, "gem" + this.g.weak).setDisplaySize(17, 17);
+    const weakLbl = text(this, M + NW - 17, by - NPH / 2 - 2, "WEAK", 7, { fontStyle: "900", color: "#ffcf9a", stroke: "#000", strokeThickness: 2.5 });
+    this.lUi.add([plate, name, weakShield, weakIcon, weakLbl]);
     this.hud.weakIcon = weakIcon;
     this.tweens.add({ targets: weakIcon, scale: weakIcon.scale * 1.15, duration: 600, yoyo: true, repeat: -1 });
     // HP bar
     const bx = M + NW + 8, bw = W - M - bx;
-    const g = this.add.graphics();
-    g.fillStyle(0x000000, 0.4).fillRoundedRect(bx + 1, by - 8 + 2, bw, 16, 8);
-    g.fillStyle(0x0d0818, 0.92).fillRoundedRect(bx, by - 8, bw, 16, 8);
-    g.lineStyle(2, GOLD, 1).strokeRoundedRect(bx, by - 8, bw, 16, 8);
-    this.lUi.add(g);
-    const bar = this.add.rectangle(bx + 3, by, bw - 6, 10, 0xd02a3a).setOrigin(0, 0.5);
-    const barHi = this.add.rectangle(bx + 3, by - 2.5, bw - 6, 3, 0xff9a8a, 0.6).setOrigin(0, 0.5);
+    // v0.7.3: ornate gold-framed HP bar with end caps and a glossy red fill
+    const HPH = 24, inset = 6;
+    const gsh = this.add.image(bx + bw / 2 + 1, by + 2, "glow").setDisplaySize(bw + 10, HPH + 8).setTint(0x000000).setAlpha(0.45);
+    const g = ornateFrame(this, bx, by - HPH / 2, bw, HPH, "bar");
+    this.lUi.add([gsh, g]);
+    const bar = this.add.rectangle(bx + inset, by, bw - 2 * inset, 12, 0xc8232f).setOrigin(0, 0.5);
+    const barLo = this.add.rectangle(bx + inset, by + 3.5, bw - 2 * inset, 5, 0x7a0e1c, 0.55).setOrigin(0, 0.5);
+    const barHi = this.add.rectangle(bx + inset, by - 3, bw - 2 * inset, 3.5, 0xffb0a0, 0.7).setOrigin(0, 0.5);
+    this.lUi.add(barLo); this.hud.barLo = barLo;
     this.lUi.add([bar, barHi]); this.hud.barHi = barHi;
     const hpText = text(this, bx + bw / 2, by + 0.5, "", 11, { fontStyle: "900", color: "#ffffff", stroke: "#000", strokeThickness: 3 });
     // boss status (phase / next attack / armor) as a pill above the bar's right end
-    const info = text(this, W - M, by - 21, "", 10.5, { fontStyle: "900", color: "#f3e6ff", stroke: "#000", strokeThickness: 2.5, backgroundColor: "#140a24e0", padding: { x: 8, y: 3 } }).setOrigin(1, 0.5);
+    const info = text(this, W - M, by - 21, "", 10.5, { fontStyle: "900", color: "#f3e6ff", stroke: "#000", strokeThickness: 2.5, padding: { x: 12, y: 4 } }).setOrigin(1, 0.5);
+    this.hud.infoFrame = ornateFrame(this, 0, 0, 40, 24, "bar").setVisible(false);
+    this.enemyInfoY = by - 21;
     info.setVisible(this.isBoss);
-    this.lUi.add([hpText, info]);
-    this.enemy = { box, img, shadow, bar, barW: bw - 6, hpText, name, info, x, y, h, id: this.isBoss ? "boss" : this.g.enemyId, idle: [] };
+    this.lUi.add([this.hud.infoFrame, hpText, info]);
+    this.enemy = { box, img, shadow, bar, barW: bw - 2 * inset, hpText, name, info, x, y, h, id: this.isBoss ? "boss" : this.g.enemyId, idle: [] };
     this.startIdle();
     this.refreshEnemy(true);
   }
@@ -496,8 +500,8 @@ export class LevelScene extends Phaser.Scene {
     const g = this.g, e = this.enemy;
     const hp = this.isBoss ? g.bossHp : g.enemyHp, max = this.isBoss ? g.bossMax : g.enemyMax;
     const w = Math.max(0, (hp / max) * e.barW);
-    if (instant) { e.bar.width = w; this.hud.barHi.width = w; }
-    else { this.tweens.add({ targets: [e.bar, this.hud.barHi], width: w, duration: 380, ease: "Quad.out" }); }
+    if (instant) { e.bar.width = w; this.hud.barHi.width = w; this.hud.barLo.width = w; }
+    else { this.tweens.add({ targets: [e.bar, this.hud.barHi, this.hud.barLo], width: w, duration: 380, ease: "Quad.out" }); }
     e.hpText.setText(Math.max(0, hp) + " / " + max);
     const nm = this.isBoss ? this.def.boss!.name.replace(/ of the .*| the .*/i, "") : (ENEMIES[g.enemyId]?.name ?? "Enemy") + (g.kills ? " ×" + (g.kills + 1) : "");
     e.name.setText(nm.toUpperCase()).setScale(1);
@@ -508,10 +512,15 @@ export class LevelScene extends Phaser.Scene {
       if (this.def.boss!.armored) parts.push(g.plateOpen > 0 ? "Plates OPEN" : "Armored");
       parts.push(g.frozenTurns > 0 ? "❄ Frozen " + g.frozenTurns : "Attacks in " + g.bossTimer);
       e.info.setText(parts.join("  ·  ")).setVisible(true);
+      const ifr = this.hud.infoFrame as Phaser.GameObjects.NineSlice;
+      ifr.setVisible(true);
+      const iw = e.info.width + 8, ih = 24;
+      const isc = Math.min(ih / 64, iw / 100);
+      ifr.setSize(iw / isc, ih / isc).setScale(isc).setPosition(e.info.x - e.info.width / 2, this.enemyInfoY);
       e.info.setColor(g.bossTimer === 1 && g.frozenTurns === 0 ? "#ffb3a6" : g.plateOpen > 0 ? "#a6ffb8" : "#f3e6ff");
       if (e.info.width > this.v.W - 16) e.info.setScale((this.v.W - 16) / e.info.width); else e.info.setScale(1);
       if (this.def.boss!.armored) e.bar.setFillStyle(g.plateOpen > 0 ? 0xd02a3a : 0x8a8f9a);
-    } else e.info.setVisible(false);
+    } else { e.info.setVisible(false); (this.hud.infoFrame as Phaser.GameObjects.NineSlice | undefined)?.setVisible(false); }
   }
   /** Gem-coloured bolts fly from the match to the enemy; damage lands when they arrive. */
   private strikeEnemy(from: { x: number; y: number }, color: number, damage: number, weak: boolean, killed: boolean, delay: number) {
@@ -596,8 +605,7 @@ export class LevelScene extends Phaser.Scene {
     const sideW = (W - 2 * M - MW - 2 * 6) / 2;
     const y0 = top, ph = barH;
     // goal panel
-    const gpg = this.add.graphics(); drawPanel(gpg, M, y0, sideW, ph, 12);
-    this.lUi.add(gpg);
+    this.lUi.add(ornateFrame(this, M, y0, sideW, ph, "hud"));
     const goals = this.g.goalProgress();
     this.lUi.add(text(this, M + sideW / 2, y0 + 11, this.isBoss ? "DEFEAT" : goals.length > 1 ? "GOALS" : "GOAL", 9, { fontStyle: "900", color: "#cbb7e8" }));
     this.hud.goals = [];
@@ -622,17 +630,15 @@ export class LevelScene extends Phaser.Scene {
     this.movesPos = { x: mx, y: my };
     // score + star meter
     const sx = W - M - sideW;
-    const spg = this.add.graphics(); drawPanel(spg, sx, y0, sideW, ph, 12);
-    this.lUi.add(spg);
+    this.lUi.add(ornateFrame(this, sx, y0, sideW, ph, "hud"));
     this.lUi.add(text(this, sx + sideW / 2, y0 + 11, "SCORE", 9, { fontStyle: "900", color: "#cbb7e8" }));
     this.hud.score = text(this, sx + sideW / 2, y0 + 27, "0", 17, { fontStyle: "900", color: "#ffe7a6", stroke: "#1a0b04", strokeThickness: 4 });
     this.lUi.add(this.hud.score);
     const sbx = sx + 14, sby = y0 + 46, sbw = sideW - 28;
-    const sb = this.add.graphics();
-    sb.fillStyle(0x000000, 0.75).fillRoundedRect(sbx, sby - 4.5, sbw, 9, 4.5);
-    sb.lineStyle(1.5, GOLD, 1).strokeRoundedRect(sbx, sby - 4.5, sbw, 9, 4.5);
-    this.lUi.add(sb);
-    this.hud.sbar = this.add.rectangle(sbx + 2, sby, 0, 5, 0xffcc33).setOrigin(0, 0.5);
+    // v0.7.3: gold-trimmed ornate frame around the star meter
+    const SMH = 13;
+    this.lUi.add(ornateFrame(this, sbx - 2, sby - SMH / 2, sbw + 4, SMH, "bar"));
+    this.hud.sbar = this.add.rectangle(sbx + 3, sby, 0, 5, 0xffcc33).setOrigin(0, 0.5);
     this.lUi.add(this.hud.sbar);
     this.hud.sbw = sbw - 4;
     this.hud.stars = this.def.stars.map((s, i) => {
@@ -827,7 +833,7 @@ export class LevelScene extends Phaser.Scene {
     if (m === "none") return;
     const { W } = this.v;
     const c = this.add.container(W / 2, this.boardRect.y + this.boardRect.h + 2);
-    const g = this.add.graphics(); drawPanel(g, -130, -14, 260, 28, 14);
+    const g = ornateFrame(this, -130, -16, 260, 32, "bar");
     const t = text(this, 0, 0, m === "hammer" ? "Tap any tile to smash it" : "Swap any two neighbouring gems", 12, { color: "#ffe7a6" });
     c.add([g, t]); this.lTop.add(c); this.modeText = c;
     this.tweens.add({ targets: c, alpha: 0.6, duration: 500, yoyo: true, repeat: -1 });
@@ -1337,7 +1343,8 @@ export class LevelScene extends Phaser.Scene {
     const { W } = this.v;
     const c = this.add.container(W / 2, this.boardRect.y + this.boardRect.h * 0.5);
     const t = text(this, 0, 0, msg, 13, { color: "#fff4dc", wordWrap: { width: 280 }, align: "center" });
-    const g = this.add.graphics(); drawPanel(g, -t.width / 2 - 16, -t.height / 2 - 10, t.width + 32, t.height + 20, 12);
+    const tw = t.width + 44, th = Math.max(34, t.height + 24);
+    const g = ornateFrame(this, -tw / 2, -th / 2, tw, th, "hud");
     c.add([g, t]); this.lTop.add(c);
     c.setAlpha(0); this.tweens.add({ targets: c, alpha: 1, duration: 150 });
     this.tweens.add({ targets: c, alpha: 0, delay: 1800, duration: 300, onComplete: () => c.destroy() });
@@ -1604,7 +1611,7 @@ export class LevelScene extends Phaser.Scene {
     const { W, H } = this.v; const e = this.enemy; const cam = this.cameras.main; const z = this.v.z;
     stopCamFx(this); setCamFree(this, true);
     const dark = this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.85); this.lTop.add(dark);
-    e.bar.width = 0; this.hud.barHi.width = 0;
+    e.bar.width = 0; this.hud.barHi.width = 0; this.hud.barLo.width = 0;
     await wait(this, 250);
     // move the boss above the overlay for the reveal
     const spot = this.add.image(e.x, e.y, e.img.texture.key).setScale(e.img.scaleX).setTint(0x000000);

@@ -6,7 +6,7 @@ import { grantStarter, DAILY_ID } from "../meta/progression";
 import { initStorage, saveStatus } from "../meta/save";
 
 const V1 = ["title_bg", "map_bg", "level_bg", "hero_aldric", "hero_lumi", "hero_borin", "boss_dragon", "boss_icon", "emblem"];
-const V2 = ["box", "boss_wyrm", "btn_gold", "btn_purple", "chest", "chest_open", "corrupt", "forest_bg2", "frost_bg", "frost_map", "frostwolf", "goblin", "iceimp", "iconbtn", "node", "node_locked", "portal", "runebomb", "shadowwolf", "socket", "star", "thornbeast", "ui_card", "ui_panel", "ui_topbar", "wyrm_icon", "yeti", "tablet", "tablet_gem", "hammer", "swapicon", "shuffleicon", "stone1", "stone2",
+const V2 = ["box", "boss_wyrm", "btn_gold", "btn_purple", "chest", "chest_open", "corrupt", "forest_bg2", "frost_bg", "frost_map", "frostwolf", "goblin", "iceimp", "iconbtn", "node", "node_locked", "portal", "runebomb", "shadowwolf", "socket", "star", "thornbeast", "ui_card", "ui_panel", "ui_topbar", "ui_hud", "ui_bar", "ui_shield", "wyrm_icon", "yeti", "tablet", "tablet_gem", "hammer", "swapicon", "shuffleicon", "stone1", "stone2",
   // v0.7: chapters 3-5
   "webwood_map", "foundry_map", "mirefen_map", "webwood_bg", "foundry_bg", "mirefen_bg", "boss_widow", "boss_golem", "boss_witch", "widow_icon", "golem_icon", "witch_icon",
   "spider", "webwraith", "deadtree", "gearling", "steamknight", "brassscorp", "bogtoad", "swamphag", "mudgolem", "web", "cocoon", "armor1", "armor2", "swamp", "gear"];
