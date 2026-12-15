@@ -453,7 +453,7 @@ export class LevelScene extends Phaser.Scene {
     }
     box.add([shadow, img]);
     // nameplate: enemy name + weakness gem, anchored at the left of the HP bar
-    const NW = 150, PH = 24;
+    const NW = 164, PH = 24;
     // v0.7.3: ornate carved-gold nameplate with a shield-framed weakness emblem
     const NPH = 32;
     const plate = ornateFrame(this, M - 2, by - NPH / 2, NW + 4, NPH, "bar");
@@ -503,9 +503,9 @@ export class LevelScene extends Phaser.Scene {
     if (instant) { e.bar.width = w; this.hud.barHi.width = w; this.hud.barLo.width = w; }
     else { this.tweens.add({ targets: [e.bar, this.hud.barHi, this.hud.barLo], width: w, duration: 380, ease: "Quad.out" }); }
     e.hpText.setText(Math.max(0, hp) + " / " + max);
-    const nm = this.isBoss ? this.def.boss!.name.replace(/ of the .*| the .*/i, "") : (ENEMIES[g.enemyId]?.name ?? "Enemy") + (g.kills ? " ×" + (g.kills + 1) : "");
+    const nm = this.isBoss ? this.def.boss!.name.replace(/ of the .*| the .*/i, "").replace(/^the /i, "") : (ENEMIES[g.enemyId]?.name ?? "Enemy") + (g.kills ? " ×" + (g.kills + 1) : "");
     e.name.setText(nm.toUpperCase()).setScale(1);
-    if (e.name.width > 108) e.name.setScale(108 / e.name.width);
+    if (e.name.width > 112) e.name.setScale(112 / e.name.width);
     if (this.isBoss && hp > 0) {
       const parts: string[] = [];
       const ph = g.phaseDef; if (ph && g.phases.length > 1) parts.push("Phase " + (g.phase + 1) + ": " + ph.name);

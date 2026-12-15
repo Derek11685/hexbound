@@ -1,11 +1,11 @@
 import Phaser from "phaser";
 import { setupView, text, goldText, View, shakeCam, goScene, settleCam } from "../ui/view";
-import { button, iconButton, drawBack, drawGear, drawSword, panel, modal, GOLD, ensureCoin, circleTexture } from "../ui/widgets";
+import { button, iconButton, drawBack, drawGear, drawSword, panel, modal, ornateFrame, GOLD, ensureCoin, circleTexture } from "../ui/widgets";
 import { openSettings } from "../ui/settings";
 import { save, totalStars, persist } from "../meta/save";
 import { sfx } from "../audio/sfx";
 import { economy, BoosterId } from "../meta/economy";
-import { CHAPTERS, CHESTS, chestState, openChest, BOOSTERS, PRE_BOOSTERS, dailyAvailable, DAILY_ID, levelById, maxChapter, CHAPTER_STYLE, CHAPTER_ROADS } from "../meta/progression";
+import { CHAPTERS, CHESTS, chestState, openChest, BOOSTERS, PRE_BOOSTERS, dailyAvailable, DAILY_ID, levelById, maxChapter, CHAPTER_STYLE, CHAPTER_ROADS, CHAPTER_WORLD } from "../meta/progression";
 import { LevelDef, COLORS } from "../engine/types";
 
 /** Passed from a won level (v0.7.1) so the map can celebrate without a popup. */
@@ -28,6 +28,8 @@ export class MapScene extends Phaser.Scene {
   /** Test/debug: what the last win-return animation did. */
   winReturnState: { from: number; to: number; moved: boolean; toast: boolean; starsPopped: number } | null = null;
   private chapter = 1;
+  private roadAt: ((L: number) => Phaser.Math.Vector2) | null = null;
+  private nodeLen: number[] = [];
   private goldText!: Phaser.GameObjects.Text;
   constructor() { super("Map"); }
 
@@ -47,11 +49,16 @@ export class MapScene extends Phaser.Scene {
     const style = CHAPTER_STYLE[ch.id] ?? CHAPTER_STYLE[1];
     save.chapter = this.chapter; persist();
     sfx.musicFor(ch.id, "map");
-    this.WH = Math.max(H, 1750);
+    // v0.7.4: tall painted world per chapter (road ~2x longer than before), scaled so the whole road fits the screen width
+    const world = CHAPTER_WORLD[ch.id] ?? CHAPTER_WORLD[1];
+    const tex = this.textures.exists(world.tex) ? world.tex : ch.map;
+    const srcH = this.textures.get(tex).getSourceImage().height;
+    const bgS = Math.max(world.scale, W / this.textures.get(tex).getSourceImage().width);
+    this.WH = Math.max(H, srcH * bgS);
     const WH = this.WH;
     this.popup = null; this.nodes = []; this.chestNodes = []; this.nodeStars = new Map(); this.marker = null;
-    const bg = this.add.image(W / 2, WH / 2, ch.map);
-    bg.setScale(Math.max(W / bg.width, WH / bg.height));
+    const bg = this.add.image(W / 2, WH / 2, tex);
+    bg.setScale(bgS);
     const vign = this.add.image(W / 2, WH / 2, "vignette").setDisplaySize(W * 1.2, WH * 1.05).setAlpha(0.7);
     void vign;
 
@@ -101,6 +108,11 @@ export class MapScene extends Phaser.Scene {
     for (let i = 0; i < n - 1; i++) pts.push(atLen(prevLen * i / (n - 2)));
     pts.push(bossP.clone());
     void plen;
+    // v0.7.4: remember the road so the marker can walk along it (not a straight/arced shortcut) between nodes
+    this.roadAt = atLen;
+    this.nodeLen = [];
+    for (let i = 0; i < n - 1; i++) this.nodeLen.push(prevLen * i / (n - 2));
+    this.nodeLen.push(total);
     const curve = new Phaser.Curves.Spline(pts);
     // subtle dotted trail that lets the painted road show through
     const road = this.add.graphics();
@@ -416,10 +428,14 @@ export class MapScene extends Phaser.Scene {
       const fy = from.y - this.markerOffset(LEVELS[fi]), ty = to.y - this.markerOffset(LEVELS[ti]);
       this.tweens.killTweensOf(marker);
       marker.setPosition(from.x, fy);
-      const mid = { x: (from.x + to.x) / 2 + (to.x >= from.x ? 26 : -26), y: Math.min(fy, ty) - 40 };
-      const curve = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(from.x, fy), new Phaser.Math.Vector2(mid.x, mid.y), new Phaser.Math.Vector2(to.x, ty));
+      const roadAt = this.roadAt, L0 = this.nodeLen[fi], L1 = this.nodeLen[ti];
+      const offA = this.markerOffset(LEVELS[fi]), offB = this.markerOffset(LEVELS[ti]);
+      // follow the painted road between the two nodes (arc-length), with the marker hovering above it
+      const curve = { getPoint: (v: number) => { const q = roadAt ? roadAt(L0 + (L1 - L0) * v) : new Phaser.Math.Vector2(Phaser.Math.Linear(from.x, to.x, v), Phaser.Math.Linear(from.y, to.y, v)); return new Phaser.Math.Vector2(q.x, q.y - Phaser.Math.Linear(offA, offB, v)); } };
+      // start the camera on the node we are leaving, then follow the marker
+      this.scrollY = Phaser.Math.Clamp(from.y - this.v.H * 0.55, 0, this.scrollMax); this.applyScroll();
       const delay = 250 + state.starsPopped * 220;
-      this.tweens.addCounter({ from: 0, to: 1, delay, duration: 900, ease: "Sine.inOut", onStart: () => sfx.whoosh(), onUpdate: (tw) => { const v = tw.getValue() ?? 0; const q = curve.getPoint(v); marker.setPosition(q.x, q.y - Math.abs(Math.sin(v * Math.PI * 3)) * 6); },
+      this.tweens.addCounter({ from: 0, to: 1, delay, duration: 900, ease: "Sine.inOut", onStart: () => sfx.whoosh(), onUpdate: (tw) => { const v = tw.getValue() ?? 0; const q = curve.getPoint(v); marker.setPosition(q.x, q.y - Math.abs(Math.sin(v * Math.PI * 3)) * 6); const tgt = Phaser.Math.Clamp(q.y - this.v.H * 0.5, 0, this.scrollMax); this.scrollY += (tgt - this.scrollY) * 0.12; this.applyScroll(); },
         onComplete: () => { marker.setPosition(to.x, ty); state.moved = true; sfx.star(1); this.tweens.add({ targets: marker, y: ty - 6, duration: 700, yoyo: true, repeat: -1, ease: "Sine.inOut" }); } });
     } else if (marker && wr.chapterDone) {
       // arrived in a new chapter: the marker drops onto the first node
@@ -433,17 +449,14 @@ export class MapScene extends Phaser.Scene {
   private rewardToast(wr: WinReturn) {
     const { W } = this.v;
     const rankLine = wr.rankUp > 0;
-    const tw = 330, th = rankLine ? 104 : 80;
+    const note = !rankLine && (wr.chapterDone || wr.allDone);
+    const tw = 330, th = rankLine || note ? 108 : 80;
     const top = this.v.top + 6 + 54 + 22 + 15 + 10; // just under the chapter/star pill
     // scene-level (not inside the header container, whose panels would draw over it), pinned below the header while scrolling
     const c = this.add.container(W / 2, this.scrollY + top + th / 2 - 30).setDepth(140).setAlpha(0);
     (c as any).pinY = top + th / 2;
-    const g = this.add.graphics();
-    g.fillStyle(0x000000, 0.4).fillRoundedRect(-tw / 2 + 2, -th / 2 + 4, tw, th, 16);
-    g.fillStyle(0x1a0f2e, 0.95).fillRoundedRect(-tw / 2, -th / 2, tw, th, 16);
-    g.fillStyle(0x3a2360, 0.55).fillRoundedRect(-tw / 2 + 4, -th / 2 + 4, tw - 8, th * 0.42, 12);
-    g.lineStyle(2.5, GOLD, 1).strokeRoundedRect(-tw / 2, -th / 2, tw, th, 16);
-    g.lineStyle(1, 0xffe08a, 0.45).strokeRoundedRect(-tw / 2 + 4, -th / 2 + 4, tw - 8, th - 8, 12);
+    // v0.7.4: ornate carved-gold frame (same art as the level HUD) instead of a thin-line box
+    const g = ornateFrame(this, -tw / 2, -th / 2, tw, th, "hud");
     c.add(g);
     const titleStr = wr.daily ? "Trial Complete!" : wr.boss ? "Boss Defeated!" : "Level " + wr.id + " Complete!";
     const title = goldText(text(this, wr.daily ? 0 : -34, -th / 2 + 20, titleStr, 17, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 }));
@@ -467,8 +480,13 @@ export class MapScene extends Phaser.Scene {
     xpT.x = x;
     c.add([scoreT, coin, goldT, xpT]);
     if (rankLine) c.add(goldText(text(this, 0, th / 2 - 18, "★ Party Rank " + wr.rankUp + "! ★", 15, { fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 })));
-    else if (wr.allDone) c.add(text(this, 0, th / 2 + 16, "All chapters complete! More regions coming soon.", 12, { color: "#ffe7a6", stroke: "#000", strokeThickness: 3 }));
-    else if (wr.chapterDone) c.add(text(this, 0, th / 2 + 16, "New chapter unlocked: " + CHAPTERS[this.chapter - 1].name + "!", 12, { color: "#ffe7a6", stroke: "#000", strokeThickness: 3 }));
+    else if (wr.allDone || wr.chapterDone) {
+      // v0.7.4: the unlock line now sits inside the frame, on its own gold-lettered strip, instead of loose text over the map
+      const msg = wr.allDone ? "All chapters complete! More regions coming soon." : "New chapter unlocked: " + CHAPTERS[this.chapter - 1].name + "!";
+      const lt = goldText(text(this, 0, th / 2 - 20, msg, 13, { fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 }));
+      if (lt.width > tw - 56) lt.setScale((tw - 56) / lt.width);
+      c.add(lt);
+    }
     (this as any).rewardBanner = c;
     c.setScale(0.85);
     this.tweens.add({ targets: c, alpha: 1, scale: 1, duration: 280, ease: "Back.out" });
