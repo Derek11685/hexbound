@@ -259,7 +259,7 @@ export function makeTextures(scene: Phaser.Scene) {
     for (let i = 0; i < 18; i++) { const a = ang[(i * 5) % N], r = 30 + ((i * 37) % 140); const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r; ctx.fillStyle = "rgba(255,255,255,0.95)"; ctx.shadowBlur = 6; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, Math.PI * 2); ctx.fill(); }
     ctx.restore();
   });
-  canvasTex(scene, "arrowhead", 64, 64, (ctx) => { ctx.fillStyle = "#fff"; ctx.shadowColor = "#fff"; ctx.shadowBlur = 8; ctx.beginPath(); ctx.moveTo(14, 12); ctx.lineTo(50, 32); ctx.lineTo(14, 52); ctx.lineTo(24, 32); ctx.closePath(); ctx.fill(); });
+  canvasTex(scene, "arrowhead", 64, 64, (ctx) => { ctx.beginPath(); ctx.moveTo(12, 10); ctx.lineTo(54, 32); ctx.lineTo(12, 54); ctx.lineTo(24, 32); ctx.closePath(); ctx.lineJoin = "round"; ctx.lineWidth = 7; ctx.strokeStyle = "#052a36"; ctx.stroke(); const g = ctx.createLinearGradient(12, 10, 12, 54); g.addColorStop(0, "#e8fffb"); g.addColorStop(1, "#4fe6ff"); ctx.fillStyle = g; ctx.fill(); });
   canvasTex(scene, "coin", 64, 64, (ctx) => {
     const g = ctx.createRadialGradient(26, 22, 4, 32, 32, 30); g.addColorStop(0, "#fff7c8"); g.addColorStop(0.45, "#ffcc33"); g.addColorStop(1, "#a8650a");
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(32, 32, 26, 0, Math.PI * 2); ctx.fill();

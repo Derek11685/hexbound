@@ -7,9 +7,10 @@ import { sfx } from "../audio/sfx";
 import { economy, BoosterId } from "../meta/economy";
 import { CHAPTERS, CHESTS, chestState, openChest, BOOSTERS, PRE_BOOSTERS, dailyAvailable, DAILY_ID, levelById, maxChapter, CHAPTER_STYLE, CHAPTER_ROADS, CHAPTER_WORLD } from "../meta/progression";
 import { LevelDef, COLORS } from "../engine/types";
+import { ownedRelics, unclaimedRelics } from "../meta/relics";
 
 /** Passed from a won level (v0.7.1) so the map can celebrate without a popup. */
-export interface WinReturn { id: number; stars: number; score: number; gold: number; xp: number; booster?: string; rankUp: number; boss: boolean; daily: boolean; chapterDone: boolean; allDone: boolean; }
+export interface WinReturn { id: number; stars: number; score: number; gold: number; xp: number; booster?: string; rankUp: number; boss: boolean; daily: boolean; chapterDone: boolean; allDone: boolean; relic?: string; hero?: string; }
 
 export class MapScene extends Phaser.Scene {
   private v!: View;
@@ -41,6 +42,13 @@ export class MapScene extends Phaser.Scene {
     this.winReturnState = null;
   }
 
+  /** v0.8: chapter world maps are big, so only the current chapter's painting is loaded (and the others freed). */
+  preload() {
+    const keysFor = (c: number) => { const w = CHAPTER_WORLD[c]; if (!w) return []; return w.parts ? Array.from({ length: w.parts }, (_, i) => w.tex + "abcd"[i]) : [w.tex]; };
+    for (const c of Object.keys(CHAPTER_WORLD).map(Number)) if (c !== this.chapter) for (const k of keysFor(c)) if (this.textures.exists(k)) this.textures.remove(k);
+    for (const k of keysFor(this.chapter)) if (!this.textures.exists(k)) this.load.image(k, "assets/v2/" + k + ".webp");
+  }
+
   create() {
     this.v = setupView(this);
     const { W, H } = this.v;
@@ -51,14 +59,18 @@ export class MapScene extends Phaser.Scene {
     sfx.musicFor(ch.id, "map");
     // v0.7.4: tall painted world per chapter (road ~2x longer than before), scaled so the whole road fits the screen width
     const world = CHAPTER_WORLD[ch.id] ?? CHAPTER_WORLD[1];
-    const tex = this.textures.exists(world.tex) ? world.tex : ch.map;
-    const srcH = this.textures.get(tex).getSourceImage().height;
-    const bgS = Math.max(world.scale, W / this.textures.get(tex).getSourceImage().width);
+    const texKeys = world.parts ? Array.from({ length: world.parts }, (_, i) => world.tex + "abcd"[i]) : [world.tex];
+    const keys = texKeys.every((k) => this.textures.exists(k)) ? texKeys : [ch.map];
+    const srcs = keys.map((k) => this.textures.get(k).getSourceImage() as HTMLImageElement);
+    const srcW = srcs[0].width, srcH = srcs.reduce((a, im) => a + im.height, 0);
+    const bgS = Math.max(world.scale, W / srcW);
     this.WH = Math.max(H, srcH * bgS);
     const WH = this.WH;
-    this.popup = null; this.nodes = []; this.chestNodes = []; this.nodeStars = new Map(); this.marker = null;
-    const bg = this.add.image(W / 2, WH / 2, tex);
-    bg.setScale(bgS);
+    this.popup = null; this.nodes = []; this.chestNodes = []; this.nodeStars = new Map(); this.marker = null; this.dots = [];
+    // stacked texture parts (top part first) behave like one image centred in the world
+    const parts: Phaser.GameObjects.Image[] = [];
+    { let y0 = WH / 2 - (srcH * bgS) / 2; for (let i = 0; i < keys.length; i++) { const im = this.add.image(W / 2, y0, keys[i]).setOrigin(0.5, 0).setScale(bgS); parts.push(im); y0 += srcs[i].height * bgS - 0.5; } }
+    const bg = { x: W / 2, y: WH / 2, width: srcW, height: srcH, scaleX: bgS };
     const vign = this.add.image(W / 2, WH / 2, "vignette").setDisplaySize(W * 1.2, WH * 1.05).setAlpha(0.7);
     void vign;
 
@@ -76,7 +88,7 @@ export class MapScene extends Phaser.Scene {
       let dx = 0;
       if (hi - lo <= W - 8) dx = (W / 2) - (lo + hi) / 2; else dx = (W / 2) - (lo + hi) / 2;
       dx = Phaser.Math.Clamp(dx, W - (W / 2 + half), 0 - (W / 2 - half));
-      if (dx) { bg.x += dx; roadPts.forEach((p) => (p.x += dx)); }
+      if (dx) { bg.x += dx; parts.forEach((im) => (im.x += dx)); roadPts.forEach((p) => (p.x += dx)); }
     }
     const painted = new Phaser.Curves.Spline(roadPts);
     const plen = painted.getLength();
@@ -113,19 +125,19 @@ export class MapScene extends Phaser.Scene {
     this.nodeLen = [];
     for (let i = 0; i < n - 1; i++) this.nodeLen.push(prevLen * i / (n - 2));
     this.nodeLen.push(total);
-    const curve = new Phaser.Curves.Spline(pts);
-    // subtle dotted trail that lets the painted road show through
-    const road = this.add.graphics();
-    const trail = painted.getSpacedPoints(Math.floor(painted.getLength() / 14));
-    trail.forEach((p) => road.fillStyle(0xfff2c4, 0.55).fillCircle(p.x, p.y, 2.4));
+    // v0.8: no glow line any more - a dotted trail along the painted road; dots up to the current level glow gold
+    this.ensureDot();
     const unlockedUpTo = save.unlocked;
-    // glowing trail over the completed part of the road
-    const doneIdx = LEVELS.findIndex((l) => l.id === Math.min(unlockedUpTo, LEVELS[n - 1].id));
-    if (doneIdx > 0) {
-      const glow = this.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
-      const sub = curve.getSpacedPoints(Math.floor(curve.getLength() / 6)).filter((_, i, arr) => i / arr.length <= doneIdx / (n - 1));
-      sub.forEach((p) => glow.fillStyle(0xffd36b, 0.18).fillCircle(p.x, p.y, 8));
+    const curIdx0 = LEVELS.findIndex((l) => l.id === Math.min(unlockedUpTo, LEVELS[n - 1].id));
+    const litTo = curIdx0 >= 0 ? this.nodeLen[curIdx0] : 0;
+    for (let L = 0; L <= total + 0.1; L += 17) {
+      const p = atLen(L);
+      if (pts.some((q, qi) => Math.hypot(q.x - p.x, q.y - p.y) < (qi === n - 1 ? 44 : 29))) continue; // never under a node
+      const glow = this.add.image(p.x, p.y, "glow").setDisplaySize(20, 20).setTint(0xffc94a).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+      const img = this.add.image(p.x, p.y, "mapdot");
+      this.dots.push({ L, img, glow });
     }
+    this.lightDots(litTo);
 
     this.add.particles(0, 0, "spark", { x: { min: 0, max: W }, y: { min: 0, max: WH }, lifespan: 4000, speed: { min: 4, max: 14 }, scale: { start: 0.3, end: 0 }, alpha: { start: 0.9, end: 0 }, tint: style.motes, blendMode: "ADD", frequency: 90 });
 
@@ -145,6 +157,9 @@ export class MapScene extends Phaser.Scene {
       }
       this.makeChest(best.x, best.y, cdef.id, cdef.stars);
     }
+
+    // v0.8: chest plates never show through under the pinned header
+    this.headerCut = this.v.top + 6 + 64 + 22 + 15 + 14;
 
     // Lumi marker above the current level
     const ci = LEVELS.findIndex((l) => l.id === currentId);
@@ -207,6 +222,14 @@ export class MapScene extends Phaser.Scene {
     if (this.chapter < CHAPTERS.length) {
       const locked = this.chapter + 1 > maxCh;
       this.header.add(this.arrowBtn(W - ax, ry, aw, locked ? "🔒 CH " + (this.chapter + 1) : "CH " + (this.chapter + 1) + " ▸", () => locked ? this.toast("Defeat " + (this.chapter ? (CHAPTERS[this.chapter - 1].levels.at(-1)?.boss?.name ?? "the boss") : "the boss") + " to reach " + CHAPTERS[this.chapter].name) : this.go("Map", { chapter: this.chapter + 1 })));
+    }
+    // v0.8: Trophy Hall (boss relics) - round gold button under the next-chapter arrow, red dot when relic gold is waiting
+    {
+      const ow = ownedRelics();
+      const tb = iconButton(this, W - M - 22, ry + 46, 19, ow.length ? ow[ow.length - 1].icon : "relic_dragon", () => { if (!this.popup) this.go("Trophy", { chapter: this.chapter }); });
+      if (!ow.length) ((tb as any).icon as Phaser.GameObjects.Image).setTint(0x3a3050);
+      this.header.add(tb);
+      if (unclaimedRelics().length) { const dot = this.add.circle(15, -15, 6.5, 0xff3b3b).setStrokeStyle(2, 0xffffff); tb.add(dot); this.tweens.add({ targets: dot, scale: 1.3, duration: 500, yoyo: true, repeat: -1 }); }
     }
     // bottom bar: gold, heroes, daily
     // bottom bar: [gold] [HEROES] [DAILY] on the same grid, above the home indicator
@@ -273,6 +296,28 @@ export class MapScene extends Phaser.Scene {
     g.generateTexture("coin_ui", 64, 64); g.destroy();
   }
   private go(scene: string, data?: object) { goScene(this, scene, data); }
+  private dots: { L: number; img: Phaser.GameObjects.Image; glow: Phaser.GameObjects.Image; lit?: boolean }[] = [];
+  private headerCut = 0;
+  /** Test/debug: how many trail dots are lit. */
+  litDots() { return this.dots.filter((d) => d.lit).length; }
+  private ensureDot() {
+    if (this.textures.exists("mapdot")) return;
+    const g = this.make.graphics({}, false);
+    g.fillStyle(0x000000, 0.45).fillCircle(9, 10, 6.5);
+    g.fillStyle(0xffffff, 1).fillCircle(9, 9, 5.2);
+    g.generateTexture("mapdot", 18, 19); g.destroy();
+  }
+  private lightDots(upTo: number, pop = false) {
+    for (const d of this.dots) {
+      const on = d.L <= upTo + 0.5;
+      if (on === d.lit) continue;
+      d.lit = on;
+      if (on) {
+        d.img.setTint(0xffd56a).setScale(1.05).setAlpha(1); d.glow.setAlpha(0.85);
+        if (pop) { d.img.setScale(1.9); this.tweens.add({ targets: d.img, scale: 1.05, duration: 260, ease: "Back.out" }); }
+      } else { d.img.setTint(0x3a3050).setScale(0.8).setAlpha(0.75); d.glow.setAlpha(0); }
+    }
+  }
   private pinBanner() {
     const c = (this as any).rewardBanner as Phaser.GameObjects.Container | null;
     if (c && c.active) c.y = this.scrollY + (c as any).pinY + ((c as any).slide ?? 0);
@@ -281,6 +326,7 @@ export class MapScene extends Phaser.Scene {
     setupView(this, this.scrollY);
     if (this.header) this.header.y = this.scrollY;
     if (this.backdrop) this.backdrop.y = this.scrollY;
+    for (const cn of this.chestNodes) cn.c.setVisible(cn.y + 50 - this.scrollY > this.headerCut);
     this.pinBanner();
   }
 
@@ -298,7 +344,9 @@ export class MapScene extends Phaser.Scene {
       if (!unlocked) { img.setTint(0x555060); frame.setTint(0x777777); }
       c.add([ring, frame, img]);
       this.tweens.add({ targets: ring, alpha: 0.15, duration: 1100, yoyo: true, repeat: -1 });
-      c.add(text(this, 0, -r - 18, "BOSS", 13, { fontStyle: "900", color: "#ffd0ff", stroke: "#2a0040", strokeThickness: 4 }));
+      // v0.8: BOSS ribbon sits under the portrait (below its stars) so the hero marker above never stacks on it
+      const rib = this.add.graphics(); rib.fillStyle(0x2a0040, 0.92).fillRoundedRect(-28, r + 22, 56, 20, 10); rib.lineStyle(1.5, 0xd9a0ff, 1).strokeRoundedRect(-28, r + 22, 56, 20, 10);
+      c.add([rib, text(this, 0, r + 32, "BOSS", 12, { fontStyle: "900", color: "#ffd0ff", stroke: "#2a0040", strokeThickness: 3 })]);
     } else {
       const done = (save.stars[def.id] ?? 0) > 0;
       const img = this.add.image(0, 0, unlocked ? "node" : "node_locked").setDisplaySize(r * 2.3, r * 2.3);
@@ -435,7 +483,8 @@ export class MapScene extends Phaser.Scene {
       // start the camera on the node we are leaving, then follow the marker
       this.scrollY = Phaser.Math.Clamp(from.y - this.v.H * 0.55, 0, this.scrollMax); this.applyScroll();
       const delay = 250 + state.starsPopped * 220;
-      this.tweens.addCounter({ from: 0, to: 1, delay, duration: 900, ease: "Sine.inOut", onStart: () => sfx.whoosh(), onUpdate: (tw) => { const v = tw.getValue() ?? 0; const q = curve.getPoint(v); marker.setPosition(q.x, q.y - Math.abs(Math.sin(v * Math.PI * 3)) * 6); const tgt = Phaser.Math.Clamp(q.y - this.v.H * 0.5, 0, this.scrollMax); this.scrollY += (tgt - this.scrollY) * 0.12; this.applyScroll(); },
+      this.lightDots(L0);
+      this.tweens.addCounter({ from: 0, to: 1, delay, duration: 900, ease: "Sine.inOut", onStart: () => sfx.whoosh(), onUpdate: (tw) => { const v = tw.getValue() ?? 0; const q = curve.getPoint(v); this.lightDots(L0 + (L1 - L0) * v, true); marker.setPosition(q.x, q.y - Math.abs(Math.sin(v * Math.PI * 3)) * 6); const tgt = Phaser.Math.Clamp(q.y - this.v.H * 0.5, 0, this.scrollMax); this.scrollY += (tgt - this.scrollY) * 0.12; this.applyScroll(); },
         onComplete: () => { marker.setPosition(to.x, ty); state.moved = true; sfx.star(1); this.tweens.add({ targets: marker, y: ty - 6, duration: 700, yoyo: true, repeat: -1, ease: "Sine.inOut" }); } });
     } else if (marker && wr.chapterDone) {
       // arrived in a new chapter: the marker drops onto the first node
@@ -450,7 +499,8 @@ export class MapScene extends Phaser.Scene {
     const { W } = this.v;
     const rankLine = wr.rankUp > 0;
     const note = !rankLine && (wr.chapterDone || wr.allDone);
-    const tw = 330, th = rankLine || note ? 108 : 80;
+    const extras = [wr.relic ? "Relic won: " + wr.relic + "!" : "", wr.hero ? wr.hero + " joins your party!" : ""].filter(Boolean);
+    const tw = 330, th = (rankLine || note ? 108 : 80) + extras.length * 24;
     const top = this.v.top + 6 + 54 + 22 + 15 + 10; // just under the chapter/star pill
     // scene-level (not inside the header container, whose panels would draw over it), pinned below the header while scrolling
     const c = this.add.container(W / 2, this.scrollY + top + th / 2 - 30).setDepth(140).setAlpha(0);
@@ -487,13 +537,19 @@ export class MapScene extends Phaser.Scene {
       if (lt.width > tw - 56) lt.setScale((tw - 56) / lt.width);
       c.add(lt);
     }
+    extras.forEach((m, i) => {
+      const y = (rankLine || note ? th / 2 - 44 : th / 2 - 20) - (extras.length - 1 - i) * 24;
+      const lt = text(this, 0, y, m, 13, { fontStyle: "900", color: i === 0 && wr.relic ? "#ffd0ff" : "#ffb98a", stroke: "#1a0b04", strokeThickness: 4 });
+      if (lt.width > tw - 56) lt.setScale((tw - 56) / lt.width);
+      c.add(lt);
+    });
     (this as any).rewardBanner = c;
     c.setScale(0.85);
     this.tweens.add({ targets: c, alpha: 1, scale: 1, duration: 280, ease: "Back.out" });
     const slide = { v: -30 };
     this.tweens.add({ targets: slide, v: 0, duration: 280, ease: "Back.out", onUpdate: () => { (c as any).slide = slide.v; this.pinBanner(); } });
     if (wr.gold) this.time.delayedCall(350, () => sfx.coins());
-    this.tweens.add({ targets: c, alpha: 0, delay: 2300, duration: 400, onComplete: () => { c.destroy(); (this as any).rewardBanner = null; } });
+    this.tweens.add({ targets: c, alpha: 0, delay: extras.length ? 3800 : 2300, duration: 400, onComplete: () => { c.destroy(); (this as any).rewardBanner = null; } });
   }
 
   private toast(msg: string) {

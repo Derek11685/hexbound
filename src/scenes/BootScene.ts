@@ -58,6 +58,8 @@ export class BootScene extends Phaser.Scene {
     if (params.has("daily")) this.scene.start("Level", { id: DAILY_ID });
     else if (lvl) this.scene.start("Level", { id: lvl });
     else if (params.has("heroes")) this.scene.start("Heroes");
+    else if (params.has("party")) this.scene.start("Party", { back: "Map" });
+    else if (params.has("trophy")) this.scene.start("Trophy");
     else this.scene.start(params.has("map") ? "Map" : "Title", { chapter: Number(params.get("chapter")) || undefined });
   }
 }

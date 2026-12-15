@@ -1,0 +1,116 @@
+import Phaser from "phaser";
+import { setupView, text, goldText, View, goScene, settleCam } from "../ui/view";
+import { button, iconButton, drawBack, panel, GOLD, circleTexture } from "../ui/widgets";
+import { save, persist } from "../meta/save";
+import { sfx } from "../audio/sfx";
+import { HEROES, HERO_UNLOCK } from "../engine/game";
+
+export const HERO_KEYS = ["hero_aldric", "hero_lumi", "hero_borin", "hero_valka"];
+/** A hero is recruitable once the boss that frees them is beaten (Valka: Morwenna, level 105). Retroactive. */
+export function heroUnlocked(h: number) { const lv = HERO_UNLOCK[h]; return !lv || save.unlocked > lv || (save.stars[lv] ?? 0) > 0; }
+
+/** v0.8: choose 3 of the unlocked heroes for every level. */
+export class PartyScene extends Phaser.Scene {
+  private v!: View;
+  private chapter = 1;
+  private back = "Heroes";
+  private pick: number[] = [];
+  constructor() { super("Party"); }
+  init(d: { chapter?: number; back?: string }) { this.chapter = d?.chapter ?? save.chapter ?? 1; this.back = d?.back ?? "Heroes"; this.pick = [...(save.party ?? [0, 1, 2])]; }
+  /** Test/debug */
+  state() { return { pick: [...this.pick] }; }
+  create() {
+    this.v = setupView(this);
+    const { W, H } = this.v;
+    sfx.music("map");
+    const bg = this.add.image(W / 2, H / 2, "title_bg"); bg.setScale(Math.max(W / bg.width, H / bg.height) * 1.05);
+    this.add.image(W / 2, H / 2, "vignette").setDisplaySize(W * 1.15, H * 1.05).setAlpha(0.9);
+    this.add.particles(0, 0, "spark", { x: { min: 0, max: W }, y: { min: 0, max: H }, lifespan: 4000, speed: { min: 4, max: 14 }, scale: { start: 0.3, end: 0 }, alpha: { start: 0.9, end: 0 }, tint: [0xffd36b, 0xc77dff], blendMode: "ADD", frequency: 120 });
+    const top = this.v.top + 4;
+    panel(this, 52, top, W - 104, 64, "topbar");
+    goldText(text(this, W / 2, top + 24, "Choose Your Party", 20, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 }));
+    const sub = text(this, W / 2, top + 47, "", 11, { color: "#e7d3a3" });
+    iconButton(this, 28, top + 32, 17, drawBack, () => this.leave());
+    // 2x2 grid of hero cards
+    const gy0 = top + 84, bottomY = H - this.v.bottom - 12;
+    const cw = (W - 30) / 2, chh = Math.min(250, (bottomY - 120 - gy0) / 2 - 8);
+    const cards: { c: Phaser.GameObjects.Container; frame: Phaser.GameObjects.Graphics; badge: Phaser.GameObjects.Container; i: number }[] = [];
+    const confirm = button(this, W / 2, bottomY - 30, 220, 50, "CONFIRM", () => this.confirm(), "gold", 20);
+    const slots: Phaser.GameObjects.Container[] = [];
+    const sy = bottomY - 92;
+    for (let k = 0; k < 3; k++) slots.push(this.add.container(W / 2 + (k - 1) * 70, sy));
+    const refresh = () => {
+      sub.setText(this.pick.length + " / 3 heroes chosen");
+      confirm.setAlpha(this.pick.length === 3 ? 1 : 0.5);
+      for (const cd of cards) {
+        const at = this.pick.indexOf(cd.i);
+        const on = at >= 0;
+        cd.frame.clear();
+        cd.frame.lineStyle(on ? 4 : 2, on ? 0xffd36b : 0x6a5a88, 1).strokeRoundedRect(-cw / 2 + 2, -chh / 2 + 2, cw - 4, chh - 4, 16);
+        if (on) cd.frame.lineStyle(10, 0xffd36b, 0.18).strokeRoundedRect(-cw / 2 - 2, -chh / 2 - 2, cw + 4, chh + 4, 18);
+        cd.badge.setVisible(on);
+        (cd.badge.list[1] as Phaser.GameObjects.Text).setText(String(at + 1));
+      }
+      slots.forEach((s, k) => {
+        s.removeAll(true);
+        const h = this.pick[k];
+        const g = this.add.graphics(); g.fillStyle(0x140a24, 0.95).fillCircle(0, 0, 27); g.lineStyle(2.5, h === undefined ? 0x6a5a88 : GOLD, 1).strokeCircle(0, 0, 27);
+        s.add(g);
+        if (h !== undefined) s.add(this.add.image(0, 0, circleTexture(this, HERO_KEYS[h])).setDisplaySize(48, 48));
+        else s.add(text(this, 0, 0, "?", 20, { fontStyle: "900", color: "#6a5a88" }));
+      });
+    };
+    HEROES.forEach((hero, i) => {
+      const cx = 10 + cw / 2 + (i % 2) * (cw + 10), cy = gy0 + chh / 2 + Math.floor(i / 2) * (chh + 10);
+      const unlocked = heroUnlocked(i);
+      const c = this.add.container(cx, cy);
+      const back = this.add.graphics();
+      back.fillStyle(0x000000, 0.45).fillRoundedRect(-cw / 2 + 3, -chh / 2 + 6, cw, chh, 16);
+      back.fillGradientStyle(0x2a1648, 0x2a1648, 0x120a22, 0x120a22, 0.96, 0.96, 0.96, 0.96).fillRoundedRect(-cw / 2, -chh / 2, cw, chh, 16);
+      const ps = Math.min(cw - 50, chh - 96);
+      const glow = this.add.image(0, -chh / 2 + 14 + ps / 2, "glow").setDisplaySize(ps * 1.6, ps * 1.6).setTint(hero.tint).setBlendMode(Phaser.BlendModes.ADD).setAlpha(unlocked ? 0.45 : 0.1);
+      const ring = this.add.graphics(); ring.fillStyle(0x140a24, 1).fillCircle(0, -chh / 2 + 14 + ps / 2, ps / 2 + 4); ring.lineStyle(3, unlocked ? GOLD : 0x4a3f5e, 1).strokeCircle(0, -chh / 2 + 14 + ps / 2, ps / 2 + 4);
+      const face = this.add.image(0, -chh / 2 + 14 + ps / 2, circleTexture(this, HERO_KEYS[i])).setDisplaySize(ps, ps);
+      const frame = this.add.graphics();
+      c.add([back, glow, ring, face, frame]);
+      const ny = -chh / 2 + 14 + ps + 20;
+      const nm = goldText(text(this, 0, ny, hero.name, 14, { fontStyle: "900", stroke: "#1a0b04", strokeThickness: 3 })); if (nm.width > cw - 16) nm.setScale((cw - 16) / nm.width);
+      c.add(nm);
+      c.add(text(this, 0, ny + 18, hero.title, 10.5, { color: "#e7d3a3" }));
+      c.add(text(this, 0, ny + 36, hero.element + "  ·  " + hero.spell, 10.5, { fontStyle: "900", color: "#" + hero.tint.toString(16).padStart(6, "0"), stroke: "#000", strokeThickness: 2 }));
+      if (unlocked) c.add(text(this, 0, ny + 54, "Level " + (save.heroLevels[i] ?? 1), 10.5, { color: "#ffffff" }));
+      if (!unlocked) {
+        face.setTint(0x1c1628); glow.setAlpha(0.08);
+        const lk = this.add.image(0, -chh / 2 + 14 + ps / 2, "lock").setDisplaySize(40, 40);
+        c.add([lk, text(this, 0, ny + 54, "Defeat Morwenna to recruit", 10, { color: "#ffb98a" })]);
+      }
+      const badge = this.add.container(cw / 2 - 20, -chh / 2 + 20);
+      const bgc = this.add.graphics(); bgc.fillStyle(0xffd36b, 1).fillCircle(0, 0, 14); bgc.lineStyle(2, 0x1a0b04, 1).strokeCircle(0, 0, 14);
+      badge.add([bgc, text(this, 0, 0, "1", 15, { fontStyle: "900", color: "#1a0b04" })]);
+      c.add(badge);
+      c.setSize(cw, chh).setInteractive({ useHandCursor: true });
+      c.on("pointerup", () => {
+        if (!unlocked) { sfx.invalid(); this.tweens.add({ targets: c, x: cx + 6, duration: 50, yoyo: true, repeat: 2 }); return; }
+        const at = this.pick.indexOf(i);
+        if (at >= 0) { if (this.pick.length <= 1) { sfx.invalid(); return; } this.pick.splice(at, 1); sfx.click(); }
+        else { if (this.pick.length >= 3) this.pick.shift(); this.pick.push(i); sfx.select(); this.tweens.add({ targets: c, scale: 1.05, duration: 110, yoyo: true }); }
+        refresh();
+      });
+      cards.push({ c, frame, badge, i });
+      c.setAlpha(0).setScale(0.9);
+      this.tweens.add({ targets: c, alpha: 1, scale: 1, delay: 80 + i * 70, duration: 320, ease: "Back.out" });
+    });
+    text(this, W / 2, sy - 42, "YOUR PARTY", 11, { fontStyle: "900", color: "#e7d3a3" });
+    refresh();
+    this.cameras.main.fadeIn(300, 5, 3, 12);
+  }
+  update() { settleCam(this); }
+  private confirm() {
+    if (this.pick.length !== 3) { sfx.invalid(); return; }
+    save.party = [...this.pick];
+    if (!save.seenTutorials.includes("party")) save.seenTutorials.push("party");
+    persist(); sfx.create(); this.cameras.main.flash(200, 255, 230, 160);
+    this.time.delayedCall(220, () => this.leave());
+  }
+  private leave() { goScene(this, this.back, { chapter: this.chapter }, { fade: 250, zoom: false }); }
+}

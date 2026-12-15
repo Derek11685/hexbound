@@ -6,12 +6,12 @@
    "id": 106,
    "chapter": 6,
    "name": "Oasis Gate",
-   "moves": 25,
+   "moves": 17,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    8000,
+    28000,
+    40500
    ],
    "goals": [
     {
@@ -36,12 +36,12 @@
    "id": 107,
    "chapter": 6,
    "name": "Palm Shade",
-   "moves": 25,
+   "moves": 16,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    12000,
+    27500,
+    40500
    ],
    "goals": [
     {
@@ -70,12 +70,12 @@
    "id": 108,
    "chapter": 6,
    "name": "Merchant Road",
-   "moves": 25,
+   "moves": 12,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    9000,
+    23500,
+    32000
    ],
    "goals": [
     {
@@ -107,12 +107,12 @@
    "id": 109,
    "chapter": 6,
    "name": "Camel Caravan",
-   "moves": 25,
+   "moves": 12,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    9000,
+    23500,
+    38500
    ],
    "goals": [
     {
@@ -146,12 +146,12 @@
    "id": 110,
    "chapter": 6,
    "name": "Shifting Sands",
-   "moves": 25,
+   "moves": 15,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    12500,
+    32500,
+    37000
    ],
    "goals": [
     {
@@ -178,12 +178,12 @@
    "id": 111,
    "chapter": 6,
    "name": "Dune Sea",
-   "moves": 25,
+   "moves": 12,
    "colors": 6,
    "stars": [
-    1000,
     5000,
-    9000
+    20500,
+    29500
    ],
    "goals": [
     {
@@ -207,12 +207,12 @@
    "id": 112,
    "chapter": 6,
    "name": "Buried Statue",
-   "moves": 25,
+   "moves": 17,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    10500,
+    26500,
+    37000
    ],
    "goals": [
     {
@@ -239,12 +239,12 @@
    "id": 113,
    "chapter": 6,
    "name": "Gilded Ruins",
-   "moves": 25,
+   "moves": 14,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    15000,
+    29500,
+    41000
    ],
    "goals": [
     {
@@ -280,12 +280,12 @@
    "id": 114,
    "chapter": 6,
    "name": "Mirage Pools",
-   "moves": 25,
+   "moves": 15,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    19000,
+    39000,
+    49000
    ],
    "goals": [
     {
@@ -336,12 +336,12 @@
    "id": 115,
    "chapter": 6,
    "name": "Scarab Nest",
-   "moves": 25,
+   "moves": 20,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    11500,
+    32500,
+    45500
    ],
    "goals": [
     {
@@ -368,12 +368,12 @@
    "id": 116,
    "chapter": 6,
    "name": "Canyon Bridge",
-   "moves": 25,
+   "moves": 17,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    9000,
+    28500,
+    35500
    ],
    "goals": [
     {
@@ -407,12 +407,12 @@
    "id": 117,
    "chapter": 6,
    "name": "Cliff Dwellings",
-   "moves": 25,
+   "moves": 20,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    12000,
+    40500,
+    54000
    ],
    "goals": [
     {
@@ -439,12 +439,12 @@
    "id": 118,
    "chapter": 6,
    "name": "Sun Dial",
-   "moves": 25,
+   "moves": 17,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    29000,
+    56000,
+    73500
    ],
    "goals": [
     {
@@ -472,12 +472,12 @@
    "id": 119,
    "chapter": 6,
    "name": "Tomb of Kings",
-   "moves": 25,
+   "moves": 15,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    8000,
+    30000,
+    42000
    ],
    "goals": [
     {
@@ -504,12 +504,12 @@
    "id": 120,
    "chapter": 6,
    "name": "Obelisk Avenue",
-   "moves": 25,
+   "moves": 18,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    15500,
+    42500,
+    57000
    ],
    "goals": [
     {
@@ -548,12 +548,12 @@
    "id": 121,
    "chapter": 6,
    "name": "Sphinx Statues",
-   "moves": 25,
+   "moves": 15,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    8000,
+    22500,
+    34500
    ],
    "goals": [
     {
@@ -580,12 +580,12 @@
    "id": 122,
    "chapter": 6,
    "name": "Burning Braziers",
-   "moves": 25,
+   "moves": 19,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    17500,
+    41000,
+    53500
    ],
    "goals": [
     {
@@ -614,12 +614,12 @@
    "id": 123,
    "chapter": 6,
    "name": "Golden Hoard",
-   "moves": 25,
+   "moves": 13,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    14000,
+    31000,
+    44000
    ],
    "goals": [
     {
@@ -653,12 +653,12 @@
    "id": 124,
    "chapter": 6,
    "name": "Sandstorm Pass",
-   "moves": 25,
+   "moves": 13,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    14000,
+    33000,
+    41500
    ],
    "goals": [
     {
@@ -690,12 +690,12 @@
    "id": 125,
    "chapter": 6,
    "name": "Pyramid Steps",
-   "moves": 25,
+   "moves": 19,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    15000,
+    35000,
+    45500
    ],
    "goals": [
     {
@@ -729,12 +729,12 @@
    "id": 126,
    "chapter": 6,
    "name": "The Sand Sphinx",
-   "moves": 25,
+   "moves": 42,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    75500,
+    134500,
+    145000
    ],
    "goals": [
     {

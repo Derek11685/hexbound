@@ -7,8 +7,8 @@ import { sfx } from "../audio/sfx";
 import { save, persist, recordWin, flushSave } from "../meta/save";
 import { hooks, economy, BoosterId } from "../meta/economy";
 import { levelById, chapterOf, ALL_LEVELS, levelRewards, partyRank, BOOSTERS, IN_BOOSTERS, DAILY_ID, claimDaily, rankXp, CHAPTER_STYLE } from "../meta/progression";
-import { relicMods, relicByBoss } from "../meta/relics";
-import { Game, HEROES, CHARGE_MAX, ENEMIES, heroPower, AfterMove, BossAttack } from "../engine/game";
+import { relicMods, relicByBoss, claimRelic } from "../meta/relics";
+import { Game, HEROES, CHARGE_MAX, ENEMIES, heroPower, AfterMove, BossAttack, HERO_UNLOCK } from "../engine/game";
 import { StepResult, GravityResult, Blast } from "../engine/board";
 import { makeRng } from "../engine/rng";
 import { Gem, LevelDef, Pos, Special, key, COLORS, COLOR_ELEMENT, BossPhase } from "../engine/types";
@@ -79,6 +79,7 @@ export class LevelScene extends Phaser.Scene {
   private lBg!: Phaser.GameObjects.Layer; private lSlots!: Phaser.GameObjects.Layer; private lIce!: Phaser.GameObjects.Layer; private lGems!: Phaser.GameObjects.Layer; private lOver!: Phaser.GameObjects.Layer; private lFx!: Phaser.GameObjects.Layer; private lUi!: Phaser.GameObjects.Layer; private lTop!: Phaser.GameObjects.Layer;
   busy = true;
   private ended = false;
+  private winExtra: { relic?: string; hero?: string } = {};
   private selected: Pos | null = null;
   private selRing!: Phaser.GameObjects.Image;
   private downCell: Pos | null = null; private downX = 0; private downY = 0; private swiped = false;
@@ -109,7 +110,7 @@ export class LevelScene extends Phaser.Scene {
     this.views = new Map(); this.iceV = new Map(); this.stoneV = new Map(); this.chainV = new Map(); this.corruptV = new Map(); this.webV = new Map(); this.cocoonV = new Map(); this.armorV = new Map(); this.swampV = new Map(); this.gearV = []; this.portalV = [];
     this.heroes = []; this.fx = {}; this.colorFx = []; this.hud = {}; this.busy = true; this.ended = false; this.selected = null; this.shownScore = 0; this.hintTweens = [];
     this.mode = "none"; this.boosterBtns = {}; this.modeText = undefined;
-    this.party = (save.party ?? [0, 1, 2]).slice(0, 3); this.cloudV = new Map(); this.currentV = [];
+    this.party = (save.party ?? [0, 1, 2]).slice(0, 3); this.cloudV = new Map(); this.currentV = []; this.winExtra = {};
   }
 
   get isBoss() { return !!this.def.boss; }
@@ -318,12 +319,21 @@ export class LevelScene extends Phaser.Scene {
     const b = this.g.board;
     for (const row of this.def.currents ?? []) {
       const r = Math.abs(row) - 1, dir = row < 0 ? -1 : 1;
-      for (let c = 0; c < b.cols; c++) {
-        const cl = b.get(c, r); if (!cl) continue;
-        const p = this.pos(c, r);
-        const a = this.add.image(p.x + dir * this.S * 0.62, p.y + this.S * 0.62, "arrowhead").setDisplaySize(this.S * 0.5, this.S * 0.5).setTint(0x7fffe8).setAlpha(0.7).setBlendMode(Phaser.BlendModes.ADD).setAngle(dir > 0 ? 0 : 180);
-        this.lIce.add(a); this.currentV.push(a);
-        this.tweens.add({ targets: a, x: a.x + dir * 5, alpha: 0.25, duration: 700, yoyo: true, repeat: -1, delay: c * 90, ease: "Sine.inOut" });
+      // a glowing water channel under the row, with arrowheads riding the seams between gems
+      const band = this.add.graphics();
+      const cps: Phaser.Math.Vector2[] = [];
+      for (let c = 0; c < b.cols; c++) if (b.get(c, r)) cps.push(new Phaser.Math.Vector2(this.pos(c, r).x, this.pos(c, r).y));
+      if (cps.length > 1) {
+        band.lineStyle(this.S * 1.9, 0x2fd8ff, 0.22); band.strokePoints(cps, false);
+        band.lineStyle(this.S * 1.3, 0x7fffe8, 0.16); band.strokePoints(cps, false);
+        this.lIce.add(band); this.currentV.push(band as any);
+      }
+      for (let c = 0; c < b.cols - 1; c++) {
+        if (!b.get(c, r) || !b.get(c + 1, r)) continue;
+        const p = this.pos(c, r), q = this.pos(c + 1, r);
+        const a = this.add.image((p.x + q.x) / 2, (p.y + q.y) / 2, "arrowhead").setDisplaySize(this.S * 0.72, this.S * 0.72).setAlpha(1).setAngle(Phaser.Math.RadToDeg(Math.atan2(q.y - p.y, q.x - p.x)) + (dir > 0 ? 0 : 180));
+        this.lOver.add(a); this.currentV.push(a);
+        this.tweens.add({ targets: a, x: a.x + dir * 5, alpha: 0.7, duration: 650, yoyo: true, repeat: -1, delay: c * 80, ease: "Sine.inOut" });
       }
     }
   }
@@ -442,20 +452,25 @@ export class LevelScene extends Phaser.Scene {
   private styleKind(v: GemView) {
     const S = this.S, k = v.gem.kind;
     if (v.kindFx) { this.tweens.killTweensOf(v.kindFx.list); v.kindFx.destroy(); v.kindFx = undefined; }
+    const ex = (v as any).kindExtra as Phaser.GameObjects.GameObject[] | undefined;
+    if (ex) { this.tweens.killTweensOf(ex); ex.forEach((o) => o.destroy()); (v as any).kindExtra = undefined; }
     if (!k || v.gem.special !== Special.None) return;
     const c = this.add.container(0, 0);
     if (k === "golden") {
       const halo = this.add.image(0, 0, "glow").setDisplaySize(S * 2.4, S * 2.4).setTint(0xffd36b).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.55);
-      const coin = this.add.image(S * 0.48, -S * 0.46, "coin").setDisplaySize(S * 0.72, S * 0.72);
+      const coin = this.add.image(S * 0.5, -S * 0.48, "coin").setDisplaySize(S * 0.74, S * 0.74);
       const glint = this.add.image(-S * 0.25, -S * 0.3, "star4").setDisplaySize(S * 0.7, S * 0.7).setTint(0xfff6c8).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
-      c.add([halo, coin, glint]); v.box.addAt(c, 0); v.box.bringToTop(v.img); v.box.add([coin, glint]);
+      const ring = this.add.image(0, 0, "ring").setDisplaySize(S * 1.9, S * 1.9).setTint(0xffc83a).setAlpha(0.95);
+      c.add(halo); v.box.addAt(c, 0); v.box.add([ring, coin, glint]);
+      (v as any).kindExtra = [ring, coin, glint];
       v.img.setTint(0xfff0b0);
+      this.tweens.add({ targets: ring, alpha: 0.55, duration: 700, yoyo: true, repeat: -1, ease: "Sine.inOut" });
       this.tweens.add({ targets: halo, alpha: 0.25, duration: 700, yoyo: true, repeat: -1, ease: "Sine.inOut" });
       this.tweens.add({ targets: glint, alpha: 1, angle: 90, duration: 260, yoyo: true, repeat: -1, repeatDelay: 1400 + Math.random() * 900 });
     } else if (k === "lantern") {
       const halo = this.add.image(0, 0, "glow").setDisplaySize(S * 2.6, S * 2.6).setTint(0x8ffff0).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5);
-      const lamp = this.add.image(0, S * 0.05, "lantern").setDisplaySize(S * 0.95, S * 0.95);
-      c.add(halo); v.box.addAt(c, 0); v.box.add(lamp); c.add(lamp);
+      const lamp = this.add.image(0, S * 0.02, "lantern").setDisplaySize(S * 1.4, S * 1.4);
+      c.add(halo); v.box.addAt(c, 0); v.box.add(lamp); (v as any).kindExtra = [lamp];
       this.tweens.add({ targets: halo, alpha: 0.2, scale: halo.scale * 0.9, duration: 900, yoyo: true, repeat: -1, ease: "Sine.inOut" });
       this.tweens.add({ targets: lamp, y: lamp.y - 2, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     } else if (k === "mimic") {
@@ -680,7 +695,7 @@ export class LevelScene extends Phaser.Scene {
 
   // ================= HUD =================
   private goalIcon(icon: string, size: number): Phaser.GameObjects.Image {
-    const key = icon === "score" ? "ustar_p" : icon.startsWith("gem") ? icon : icon === "ice" ? "ice_p" : icon === "stone" ? "stone1" : icon === "armor" ? "armor2" : icon === "boss" ? (this.def.boss?.icon ?? "boss_icon") : icon;
+    const key = icon === "score" ? "ustar_p" : icon.startsWith("gem") ? icon : icon === "ice" ? "ice_p" : icon === "stone" ? "stone1" : icon === "armor" ? "armor2" : icon === "boss" ? (this.def.boss?.icon ?? "boss_icon") : icon === "golden" ? "coin" : icon;
     const hexish = ["ice", "stone", "corrupt", "web", "cocoon", "armor", "swamp", "sand", "coral", "cloud"].includes(icon);
     return this.add.image(0, 0, key).setDisplaySize(hexish ? size * 1.12 : size, hexish ? size * 0.97 : size);
   }
@@ -1672,6 +1687,9 @@ export class LevelScene extends Phaser.Scene {
       bombs: { tint: 0x9dff6a, orb: 0x7dff4a, title: "Hex Bombs!", sub: "Morwenna plants bog bombs" },
       portals: { tint: 0xc77dff, orb: 0x7dff4a, title: "Twisted Gates!", sub: "The portal exits swap places" },
       swamp: { tint: 0x9dff6a, orb: 0x6aff3a, title: "Bog Surge!", sub: "Swamp water rises over your gems" },
+      sand: { tint: 0xffd08a, orb: 0xffc060, title: "Sandstorm!", sub: "The Sphinx buries gems in sand" },
+      coral: { tint: 0x7fffe0, orb: 0x5af0d0, title: "Coral Grasp!", sub: "The Kraken Queen grows coral over your gems" },
+      clouds: { tint: 0xbfd8ff, orb: 0xdfeaff, title: "Storm Front!", sub: "The Lich rolls thunderclouds over the board" },
     };
     const L = look[K] ?? look.petrify;
     sfx.roar(this.def.boss?.roar ?? "roar_dragon"); buzz([60, 40, 80]);
@@ -1696,12 +1714,14 @@ export class LevelScene extends Phaser.Scene {
         orb.destroy();
         const ck = key(cl.c, cl.r);
         const pop = (o: Phaser.GameObjects.Image | Phaser.GameObjects.Container) => { const sc = o.scale; o.setScale(sc * 1.4).setAlpha(0); this.tweens.add({ targets: o, scale: sc, alpha: 1, duration: 200 }); };
-        if (K === "petrify" || K === "armor") {
+        if (K === "sand") { sfx.swampSpread(); const cv = this.makeCorrupt(p.x, p.y); this.corruptV.set(ck, cv); pop(cv); }
+        else if (K === "clouds") { sfx.whoosh(); if (!this.cloudV.has(ck)) { const cv = this.makeCloud(p.x, p.y); this.cloudV.set(ck, cv); pop(cv); } }
+        else if (K === "petrify" || K === "armor" || K === "coral") {
           const v = this.views.get(cl.gem.id); if (v) { this.views.delete(cl.gem.id); v.box.destroy(); }
-          if (K === "petrify") {
+          if (K === "petrify" || K === "coral") {
             sfx.petrify();
             const cs = this.cellSize();
-            const st = this.add.image(p.x, p.y, "stone1").setDisplaySize(cs.w * 1.02, cs.h * 1.02);
+            const st = this.add.image(p.x, p.y, this.stoneTex(1)).setDisplaySize(cs.w * 1.02, cs.h * 1.02);
             this.lOver.add(st); this.stoneV.set(ck, st); pop(st);
           } else { sfx.armorHit(false); const a = this.makeArmor(p.x, p.y, 2); this.armorV.set(ck, a); pop(a); }
         } else if (K === "web") { sfx.webSnap(); const w = this.makeWeb(p.x, p.y); this.webV.set(ck, w); pop(w); }
@@ -1843,7 +1863,11 @@ export class LevelScene extends Phaser.Scene {
     else {
       const first = !(save.stars[this.def.id] > 0);
       recordWin(this.def.id, stars, this.g.score, ALL_LEVELS[ALL_LEVELS.length - 1].id);
-      rewards = levelRewards(this.def, stars, this.g.kills, first);
+      rewards = levelRewards(this.def, stars, this.g.kills, first, this.g.kinds.golden);
+      // v0.8: first boss win drops its relic (one-time gold) and Morwenna's fall brings Valka to the party roster
+      const relic = first && this.def.boss ? relicByBoss(this.def.id) : undefined;
+      if (relic) { const g = claimRelic(relic.id); rewards.gold += g; this.winExtra.relic = relic.name; }
+      if (first && Object.values(HERO_UNLOCK).includes(this.def.id)) this.winExtra.hero = "Valka Emberheart";
     }
     hooks.levelWin(this.def.id, stars);
     // v0.7.1: no Victory popup. Save everything first, then go straight back to the map, which shows the
@@ -1863,6 +1887,7 @@ export class LevelScene extends Phaser.Scene {
         rankUp: rankAfter > rankBefore ? rankAfter : 0,
         boss: this.isBoss, daily: isDaily, chapterDone: !!nextDef && (nextDef.chapter ?? 1) !== (this.def.chapter ?? 1),
         allDone: !nextDef && !isDaily,
+        relic: this.winExtra.relic, hero: this.winExtra.hero,
       },
     });
   }

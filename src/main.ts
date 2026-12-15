@@ -6,6 +6,8 @@ import { BootScene } from "./scenes/BootScene";
 import { TitleScene } from "./scenes/TitleScene";
 import { MapScene } from "./scenes/MapScene";
 import { LevelScene } from "./scenes/LevelScene";
+import { PartyScene } from "./scenes/PartyScene";
+import { TrophyScene } from "./scenes/TrophyScene";
 import { HeroesScene } from "./scenes/HeroesScene";
 import { initialSize, watchViewport } from "./ui/viewport";
 import { inTransition } from "./ui/view";
@@ -25,7 +27,7 @@ const game = new Phaser.Game({
   render: { antialias: true, powerPreference: "high-performance" },
   input: { activePointers: 2 },
   fps: { target: 60 },
-  scene: [BootScene, TitleScene, MapScene, LevelScene, HeroesScene],
+  scene: [BootScene, TitleScene, MapScene, LevelScene, HeroesScene, PartyScene, TrophyScene],
 });
 
 let pendingSize: { w: number; h: number } | null = null;

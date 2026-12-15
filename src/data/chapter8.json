@@ -6,12 +6,12 @@
    "id": 148,
    "chapter": 8,
    "name": "Thunder Road",
-   "moves": 25,
+   "moves": 12,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    6000,
+    20000,
+    27500
    ],
    "goals": [
     {
@@ -36,12 +36,12 @@
    "id": 149,
    "chapter": 8,
    "name": "Lightning Rods",
-   "moves": 25,
+   "moves": 12,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    11000,
+    25000,
+    36000
    ],
    "goals": [
     {
@@ -70,12 +70,12 @@
    "id": 150,
    "chapter": 8,
    "name": "Shapeshift Pass",
-   "moves": 25,
+   "moves": 23,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    29500,
+    57000,
+    64500
    ],
    "goals": [
     {
@@ -107,12 +107,12 @@
    "id": 151,
    "chapter": 8,
    "name": "Chasm Bridge",
-   "moves": 25,
+   "moves": 12,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    11500,
+    27500,
+    37000
    ],
    "goals": [
     {
@@ -145,12 +145,12 @@
    "id": 152,
    "chapter": 8,
    "name": "Floating Isles",
-   "moves": 25,
+   "moves": 12,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    7000,
+    21000,
+    36000
    ],
    "goals": [
     {
@@ -174,12 +174,12 @@
    "id": 153,
    "chapter": 8,
    "name": "Rain Gutters",
-   "moves": 25,
+   "moves": 13,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    4500,
+    24500,
+    32500
    ],
    "goals": [
     {
@@ -206,12 +206,12 @@
    "id": 154,
    "chapter": 8,
    "name": "Gargoyle Ledge",
-   "moves": 25,
+   "moves": 14,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    18000,
+    38000,
+    41500
    ],
    "goals": [
     {
@@ -246,12 +246,12 @@
    "id": 155,
    "chapter": 8,
    "name": "Storm Battlements",
-   "moves": 25,
+   "moves": 12,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    7500,
+    24500,
+    32500
    ],
    "goals": [
     {
@@ -278,12 +278,12 @@
    "id": 156,
    "chapter": 8,
    "name": "Blue Braziers",
-   "moves": 25,
+   "moves": 12,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    6500,
+    19000,
+    33000
    ],
    "goals": [
     {
@@ -316,12 +316,12 @@
    "id": 157,
    "chapter": 8,
    "name": "Drawbridge",
-   "moves": 25,
+   "moves": 12,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    8000,
+    20000,
+    35500
    ],
    "goals": [
     {
@@ -367,12 +367,12 @@
    "id": 158,
    "chapter": 8,
    "name": "Spiral Stair",
-   "moves": 25,
+   "moves": 16,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    33000,
+    62000,
+    69500
    ],
    "goals": [
     {
@@ -406,12 +406,12 @@
    "id": 159,
    "chapter": 8,
    "name": "Iron Gates",
-   "moves": 25,
+   "moves": 12,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    9000,
+    25000,
+    35000
    ],
    "goals": [
     {
@@ -441,12 +441,12 @@
    "id": 160,
    "chapter": 8,
    "name": "Tempest Tower",
-   "moves": 25,
+   "moves": 16,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    13500,
+    32500,
+    41500
    ],
    "goals": [
     {
@@ -473,12 +473,12 @@
    "id": 161,
    "chapter": 8,
    "name": "Mirror Hall",
-   "moves": 25,
+   "moves": 17,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    16000,
+    44000,
+    57500
    ],
    "goals": [
     {
@@ -515,12 +515,12 @@
    "id": 162,
    "chapter": 8,
    "name": "Charged Spires",
-   "moves": 25,
+   "moves": 12,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    8500,
+    25500,
+    35500
    ],
    "goals": [
     {
@@ -549,12 +549,12 @@
    "id": 163,
    "chapter": 8,
    "name": "Courtyard of Storms",
-   "moves": 25,
+   "moves": 12,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    11000,
+    25000,
+    40500
    ],
    "goals": [
     {
@@ -587,12 +587,12 @@
    "id": 164,
    "chapter": 8,
    "name": "Bailey of Ash",
-   "moves": 25,
+   "moves": 12,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    8500,
+    24500,
+    30000
    ],
    "goals": [
     {
@@ -619,12 +619,12 @@
    "id": 165,
    "chapter": 8,
    "name": "Lich's Library",
-   "moves": 25,
+   "moves": 15,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    17000,
+    43000,
+    61000
    ],
    "goals": [
     {
@@ -662,12 +662,12 @@
    "id": 166,
    "chapter": 8,
    "name": "Throne Approach",
-   "moves": 25,
+   "moves": 12,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    11500,
+    27500,
+    36000
    ],
    "goals": [
     {
@@ -694,12 +694,12 @@
    "id": 167,
    "chapter": 8,
    "name": "Eye of the Storm",
-   "moves": 25,
+   "moves": 12,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    19000,
+    42000,
+    54000
    ],
    "goals": [
     {
@@ -734,12 +734,12 @@
    "id": 168,
    "chapter": 8,
    "name": "The Storm Lich",
-   "moves": 25,
+   "moves": 49,
    "colors": 6,
    "stars": [
-    1000,
-    5000,
-    9000
+    88500,
+    160000,
+    165000
    ],
    "goals": [
     {

@@ -28,7 +28,10 @@ export function migrate(s: SaveData): SaveData {
   while (hl.length < HERO_COUNT) hl.push(1);
   s.heroLevels = hl;
   const p = Array.isArray(s.party) ? s.party.filter((n, i, a) => Number.isInteger(n) && n >= 0 && n < HERO_COUNT && a.indexOf(n) === i) : [];
-  s.party = p.length === 3 ? p : [0, 1, 2];
+  // Valka (hero 3) only joins once Morwenna (level 105) has fallen
+  const valka = (s.unlocked ?? 1) > 105 || ((s.stars ?? {})[105] ?? 0) > 0;
+  const q = valka ? p : p.filter((n) => n !== 3);
+  s.party = q.length === 3 ? q : [0, 1, 2];
   if (!Array.isArray(s.relicsClaimed)) s.relicsClaimed = [];
   return s;
 }

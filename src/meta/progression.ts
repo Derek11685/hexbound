@@ -1,3 +1,4 @@
+import { relicMods } from "./relics";
 // Everything the player earns through play: gold, XP, hero levels, star chests, daily challenge.
 import { save, persist, totalStars } from "./save";
 import { economy, BoosterId } from "./economy";
@@ -90,10 +91,11 @@ export function upgradeHero(h: number) {
   save.gold -= upgradeCost(save.heroLevels[h]); save.heroLevels[h]++; persist(); return true;
 }
 
-export function levelRewards(def: LevelDef, stars: number, kills: number, firstClear: boolean) {
+export function levelRewards(def: LevelDef, stars: number, kills: number, firstClear: boolean, golden = 0) {
   const boss = !!def.boss;
-  const gold = Math.round((30 + 15 * stars + 10 * kills + (boss ? 200 : 0)) * (firstClear ? 1 : 0.5));
-  const xp = Math.round((25 + 10 * stars + (boss ? 120 : 0)) * (firstClear ? 1 : 0.5));
+  // v0.8: relic bonuses (Dragonscale Amulet +10% gold, Bog Witch's Orb +10% XP) and golden gems (5 gold, 10 with the Sphinx Ankh)
+  const gold = Math.round((30 + 15 * stars + 10 * kills + (boss ? 200 : 0)) * (firstClear ? 1 : 0.5) * relicMods.goldMul()) + golden * relicMods.goldenGold();
+  const xp = Math.round((25 + 10 * stars + (boss ? 120 : 0)) * (firstClear ? 1 : 0.5) * relicMods.xpMul());
   save.gold += gold; save.xp += xp; persist();
   return { gold, xp };
 }
