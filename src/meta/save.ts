@@ -10,29 +10,104 @@ export interface SaveData {
   party?: number[];
   /** v0.8: relics whose one-time gold has been collected */
   relicsClaimed?: string[];
+  /** v0.9: levels per chapter (40). Saves without this (or < 40) are migrated from 21 levels/chapter. */
+  lpc?: number;
+  /** v0.9: Royal Match style lives system (5 max, 30 min regen) */
+  lives?: number;
+  livesAt?: number;
+  unlimitedLivesUntil?: number;
+  /** v0.9: Beta Mode toggle in Settings so Derek is never blocked while playtesting */
+  betaUnlimitedLives?: boolean;
 }
 const KEY = "hexbound.save.v1";
 const ECON_KEY = "hexbound.economy.v1"; // booster inventory lives beside the save; backed up with it
 function freshSave(): SaveData {
   const reduced = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  return { shake: reduced ? "off" : "low", musicVol: 0.8, sfxVol: 1, v: 1, stars: {}, best: {}, unlocked: 1, sfx: true, music: true, seenTutorials: [], gold: 0, xp: 0, heroLevels: [1, 1, 1, 1], party: [0, 1, 2], relicsClaimed: [], chests: [], daily: { date: "", done: false }, chapter: 1, starter: false };
+  return { shake: reduced ? "off" : "low", musicVol: 0.8, sfxVol: 1, v: 1, stars: {}, best: {}, unlocked: 1, sfx: true, music: true, seenTutorials: [], gold: 0, xp: 0, heroLevels: [1, 1, 1, 1], party: [0, 1, 2], relicsClaimed: [], chests: [], daily: { date: "", done: false }, chapter: 1, starter: false, lpc: 40, lives: 5, livesAt: Date.now(), unlimitedLivesUntil: 0, betaUnlimitedLives: false };
 }
 function parseSave(raw: string | null): SaveData | null {
   if (!raw) return null;
   try { const j = JSON.parse(raw); if (!j || typeof j !== "object" || Array.isArray(j)) return null; return migrate({ ...freshSave(), ...j }); } catch { return null; }
 }
-/** v0.8 save migration: 4 hero levels, a valid 3-hero party, relic claims. Old saves load unchanged otherwise. */
+/** Map a pre-v0.9 level ID (21 levels/chapter, 1..168) cleanly onto the v0.9 40-level/chapter layout (1..320). */
+export function mapOldLevelId(oldId: number): number {
+  if (oldId <= 0) return 1;
+  if (oldId > 168) return 321;
+  const ch = Math.floor((oldId - 1) / 21);
+  const local = ((oldId - 1) % 21) + 1;
+  if (local === 21) return ch * 40 + 40; // chapter boss -> level 40
+  const mappedLocal = Math.min(39, Math.max(1, Math.round(((local - 1) / 20) * 38) + 1));
+  return ch * 40 + mappedLocal;
+}
+
+/** v0.9 save migration: 21->40 levels/chapter (preserving every beaten chapter, boss, star, relic, Valka & gold), 4 hero levels, valid party, lives. */
 export const HERO_COUNT = 4;
 export function migrate(s: SaveData): SaveData {
+  // 1) Migrate 21-level/chapter progress -> 40-level/chapter (idempotent via s.lpc === 40)
+  if (!s.lpc || s.lpc < 40) {
+    const oldStars = s.stars ?? {};
+    const oldBest = s.best ?? {};
+    const oldUnlocked = typeof s.unlocked === "number" && s.unlocked >= 1 ? Math.floor(s.unlocked) : 1;
+    const hasProgress = oldUnlocked > 1 || Object.keys(oldStars).length > 0 || Object.keys(oldBest).length > 0;
+    if (hasProgress) {
+      const newStars: Record<number, number> = {};
+      for (const [k, v] of Object.entries(oldStars)) {
+        const oid = Number(k);
+        if (Number.isFinite(oid) && oid >= 1 && typeof v === "number" && v > 0) {
+          const nid = mapOldLevelId(oid);
+          newStars[nid] = Math.max(newStars[nid] ?? 0, Math.min(3, Math.floor(v)));
+        }
+      }
+      const newBest: Record<number, number> = {};
+      for (const [k, v] of Object.entries(oldBest)) {
+        const oid = Number(k);
+        if (Number.isFinite(oid) && oid >= 1 && typeof v === "number" && v > 0) {
+          const nid = mapOldLevelId(oid);
+          newBest[nid] = Math.max(newBest[nid] ?? 0, Math.floor(v));
+        }
+      }
+      let newUnlocked: number;
+      if (oldUnlocked > 168) {
+        newUnlocked = 321;
+      } else {
+        const ch = Math.floor((oldUnlocked - 1) / 21);
+        const local = ((oldUnlocked - 1) % 21) + 1;
+        if (local === 1) newUnlocked = ch * 40 + 1; // cleanly at start of newly unlocked chapter
+        else if (local === 21) newUnlocked = ch * 40 + 40; // at chapter boss
+        else newUnlocked = mapOldLevelId(oldUnlocked);
+      }
+      // Guarantee every previously beaten chapter boss stays beaten and never locks behind unplayed levels
+      for (let ch = 1; ch <= 8; ch++) {
+        const oldBoss = ch * 21;
+        const newBoss = ch * 40;
+        if (oldUnlocked > oldBoss || (oldStars[oldBoss] ?? 0) > 0) {
+          if (!newStars[newBoss]) newStars[newBoss] = Math.max(1, oldStars[oldBoss] ?? 1);
+          if (newUnlocked <= newBoss) newUnlocked = newBoss + 1;
+        }
+      }
+      s.stars = newStars;
+      s.best = newBest;
+      s.unlocked = newUnlocked;
+    }
+    s.lpc = 40;
+  }
+
+  // 2) Hero levels & active 3-hero party (Valka unlocks once Morwenna at level 200 has fallen)
   const hl = Array.isArray(s.heroLevels) ? s.heroLevels.map((n) => (typeof n === "number" && n >= 1 ? Math.floor(n) : 1)) : [];
   while (hl.length < HERO_COUNT) hl.push(1);
   s.heroLevels = hl;
   const p = Array.isArray(s.party) ? s.party.filter((n, i, a) => Number.isInteger(n) && n >= 0 && n < HERO_COUNT && a.indexOf(n) === i) : [];
-  // Valka (hero 3) only joins once Morwenna (level 105) has fallen
-  const valka = (s.unlocked ?? 1) > 105 || ((s.stars ?? {})[105] ?? 0) > 0;
+  const valka = (s.unlocked ?? 1) > 200 || ((s.stars ?? {})[200] ?? 0) > 0;
   const q = valka ? p : p.filter((n) => n !== 3);
   s.party = q.length === 3 ? q : [0, 1, 2];
   if (!Array.isArray(s.relicsClaimed)) s.relicsClaimed = [];
+
+  // 3) Lives defaults
+  if (typeof s.lives !== "number" || !Number.isFinite(s.lives)) s.lives = 5;
+  s.lives = Math.max(0, Math.min(5, Math.floor(s.lives)));
+  if (typeof s.livesAt !== "number" || !Number.isFinite(s.livesAt)) s.livesAt = Date.now();
+  if (typeof s.unlimitedLivesUntil !== "number" || !Number.isFinite(s.unlimitedLivesUntil)) s.unlimitedLivesUntil = 0;
+  if (typeof s.betaUnlimitedLives !== "boolean") s.betaUnlimitedLives = false;
   return s;
 }
 function load(): SaveData {

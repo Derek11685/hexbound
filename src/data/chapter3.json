@@ -1,761 +1,1373 @@
 {
- "chapter": 3,
- "name": "Webwood Hollow",
- "levels": [
-  {
-   "id": 43,
-   "chapter": 3,
-   "name": "Silken Threshold",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    4000,
-    15500,
-    27500
-   ],
-   "goals": [
+  "chapter": 3,
+  "name": "Webwood Hollow",
+  "levels": [
     {
-     "type": "web"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "owowowow",
-    "wowowowo",
-    "owowowow",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "tutorial": "web",
-   "weak": 0
-  },
-  {
-   "id": 44,
-   "chapter": 3,
-   "name": "Spinner's Path",
-   "moves": 21,
-   "colors": 6,
-   "stars": [
-    17500,
-    38000,
-    48500
-   ],
-   "goals": [
-    {
-     "type": "web"
-    },
-    {
-     "type": "collect",
-     "color": 0,
-     "count": 48
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "owoooowo",
-    "oowoowow",
-    "ooowwooo",
-    "oowoowoo",
-    "owooooww",
-    "ooooooow",
-    "oooowooo"
-   ],
-   "weak": 0
-  },
-  {
-   "id": 45,
-   "chapter": 3,
-   "name": "Lantern Moss",
-   "moves": 21,
-   "colors": 6,
-   "stars": [
-    20500,
-    36500,
-    44000
-   ],
-   "goals": [
-    {
-     "type": "score",
-     "target": 30000
-    }
-   ],
-   "layout": [
-    "ooo..ooo",
-    "oooooooo",
-    "ooowwooo",
-    "woooooow",
-    "owoooowo",
-    "woooooow",
-    "ooowwooo",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "weak": 3
-  },
-  {
-   "id": 46,
-   "chapter": 3,
-   "name": "Cocoon Grove",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    11500,
-    24500,
-    35500
-   ],
-   "goals": [
-    {
-     "type": "cocoon"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "okokkoko",
-    "oooooooo",
-    "ookookoo",
-    "kooooook",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "tutorial": "cocoon",
-   "weak": 0
-  },
-  {
-   "id": 47,
-   "chapter": 3,
-   "name": "Tangled Roots",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    6000,
-    21000,
-    31500
-   ],
-   "goals": [
-    {
-     "type": "web"
-    },
-    {
-     "type": "stone"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "ooooowoo",
-    "ooowooww",
-    "wowwwowo",
-    "wwowowow",
-    "wowowowo",
-    "oooooooo",
-    "osssssso",
-    "oooooooo"
-   ],
-   "weak": 2
-  },
-  {
-   "id": 48,
-   "chapter": 3,
-   "name": "Hatchling Nest",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    19000,
-    41500,
-    53500
-   ],
-   "goals": [
-    {
-     "type": "cocoon"
-    },
-    {
-     "type": "web"
-    },
-    {
-     "type": "collect",
-     "color": 2,
-     "count": 48
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "ooooowwo",
-    "oowkwwoo",
-    "okwkkwwk",
-    "kwkwwkok",
-    "oowwwook",
-    "woooowkk",
-    "kowoowok",
-    "okokkwoo"
-   ],
-   "weak": 0
-  },
-  {
-   "id": 49,
-   "chapter": 3,
-   "name": "Mothlight Glade",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    10500,
-    25000,
-    33500
-   ],
-   "goals": [
-    {
-     "type": "ice"
-    },
-    {
-     "type": "web"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "wowooooo",
-    "wowowowo",
-    "owwwowww",
-    "woowwooo",
-    "iiiiiiii",
-    "iiiiiiii",
-    "iiiiiiii",
-    "oooooooo"
-   ],
-   "weak": 1
-  },
-  {
-   "id": 50,
-   "chapter": 3,
-   "name": "Widow's Watch",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    4500,
-    19500,
-    30500
-   ],
-   "goals": [
-    {
-     "type": "corrupt"
-    },
-    {
-     "type": "web"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "owowwwww",
-    "wowowowo",
-    "oooooooo",
-    "oooxxwoo",
-    "owooooow",
-    "oooowooo",
-    "owowowow",
-    "ooooooow"
-   ],
-   "weak": 4
-  },
-  {
-   "id": 51,
-   "chapter": 3,
-   "name": "Silk Bridge",
-   "moves": 15,
-   "colors": 6,
-   "stars": [
-    4500,
-    13000,
-    17500
-   ],
-   "goals": [
-    {
-     "type": "web"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "owooowoo",
-    "wwwwwwww",
-    "ooo..woo",
-    "oww.owwo",
-    "wow..woo",
-    "wwwwwwww",
-    "ooooooow",
-    "ooooowoo"
-   ],
-   "weak": 0
-  },
-  {
-   "id": 52,
-   "chapter": 3,
-   "name": "Hollow Bark",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    19000,
-    45000,
-    57000
-   ],
-   "goals": [
-    {
-     "type": "cocoon"
-    },
-    {
-     "type": "chain"
-    },
-    {
-     "type": "collect",
-     "color": 1,
-     "count": 48
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "kkoookoo",
-    "okooookk",
-    "oooccooo",
-    "cocoococ",
-    "oookkokk",
-    "okoooooo",
-    "ookkkkoo",
-    "kokkoook"
-   ],
-   "weak": 5
-  },
-  {
-   "id": 53,
-   "chapter": 3,
-   "name": "Whispering Pines",
-   "moves": 19,
-   "colors": 6,
-   "stars": [
-    17500,
-    43500,
-    54500
-   ],
-   "goals": [
-    {
-     "type": "collect",
-     "color": 3,
-     "count": 30
-    },
-    {
-     "type": "collect",
-     "color": 1,
-     "count": 48
-    }
-   ],
-   "layout": [
-    ".oooooo.",
-    "owowowow",
-    "wowowowo",
-    "owowowow",
-    "wowowowo",
-    "owowowow",
-    "wowowowo",
-    "owowowow",
-    "oooooooo"
-   ],
-   "weak": 3
-  },
-  {
-   "id": 54,
-   "chapter": 3,
-   "name": "Gossamer Falls",
-   "moves": 13,
-   "colors": 6,
-   "stars": [
-    5000,
-    20500,
-    26500
-   ],
-   "goals": [
-    {
-     "type": "web"
-    }
-   ],
-   "layout": [
-    "ooo..ooo",
-    "owowoooo",
-    "wwwoowww",
-    "wwwoowww",
-    "wwwwowww",
-    "wwwowwww",
-    "wwwowwww",
-    "wowwwoow",
-    "oooowwoo"
-   ],
-   "weak": 0
-  },
-  {
-   "id": 55,
-   "chapter": 3,
-   "name": "Eggsac Cavern",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    13500,
-    36500,
-    57000
-   ],
-   "goals": [
-    {
-     "type": "cocoon"
-    },
-    {
-     "type": "ice"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "okoookok",
-    "ookkokok",
-    "okkoookk",
-    "okokkook",
-    "oooooooo",
-    "IIIIIIII",
-    "IIIIIIII",
-    "IIIIIIII"
-   ],
-   "weak": 1
-  },
-  {
-   "id": 56,
-   "chapter": 3,
-   "name": "Spinneret Spire",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    10000,
-    24500,
-    34500
-   ],
-   "goals": [
-    {
-     "type": "web"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooowo",
-    "wowowwww",
-    "owowowow",
-    "wowttowo",
-    "wwwwowow",
-    "wwwowowo",
-    "owowowow",
-    "wooowwwo"
-   ],
-   "runeBombs": {
-    "every": 18,
-    "timer": 10,
-    "max": 2
-   },
-   "weak": 2
-  },
-  {
-   "id": 57,
-   "chapter": 3,
-   "name": "Moonsilk Maze",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    9500,
-    29500,
-    35000
-   ],
-   "goals": [
-    {
-     "type": "web"
-    },
-    {
-     "type": "collect",
-     "color": 2,
-     "count": 25
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oowwoooo",
-    "oooowooo",
-    "owoooowo",
-    "oowoowoo",
-    "wwooowww",
-    "owwwwwow",
-    "owoooooo",
-    "oooowwoo"
-   ],
-   "portals": [
-    [
-     [
-      0,
-      1
-     ],
-     [
-      7,
-      7
-     ]
-    ],
-    [
-     [
-      7,
-      1
-     ],
-     [
-      0,
-      7
-     ]
-    ]
-   ],
-   "weak": 2
-  },
-  {
-   "id": 58,
-   "chapter": 3,
-   "name": "Venom Glen",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    23500,
-    45500,
-    54500
-   ],
-   "goals": [
-    {
-     "type": "corrupt"
-    },
-    {
-     "type": "cocoon"
-    },
-    {
-     "type": "collect",
-     "color": 3,
-     "count": 51
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooook",
-    "kookkooo",
-    "okkokkok",
-    "kokooook",
-    "oookkkoo",
-    "oooooook",
-    "xkokooox",
-    "ooooookk"
-   ],
-   "weak": 4
-  },
-  {
-   "id": 59,
-   "chapter": 3,
-   "name": "Shroud Hollow",
-   "moves": 14,
-   "colors": 6,
-   "stars": [
-    7000,
-    28500,
-    34000
-   ],
-   "goals": [
-    {
-     "type": "web"
-    },
-    {
-     "type": "stone"
-    },
-    {
-     "type": "chain"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooowo",
-    "ooooowow",
-    "owoccwwo",
-    "owooowoo",
-    "wwwoowow",
-    "wooooowo",
-    "wwcoocoo",
-    "ooSSSSwo"
-   ],
-   "weak": 0
-  },
-  {
-   "id": 60,
-   "chapter": 3,
-   "name": "Brood Chamber",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    23500,
-    50000,
-    63000
-   ],
-   "goals": [
-    {
-     "type": "cocoon"
-    },
-    {
-     "type": "collect",
-     "color": 0,
-     "count": 58
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "ooookkkk",
-    "kokookkk",
-    "okoooooo",
-    "okkkkokk",
-    "ookookok",
-    "kkkkokok",
-    "oookkkoo",
-    "ookkokok"
-   ],
-   "weak": 5
-  },
-  {
-   "id": 61,
-   "chapter": 3,
-   "name": "Thousand Eyes",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    11000,
-    28000,
-    37500
-   ],
-   "goals": [
-    {
-     "type": "web"
-    },
-    {
-     "type": "ice"
-    },
-    {
-     "type": "collect",
-     "color": 0,
-     "count": 25
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "wooowoww",
-    "wwwwowww",
-    "wowowwww",
-    "wwowowow",
-    "oowoooww",
-    "iiiiiiii",
-    "iiiiiiii",
-    "iiiiiiii"
-   ],
-   "weak": 0
-  },
-  {
-   "id": 62,
-   "chapter": 3,
-   "name": "Widow's Gate",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    19500,
-    43000,
-    54000
-   ],
-   "goals": [
-    {
-     "type": "web"
-    },
-    {
-     "type": "cocoon"
-    },
-    {
-     "type": "stone"
-    },
-    {
-     "type": "collect",
-     "color": 4,
-     "count": 48
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "wkwokokw",
-    "wkwowkwo",
-    "wwokkkkk",
-    "wwwwwwww",
-    "kkwkwwkw",
-    "wkwwwowo",
-    "kwkkowwo",
-    "soksskws"
-   ],
-   "weak": 0
-  },
-  {
-   "id": 63,
-   "chapter": 3,
-   "name": "Widow of the Webwood",
-   "moves": 31,
-   "colors": 6,
-   "stars": [
-    52500,
-    93500,
-    108500
-   ],
-   "goals": [
-    {
-     "type": "boss"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "kooooook",
-    "oooooooo",
-    "oooooooo",
-    "oookkooo",
-    "oooooooo"
-   ],
-   "tutorial": "widow",
-   "boss": {
-    "name": "Widow of the Webwood",
-    "hp": 8500,
-    "attackEvery": 3,
-    "attackCount": 3,
-    "weak": 0,
-    "art": "boss_widow",
-    "icon": "widow_icon",
-    "roar": "roar_widow",
-    "bg": "webwood_bg",
-    "attack": "web",
-    "phases": [
-     {
-      "at": 1,
-      "name": "Silk Snare",
-      "attacks": [
-       "web"
+      "id": 81,
+      "chapter": 3,
+      "name": "Silken Threshold",
+      "moves": 17,
+      "colors": 6,
+      "stars": [
+        5000,
+        18500,
+        32500
       ],
-      "attackEvery": 3,
-      "attackCount": 3
-     },
-     {
-      "at": 0.5,
-      "name": "Brood Frenzy",
-      "text": "She spins faster and smothers more gems!",
-      "attacks": [
-       "web"
+      "goals": [
+        {
+          "type": "web"
+        }
       ],
-      "attackEvery": 2,
-      "attackCount": 4
-     }
-    ]
-   }
-  }
- ]
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "owowowow",
+        "wowowowo",
+        "owowowow",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "tutorial": "web",
+      "weak": 0
+    },
+    {
+      "id": 82,
+      "chapter": 3,
+      "name": "Spinner's Path",
+      "moves": 21,
+      "colors": 6,
+      "stars": [
+        17500,
+        38000,
+        48500
+      ],
+      "goals": [
+        {
+          "type": "web"
+        },
+        {
+          "type": "collect",
+          "color": 0,
+          "count": 48
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "owoooowo",
+        "oowoowow",
+        "ooowwooo",
+        "oowoowoo",
+        "owooooww",
+        "ooooooow",
+        "oooowooo"
+      ],
+      "weak": 0
+    },
+    {
+      "id": 83,
+      "chapter": 3,
+      "name": "Lantern Moss",
+      "moves": 21,
+      "colors": 6,
+      "stars": [
+        20500,
+        36500,
+        44000
+      ],
+      "goals": [
+        {
+          "type": "score",
+          "target": 30000
+        }
+      ],
+      "layout": [
+        "ooo..ooo",
+        "oooooooo",
+        "ooowwooo",
+        "woooooow",
+        "owoooowo",
+        "woooooow",
+        "ooowwooo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "weak": 3
+    },
+    {
+      "id": 84,
+      "chapter": 3,
+      "name": "Cocoon Grove",
+      "moves": 16,
+      "colors": 6,
+      "stars": [
+        13500,
+        28500,
+        41000
+      ],
+      "goals": [
+        {
+          "type": "cocoon"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "okokkoko",
+        "oooooooo",
+        "ookookoo",
+        "kooooook",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "tutorial": "cocoon",
+      "weak": 0
+    },
+    {
+      "id": 85,
+      "chapter": 3,
+      "name": "Gossamer Trail",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        11500,
+        22500,
+        34000
+      ],
+      "goals": [
+        {
+          "type": "cocoon"
+        },
+        {
+          "type": "web"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "ooooooo.",
+        "oooowooo",
+        ".oookwwo",
+        "ookoowoo",
+        "oookook.",
+        "oooowooo",
+        ".ooooooo",
+        "oooooooo"
+      ],
+      "weak": 2
+    },
+    {
+      "id": 86,
+      "chapter": 3,
+      "name": "Tangled Roots",
+      "moves": 18,
+      "colors": 6,
+      "stars": [
+        7500,
+        25500,
+        38500
+      ],
+      "goals": [
+        {
+          "type": "web"
+        },
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "ooooowoo",
+        "ooowooww",
+        "wowwwowo",
+        "wwowowow",
+        "wowowowo",
+        "oooooooo",
+        "osssssso",
+        "oooooooo"
+      ],
+      "weak": 2
+    },
+    {
+      "id": 87,
+      "chapter": 3,
+      "name": "Silken Canopy",
+      "moves": 23,
+      "colors": 6,
+      "stars": [
+        11500,
+        22500,
+        34000
+      ],
+      "goals": [
+        {
+          "type": "web"
+        }
+      ],
+      "layout": [
+        "..oooo..",
+        ".oooooo.",
+        "woooooow",
+        "ow....ow",
+        "oowooooo",
+        "oooooooo",
+        "ooooooow",
+        "owoooowo",
+        ".oooooo."
+      ],
+      "weak": 4
+    },
+    {
+      "id": 88,
+      "chapter": 3,
+      "name": "Hatchling Nest",
+      "moves": 16,
+      "colors": 6,
+      "stars": [
+        22000,
+        48000,
+        62000
+      ],
+      "goals": [
+        {
+          "type": "cocoon"
+        },
+        {
+          "type": "web"
+        },
+        {
+          "type": "collect",
+          "color": 2,
+          "count": 48
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "ooooowwo",
+        "oowkwwoo",
+        "okwkkwwk",
+        "kwkwwkok",
+        "oowwwook",
+        "woooowkk",
+        "kowoowok",
+        "okokkwoo"
+      ],
+      "weak": 0
+    },
+    {
+      "id": 89,
+      "chapter": 3,
+      "name": "Tangled Boughs",
+      "moves": 26,
+      "colors": 6,
+      "stars": [
+        11500,
+        22500,
+        34000
+      ],
+      "goals": [
+        {
+          "type": "cocoon"
+        },
+        {
+          "type": "collect",
+          "color": 4,
+          "count": 22
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "oooooooo",
+        "oo.ko.ok",
+        "oooooook",
+        "oooooooo",
+        "oo.oo.ko",
+        "oooooook",
+        "oooooook",
+        ".oooooo."
+      ],
+      "weak": 0
+    },
+    {
+      "id": 90,
+      "chapter": 3,
+      "name": "Mothlight Glade",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        13500,
+        32500,
+        43000
+      ],
+      "goals": [
+        {
+          "type": "ice"
+        },
+        {
+          "type": "web"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "wowooooo",
+        "wowowowo",
+        "owwwowww",
+        "woowwooo",
+        "iiiiiiii",
+        "iiiiiiii",
+        "iiiiiiii",
+        "oooooooo"
+      ],
+      "weak": 1,
+      "difficulty": "hard"
+    },
+    {
+      "id": 91,
+      "chapter": 3,
+      "name": "Mothlight Dell",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        11500,
+        22500,
+        34000
+      ],
+      "goals": [
+        {
+          "type": "web"
+        },
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        "ooo..ooo",
+        "ooooooow",
+        "ooooowoo",
+        ".ooooow.",
+        "oosowoso",
+        "oooooooo",
+        "oowsoooo",
+        "sow..wso",
+        ".oooooo."
+      ],
+      "weak": 2
+    },
+    {
+      "id": 92,
+      "chapter": 3,
+      "name": "Widow's Watch",
+      "moves": 16,
+      "colors": 6,
+      "stars": [
+        5000,
+        22500,
+        35000
+      ],
+      "goals": [
+        {
+          "type": "corrupt"
+        },
+        {
+          "type": "web"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "owowwwww",
+        "wowowowo",
+        "oooooooo",
+        "oooxxwoo",
+        "owooooow",
+        "oooowooo",
+        "owowowow",
+        "ooooooow"
+      ],
+      "weak": 4
+    },
+    {
+      "id": 93,
+      "chapter": 3,
+      "name": "Venom Hollow",
+      "moves": 25,
+      "colors": 6,
+      "stars": [
+        12000,
+        23500,
+        35500
+      ],
+      "goals": [
+        {
+          "type": "cocoon"
+        },
+        {
+          "type": "web"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "owoooowo",
+        ".kookko.",
+        ".oooooo.",
+        "..oooo..",
+        ".oooooo.",
+        "ooooooww",
+        "ooookwok",
+        "..oooo.."
+      ],
+      "weak": 4
+    },
+    {
+      "id": 94,
+      "chapter": 3,
+      "name": "Silk Bridge",
+      "moves": 18,
+      "colors": 6,
+      "stars": [
+        5000,
+        14000,
+        19000
+      ],
+      "goals": [
+        {
+          "type": "web"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "owooowoo",
+        "wwwwwwww",
+        "ooo..woo",
+        "oww.owwo",
+        "wow..woo",
+        "wwwwwwww",
+        "ooooooow",
+        "ooooowoo"
+      ],
+      "weak": 0
+    },
+    {
+      "id": 95,
+      "chapter": 3,
+      "name": "Spindle Creek",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        12000,
+        23500,
+        35500
+      ],
+      "goals": [
+        {
+          "type": "web"
+        }
+      ],
+      "layout": [
+        "..oooo..",
+        "..oooo..",
+        "oowooooo",
+        "oowooowo",
+        "ooowowow",
+        "oooowooo",
+        "ooooowwo",
+        "..oowo..",
+        "..oooo.."
+      ],
+      "weak": 0
+    },
+    {
+      "id": 96,
+      "chapter": 3,
+      "name": "Hollow Bark",
+      "moves": 16,
+      "colors": 6,
+      "stars": [
+        22000,
+        52000,
+        66000
+      ],
+      "goals": [
+        {
+          "type": "cocoon"
+        },
+        {
+          "type": "chain"
+        },
+        {
+          "type": "collect",
+          "color": 1,
+          "count": 48
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "kkoookoo",
+        "okooookk",
+        "oooccooo",
+        "cocoococ",
+        "oookkokk",
+        "okoooooo",
+        "ookkkkoo",
+        "kokkoook"
+      ],
+      "weak": 5
+    },
+    {
+      "id": 97,
+      "chapter": 3,
+      "name": "Cobweb Arch",
+      "moves": 23,
+      "colors": 6,
+      "stars": [
+        12000,
+        23500,
+        35500
+      ],
+      "goals": [
+        {
+          "type": "cocoon"
+        },
+        {
+          "type": "collect",
+          "color": 0,
+          "count": 25
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "kko..ook",
+        "ooo..koo",
+        "oooooooo",
+        "oooooooo",
+        "kko..oko",
+        "oooooooo",
+        ".oooooo."
+      ],
+      "weak": 2
+    },
+    {
+      "id": 98,
+      "chapter": 3,
+      "name": "Whispering Pines",
+      "moves": 19,
+      "colors": 6,
+      "stars": [
+        17500,
+        43500,
+        54500
+      ],
+      "goals": [
+        {
+          "type": "collect",
+          "color": 3,
+          "count": 30
+        },
+        {
+          "type": "collect",
+          "color": 1,
+          "count": 48
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "owowowow",
+        "wowowowo",
+        "owowowow",
+        "wowowowo",
+        "owowowow",
+        "wowowowo",
+        "owowowow",
+        "oooooooo"
+      ],
+      "weak": 3
+    },
+    {
+      "id": 99,
+      "chapter": 3,
+      "name": "Shadowed Glen",
+      "moves": 28,
+      "colors": 6,
+      "stars": [
+        13500,
+        26500,
+        40000
+      ],
+      "goals": [
+        {
+          "type": "web"
+        },
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        "..oooo..",
+        ".owoooo.",
+        "ooooowos",
+        "ooooooos",
+        "wooswoos",
+        "oooooowo",
+        "ooosooow",
+        ".ooooww.",
+        "..oooo.."
+      ],
+      "weak": 4,
+      "difficulty": "hard"
+    },
+    {
+      "id": 100,
+      "chapter": 3,
+      "name": "Gossamer Falls",
+      "moves": 16,
+      "colors": 6,
+      "stars": [
+        5500,
+        22500,
+        29500
+      ],
+      "goals": [
+        {
+          "type": "web"
+        }
+      ],
+      "layout": [
+        "ooo..ooo",
+        "owowoooo",
+        "wwwoowww",
+        "wwwoowww",
+        "wwwwowww",
+        "wwwowwww",
+        "wwwowwww",
+        "wowwwoow",
+        "oooowwoo"
+      ],
+      "weak": 0
+    },
+    {
+      "id": 101,
+      "chapter": 3,
+      "name": "Broodmother's Path",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        12500,
+        24500,
+        37000
+      ],
+      "goals": [
+        {
+          "type": "cocoon"
+        },
+        {
+          "type": "web"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oowooooo",
+        ".oooook.",
+        "..ooko..",
+        ".wokooo.",
+        "okkooooo",
+        "ooooowow",
+        "oooookow",
+        ".oooooo."
+      ],
+      "weak": 0
+    },
+    {
+      "id": 102,
+      "chapter": 3,
+      "name": "Eggsac Cavern",
+      "moves": 18,
+      "colors": 6,
+      "stars": [
+        16500,
+        44500,
+        70000
+      ],
+      "goals": [
+        {
+          "type": "cocoon"
+        },
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "okoookok",
+        "ookkokok",
+        "okkoookk",
+        "okokkook",
+        "oooooooo",
+        "IIIIIIII",
+        "IIIIIIII",
+        "IIIIIIII"
+      ],
+      "weak": 1
+    },
+    {
+      "id": 103,
+      "chapter": 3,
+      "name": "Duskweave Mire",
+      "moves": 25,
+      "colors": 6,
+      "stars": [
+        12500,
+        24500,
+        37000
+      ],
+      "goals": [
+        {
+          "type": "web"
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "wooowoow",
+        "oooooowo",
+        "wwwooooo",
+        "oooooooo",
+        "ooowoowo",
+        "woooowoo",
+        "ooooooow",
+        ".oooooo."
+      ],
+      "weak": 2
+    },
+    {
+      "id": 104,
+      "chapter": 3,
+      "name": "Spinneret Spire",
+      "moves": 16,
+      "colors": 6,
+      "stars": [
+        11500,
+        28500,
+        40000
+      ],
+      "goals": [
+        {
+          "type": "web"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooowo",
+        "wowowwww",
+        "owowowow",
+        "wowttowo",
+        "wwwwowow",
+        "wwwowowo",
+        "owowowow",
+        "wooowwwo"
+      ],
+      "runeBombs": {
+        "every": 18,
+        "timer": 10,
+        "max": 2
+      },
+      "weak": 2
+    },
+    {
+      "id": 105,
+      "chapter": 3,
+      "name": "Spinner's Crossing",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        14000,
+        27500,
+        41500
+      ],
+      "goals": [
+        {
+          "type": "cocoon"
+        },
+        {
+          "type": "collect",
+          "color": 2,
+          "count": 27
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "okookooo",
+        "ookkkooo",
+        "oooooooo",
+        "ooookooo",
+        "oooookoo",
+        "ooookooo",
+        "oooooooo"
+      ],
+      "weak": 4,
+      "difficulty": "hard"
+    },
+    {
+      "id": 106,
+      "chapter": 3,
+      "name": "Moonsilk Maze",
+      "moves": 18,
+      "colors": 6,
+      "stars": [
+        11500,
+        36000,
+        43000
+      ],
+      "goals": [
+        {
+          "type": "web"
+        },
+        {
+          "type": "collect",
+          "color": 2,
+          "count": 25
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oowwoooo",
+        "oooowooo",
+        "owoooowo",
+        "oowoowoo",
+        "wwooowww",
+        "owwwwwow",
+        "owoooooo",
+        "oooowwoo"
+      ],
+      "portals": [
+        [
+          [
+            0,
+            1
+          ],
+          [
+            7,
+            7
+          ]
+        ],
+        [
+          [
+            7,
+            1
+          ],
+          [
+            0,
+            7
+          ]
+        ]
+      ],
+      "weak": 2
+    },
+    {
+      "id": 107,
+      "chapter": 3,
+      "name": "Eerie Thicket",
+      "moves": 23,
+      "colors": 6,
+      "stars": [
+        13000,
+        25500,
+        38500
+      ],
+      "goals": [
+        {
+          "type": "web"
+        },
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "oooowooo",
+        "oooooows",
+        "o.oooo.o",
+        "ooooooso",
+        "w.wooo.w",
+        "woooosow",
+        "oswwssoo",
+        "..oowo.."
+      ],
+      "weak": 0
+    },
+    {
+      "id": 108,
+      "chapter": 3,
+      "name": "Venom Glen",
+      "moves": 16,
+      "colors": 6,
+      "stars": [
+        27000,
+        52500,
+        63000
+      ],
+      "goals": [
+        {
+          "type": "corrupt"
+        },
+        {
+          "type": "cocoon"
+        },
+        {
+          "type": "collect",
+          "color": 3,
+          "count": 51
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooook",
+        "kookkooo",
+        "okkokkok",
+        "kokooook",
+        "oookkkoo",
+        "oooooook",
+        "xkokooox",
+        "ooooookk"
+      ],
+      "weak": 4
+    },
+    {
+      "id": 109,
+      "chapter": 3,
+      "name": "Cocoon Grove",
+      "moves": 28,
+      "colors": 6,
+      "stars": [
+        15000,
+        29500,
+        44500
+      ],
+      "goals": [
+        {
+          "type": "cocoon"
+        },
+        {
+          "type": "web"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooow.",
+        "owooooow",
+        ".okoooko",
+        "okoookoo",
+        "kwoowoo.",
+        "oooooooo",
+        ".ooookok",
+        "oooooooo"
+      ],
+      "weak": 2,
+      "difficulty": "super"
+    },
+    {
+      "id": 110,
+      "chapter": 3,
+      "name": "Shroud Hollow",
+      "moves": 18,
+      "colors": 6,
+      "stars": [
+        8000,
+        32500,
+        38500
+      ],
+      "goals": [
+        {
+          "type": "web"
+        },
+        {
+          "type": "stone"
+        },
+        {
+          "type": "chain"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooowo",
+        "ooooowow",
+        "owoccwwo",
+        "owooowoo",
+        "wwwoowow",
+        "wooooowo",
+        "wwcoocoo",
+        "ooSSSSwo"
+      ],
+      "weak": 0
+    },
+    {
+      "id": 111,
+      "chapter": 3,
+      "name": "Widow's Watch",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        13000,
+        25500,
+        38500
+      ],
+      "goals": [
+        {
+          "type": "web"
+        }
+      ],
+      "layout": [
+        "..oooo..",
+        ".ooooow.",
+        "wowwoooo",
+        "wo....oo",
+        "oowowooo",
+        "ooowooww",
+        "oowooooo",
+        "ooowoowo",
+        ".oooooo."
+      ],
+      "weak": 4
+    },
+    {
+      "id": 112,
+      "chapter": 3,
+      "name": "Brood Chamber",
+      "moves": 16,
+      "colors": 6,
+      "stars": [
+        27000,
+        57500,
+        72500
+      ],
+      "goals": [
+        {
+          "type": "cocoon"
+        },
+        {
+          "type": "collect",
+          "color": 0,
+          "count": 58
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "ooookkkk",
+        "kokookkk",
+        "okoooooo",
+        "okkkkokk",
+        "ookookok",
+        "kkkkokok",
+        "oookkkoo",
+        "ookkokok"
+      ],
+      "weak": 5
+    },
+    {
+      "id": 113,
+      "chapter": 3,
+      "name": "Nightthread Vale",
+      "moves": 25,
+      "colors": 6,
+      "stars": [
+        13500,
+        26500,
+        40000
+      ],
+      "goals": [
+        {
+          "type": "cocoon"
+        },
+        {
+          "type": "collect",
+          "color": 4,
+          "count": 29
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "oooooooo",
+        "oo.oo.oo",
+        "ookkoook",
+        "ookokooo",
+        "ok.oo.oo",
+        "oooookoo",
+        "okokoooo",
+        ".oooooo."
+      ],
+      "weak": 0
+    },
+    {
+      "id": 114,
+      "chapter": 3,
+      "name": "Thousand Eyes",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        14000,
+        36000,
+        48500
+      ],
+      "goals": [
+        {
+          "type": "web"
+        },
+        {
+          "type": "ice"
+        },
+        {
+          "type": "collect",
+          "color": 0,
+          "count": 25
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "wooowoww",
+        "wwwwowww",
+        "wowowwww",
+        "wwowowow",
+        "oowoooww",
+        "iiiiiiii",
+        "iiiiiiii",
+        "iiiiiiii"
+      ],
+      "weak": 0,
+      "difficulty": "hard"
+    },
+    {
+      "id": 115,
+      "chapter": 3,
+      "name": "Silkbound Ruins",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        13500,
+        26500,
+        40000
+      ],
+      "goals": [
+        {
+          "type": "web"
+        },
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        "ooo..ooo",
+        "ooowwowo",
+        "swoosooo",
+        ".osoooo.",
+        "sowwoooo",
+        "woooooso",
+        "oowsowso",
+        "oow..owo",
+        ".oooooo."
+      ],
+      "weak": 2
+    },
+    {
+      "id": 116,
+      "chapter": 3,
+      "name": "Widow's Gate",
+      "moves": 16,
+      "colors": 6,
+      "stars": [
+        22500,
+        49500,
+        62500
+      ],
+      "goals": [
+        {
+          "type": "web"
+        },
+        {
+          "type": "cocoon"
+        },
+        {
+          "type": "stone"
+        },
+        {
+          "type": "collect",
+          "color": 4,
+          "count": 48
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "wkwokokw",
+        "wkwowkwo",
+        "wwokkkkk",
+        "wwwwwwww",
+        "kkwkwwkw",
+        "wkwwwowo",
+        "kwkkowwo",
+        "soksskws"
+      ],
+      "weak": 0
+    },
+    {
+      "id": 117,
+      "chapter": 3,
+      "name": "Fanged Hollow",
+      "moves": 23,
+      "colors": 6,
+      "stars": [
+        13500,
+        26500,
+        40000
+      ],
+      "goals": [
+        {
+          "type": "cocoon"
+        },
+        {
+          "type": "web"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        ".kokook.",
+        ".oooowo.",
+        "..oowo..",
+        ".oookwo.",
+        "okokokoo",
+        "okwoooow",
+        "..oooo.."
+      ],
+      "weak": 4
+    },
+    {
+      "id": 118,
+      "chapter": 3,
+      "name": "Webbed Sanctuary",
+      "moves": 28,
+      "colors": 6,
+      "stars": [
+        15500,
+        30000,
+        45500
+      ],
+      "goals": [
+        {
+          "type": "cocoon"
+        },
+        {
+          "type": "collect",
+          "color": 3,
+          "count": 31
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oookooko",
+        "koooooko",
+        "okookkko",
+        "ookooooo",
+        "oooooooo"
+      ],
+      "weak": 5,
+      "difficulty": "super"
+    },
+    {
+      "id": 119,
+      "chapter": 3,
+      "name": "Lair Threshold",
+      "moves": 24,
+      "colors": 6,
+      "stars": [
+        14000,
+        27500,
+        41500
+      ],
+      "goals": [
+        {
+          "type": "cocoon"
+        },
+        {
+          "type": "web"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooowoow",
+        ".ookooo.",
+        ".okkooo.",
+        "..okow..",
+        ".kowokk.",
+        "oookooow",
+        "oooooooo",
+        "..oooo.."
+      ],
+      "weak": 0
+    },
+    {
+      "id": 120,
+      "chapter": 3,
+      "name": "Widow of the Webwood",
+      "moves": 31,
+      "colors": 6,
+      "stars": [
+        52500,
+        93500,
+        108500
+      ],
+      "goals": [
+        {
+          "type": "boss"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "kooooook",
+        "oooooooo",
+        "oooooooo",
+        "oookkooo",
+        "oooooooo"
+      ],
+      "tutorial": "widow",
+      "boss": {
+        "name": "Widow of the Webwood",
+        "hp": 8500,
+        "attackEvery": 3,
+        "attackCount": 3,
+        "weak": 0,
+        "art": "boss_widow",
+        "icon": "widow_icon",
+        "roar": "roar_widow",
+        "bg": "webwood_bg",
+        "attack": "web",
+        "phases": [
+          {
+            "at": 1,
+            "name": "Silk Snare",
+            "attacks": [
+              "web"
+            ],
+            "attackEvery": 3,
+            "attackCount": 3
+          },
+          {
+            "at": 0.5,
+            "name": "Brood Frenzy",
+            "text": "She spins faster and smothers more gems!",
+            "attacks": [
+              "web"
+            ],
+            "attackEvery": 2,
+            "attackCount": 4
+          }
+        ]
+      }
+    }
+  ]
 }

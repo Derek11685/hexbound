@@ -6,7 +6,7 @@ import { sfx } from "../audio/sfx";
 import { HEROES, HERO_UNLOCK } from "../engine/game";
 
 export const HERO_KEYS = ["hero_aldric", "hero_lumi", "hero_borin", "hero_valka"];
-/** A hero is recruitable once the boss that frees them is beaten (Valka: Morwenna, level 105). Retroactive. */
+/** A hero is recruitable once the boss that frees them is beaten (Valka: Morwenna, level 200). Retroactive. */
 export function heroUnlocked(h: number) { const lv = HERO_UNLOCK[h]; return !lv || save.unlocked > lv || (save.stars[lv] ?? 0) > 0; }
 
 /** v0.8: choose 3 of the unlocked heroes for every level. */

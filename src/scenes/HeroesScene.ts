@@ -59,7 +59,7 @@ export class HeroesScene extends Phaser.Scene {
       text(this, W - 24, y + 18, unlocked ? "Lv " + lv : "", 14, { fontStyle: "900", color: "#ffffff", stroke: "#000", strokeThickness: 3 }).setOrigin(1, 0.5);
       text(this, x0, y + 36, hero.element + "  ·  " + hero.spell, 11, { color: "#" + hero.tint.toString(16).padStart(6, "0"), stroke: "#000", strokeThickness: 2 }).setOrigin(0, 0.5);
       if (!unlocked) {
-        text(this, x0, y + 56, "🔒 Defeat Morwenna (level 105) to recruit", 11, { color: "#e7d3a3", wordWrap: { width: W - x0 - 24 } }).setOrigin(0, 0.5);
+        text(this, x0, y + 56, "🔒 Defeat Morwenna (level 200) to recruit", 11, { color: "#e7d3a3", wordWrap: { width: W - x0 - 24 } }).setOrigin(0, 0.5);
         return;
       }
       const p = heroPower(i, lv);

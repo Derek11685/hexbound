@@ -101,14 +101,14 @@ export function levelRewards(def: LevelDef, stars: number, kills: number, firstC
 }
 
 export const CHESTS = [
-  { id: "c1a", chapter: 1, stars: 12, at: 6 }, { id: "c1b", chapter: 1, stars: 30, at: 13 }, { id: "c1c", chapter: 1, stars: 50, at: 19 },
-  { id: "c2a", chapter: 2, stars: 75, at: 27 }, { id: "c2b", chapter: 2, stars: 95, at: 33 }, { id: "c2c", chapter: 2, stars: 115, at: 39 },
-  { id: "c3a", chapter: 3, stars: 135, at: 48 }, { id: "c3b", chapter: 3, stars: 155, at: 54 }, { id: "c3c", chapter: 3, stars: 175, at: 60 },
-  { id: "c4a", chapter: 4, stars: 195, at: 69 }, { id: "c4b", chapter: 4, stars: 215, at: 75 }, { id: "c4c", chapter: 4, stars: 235, at: 81 },
-  { id: "c5a", chapter: 5, stars: 255, at: 90 }, { id: "c5b", chapter: 5, stars: 275, at: 96 }, { id: "c5c", chapter: 5, stars: 295, at: 102 },
-  { id: "c6a", chapter: 6, stars: 315, at: 111 }, { id: "c6b", chapter: 6, stars: 335, at: 117 }, { id: "c6c", chapter: 6, stars: 355, at: 123 },
-  { id: "c7a", chapter: 7, stars: 375, at: 132 }, { id: "c7b", chapter: 7, stars: 395, at: 138 }, { id: "c7c", chapter: 7, stars: 415, at: 144 },
-  { id: "c8a", chapter: 8, stars: 435, at: 153 }, { id: "c8b", chapter: 8, stars: 455, at: 159 }, { id: "c8c", chapter: 8, stars: 475, at: 165 },
+  { id: "c1a", chapter: 1, stars: 20, at: 10 }, { id: "c1b", chapter: 1, stars: 45, at: 20 }, { id: "c1c", chapter: 1, stars: 75, at: 30 }, { id: "c1d", chapter: 1, stars: 105, at: 39 },
+  { id: "c2a", chapter: 2, stars: 135, at: 50 }, { id: "c2b", chapter: 2, stars: 165, at: 60 }, { id: "c2c", chapter: 2, stars: 195, at: 70 }, { id: "c2d", chapter: 2, stars: 225, at: 79 },
+  { id: "c3a", chapter: 3, stars: 255, at: 90 }, { id: "c3b", chapter: 3, stars: 285, at: 100 }, { id: "c3c", chapter: 3, stars: 315, at: 110 }, { id: "c3d", chapter: 3, stars: 345, at: 119 },
+  { id: "c4a", chapter: 4, stars: 375, at: 130 }, { id: "c4b", chapter: 4, stars: 405, at: 140 }, { id: "c4c", chapter: 4, stars: 435, at: 150 }, { id: "c4d", chapter: 4, stars: 465, at: 159 },
+  { id: "c5a", chapter: 5, stars: 495, at: 170 }, { id: "c5b", chapter: 5, stars: 525, at: 180 }, { id: "c5c", chapter: 5, stars: 555, at: 190 }, { id: "c5d", chapter: 5, stars: 585, at: 199 },
+  { id: "c6a", chapter: 6, stars: 615, at: 210 }, { id: "c6b", chapter: 6, stars: 645, at: 220 }, { id: "c6c", chapter: 6, stars: 675, at: 230 }, { id: "c6d", chapter: 6, stars: 705, at: 239 },
+  { id: "c7a", chapter: 7, stars: 735, at: 250 }, { id: "c7b", chapter: 7, stars: 765, at: 260 }, { id: "c7c", chapter: 7, stars: 795, at: 270 }, { id: "c7d", chapter: 7, stars: 825, at: 279 },
+  { id: "c8a", chapter: 8, stars: 855, at: 290 }, { id: "c8b", chapter: 8, stars: 885, at: 300 }, { id: "c8c", chapter: 8, stars: 915, at: 310 }, { id: "c8d", chapter: 8, stars: 940, at: 319 },
 ];
 export function chestState(id: string): "locked" | "ready" | "open" {
   const c = CHESTS.find((x) => x.id === id)!;

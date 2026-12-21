@@ -5,14 +5,14 @@ import type { PartyMods } from "../engine/game";
 
 export interface Relic { id: string; boss: number; bossName: string; name: string; icon: string; bonus: string; }
 export const RELICS: Relic[] = [
-  { id: "dragon", boss: 21, bossName: "Shadow Dragon", name: "Dragonscale Amulet", icon: "relic_dragon", bonus: "+10% gold from every level" },
-  { id: "wyrm", boss: 42, bossName: "Frost Wyrm", name: "Wyrm Fang", icon: "relic_wyrm", bonus: "Heroes start every level 10% charged" },
-  { id: "widow", boss: 63, bossName: "Widow of the Webwood", name: "Widow's Silk Spool", icon: "relic_widow", bonus: "+1 move in every boss fight" },
-  { id: "golem", boss: 84, bossName: "Clockwork Golem", name: "Golem Heart", icon: "relic_golem", bonus: "Hero spells deal 10% more damage" },
-  { id: "witch", boss: 105, bossName: "Morwenna", name: "Bog Witch's Orb", icon: "relic_witch", bonus: "+10% XP from every level" },
-  { id: "sphinx", boss: 126, bossName: "Sand Sphinx", name: "Sphinx Ankh", icon: "relic_sphinx", bonus: "Golden gems are worth double gold" },
-  { id: "kraken", boss: 147, bossName: "Kraken Queen", name: "Pearl Crown", icon: "relic_kraken", bonus: "Heroes charge 5% faster" },
-  { id: "lich", boss: 168, bossName: "Storm Lich", name: "Storm Crown", icon: "relic_lich", bonus: "+1 move in every level" },
+  { id: "dragon", boss: 40, bossName: "Shadow Dragon", name: "Dragonscale Amulet", icon: "relic_dragon", bonus: "+10% gold from every level" },
+  { id: "wyrm", boss: 80, bossName: "Frost Wyrm", name: "Wyrm Fang", icon: "relic_wyrm", bonus: "Heroes start every level 10% charged" },
+  { id: "widow", boss: 120, bossName: "Widow of the Webwood", name: "Widow's Silk Spool", icon: "relic_widow", bonus: "+1 move in every boss fight" },
+  { id: "golem", boss: 160, bossName: "Clockwork Golem", name: "Golem Heart", icon: "relic_golem", bonus: "Hero spells deal 10% more damage" },
+  { id: "witch", boss: 200, bossName: "Morwenna", name: "Bog Witch's Orb", icon: "relic_witch", bonus: "+10% XP from every level" },
+  { id: "sphinx", boss: 240, bossName: "Sand Sphinx", name: "Sphinx Ankh", icon: "relic_sphinx", bonus: "Golden gems are worth double gold" },
+  { id: "kraken", boss: 280, bossName: "Kraken Queen", name: "Pearl Crown", icon: "relic_kraken", bonus: "Heroes charge 5% faster" },
+  { id: "lich", boss: 320, bossName: "Storm Lich", name: "Storm Crown", icon: "relic_lich", bonus: "+1 move in every level" },
 ];
 export const RELIC_GOLD = 250;
 export function relicOwned(r: Relic) { return save.unlocked > r.boss || (save.stars[r.boss] ?? 0) > 0; }

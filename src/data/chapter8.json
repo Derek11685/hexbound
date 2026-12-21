@@ -1,814 +1,1524 @@
 {
- "chapter": 8,
- "name": "Stormspire Citadel",
- "levels": [
-  {
-   "id": 148,
-   "chapter": 8,
-   "name": "Thunder Road",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    6000,
-    20000,
-    27500
-   ],
-   "goals": [
+  "chapter": 8,
+  "name": "Stormspire Citadel",
+  "levels": [
     {
-     "type": "cloud"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "qoqoqoqo",
-    "oqoqoqoq",
-    "oooooooo"
-   ],
-   "tutorial": "cloud",
-   "weak": 3
-  },
-  {
-   "id": 149,
-   "chapter": 8,
-   "name": "Lightning Rods",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    11000,
-    25000,
-    36000
-   ],
-   "goals": [
-    {
-     "type": "cloud"
-    },
-    {
-     "type": "collect",
-     "color": 3,
-     "count": 30
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "oqoqoqoq",
-    "qoqoqoqo",
-    "oooqoooo",
-    "oooooooo",
-    "ooqooooo",
-    "ooooqooo",
-    "oooooooo"
-   ],
-   "weak": 3
-  },
-  {
-   "id": 150,
-   "chapter": 8,
-   "name": "Shapeshift Pass",
-   "moves": 23,
-   "colors": 6,
-   "stars": [
-    29500,
-    57000,
-    64500
-   ],
-   "goals": [
-    {
-     "type": "score",
-     "target": 46000
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "gemKind": {
-    "kind": "mimic",
-    "chance": 0.06,
-    "start": 4,
-    "max": 5
-   },
-   "tutorial": "mimic",
-   "weak": 3
-  },
-  {
-   "id": 151,
-   "chapter": 8,
-   "name": "Chasm Bridge",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    11500,
-    27500,
-    37000
-   ],
-   "goals": [
-    {
-     "type": "cloud"
-    },
-    {
-     "type": "ice"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "qqoqoqoq",
-    "qoqqqoqo",
-    "oooooooo",
-    "qooooooo",
-    "iiiiiiii",
-    "iiiiiiii"
-   ],
-   "gemKind": {
-    "kind": "mimic",
-    "chance": 0.05,
-    "start": 3,
-    "max": 4
-   },
-   "weak": 3
-  },
-  {
-   "id": 152,
-   "chapter": 8,
-   "name": "Floating Isles",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    7000,
-    21000,
-    36000
-   ],
-   "goals": [
-    {
-     "type": "cloud"
-    }
-   ],
-   "layout": [
-    "ooo..ooo",
-    "oqoqoqoq",
-    "qoqoqoqo",
-    "oooooooo",
-    ".oooooo.",
-    "oooooooo",
-    "qqqoqqqq",
-    "oooooooo",
-    "ooqooooo"
-   ],
-   "weak": 3
-  },
-  {
-   "id": 153,
-   "chapter": 8,
-   "name": "Rain Gutters",
-   "moves": 13,
-   "colors": 6,
-   "stars": [
-    4500,
-    24500,
-    32500
-   ],
-   "goals": [
-    {
-     "type": "cloud"
-    },
-    {
-     "type": "stone"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oosooooo",
-    "oooooooo",
-    "oooqoooo",
-    "ooooqoqo",
-    "oossssoo",
-    "ososoooo",
-    "oqoqsqoq",
-    "qoqoqoqq"
-   ],
-   "weak": 3
-  },
-  {
-   "id": 154,
-   "chapter": 8,
-   "name": "Gargoyle Ledge",
-   "moves": 14,
-   "colors": 6,
-   "stars": [
-    18000,
-    38000,
-    41500
-   ],
-   "goals": [
-    {
-     "type": "cloud"
-    },
-    {
-     "type": "collect",
-     "color": 2,
-     "count": 45
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "qqoqoqoq",
-    "qoqoqoqo",
-    "oqoqoqoq",
-    "oooooooo",
-    "ooqooooo",
-    "oooooooo",
-    "qooqoooo",
-    "oooooooo"
-   ],
-   "gemKind": {
-    "kind": "mimic",
-    "chance": 0.05,
-    "start": 3,
-    "max": 4
-   },
-   "weak": 2
-  },
-  {
-   "id": 155,
-   "chapter": 8,
-   "name": "Storm Battlements",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    7500,
-    24500,
-    32500
-   ],
-   "goals": [
-    {
-     "type": "cloud"
-    },
-    {
-     "type": "chain"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "ooooooqo",
-    "ocooooco",
-    "oooccooo",
-    "oqoooooo",
-    "qqqoqoqo",
-    "oqoqoqoq",
-    "qooooooo"
-   ],
-   "weak": 3
-  },
-  {
-   "id": 156,
-   "chapter": 8,
-   "name": "Blue Braziers",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    6500,
-    19000,
-    33000
-   ],
-   "goals": [
-    {
-     "type": "cloud"
-    },
-    {
-     "type": "armor"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oqoqoqoq",
-    "qoqoqoqo",
-    "oooqoooo",
-    "qAoooqAo",
-    "oooooooo",
-    "oooAAooq",
-    "ooooqooo",
-    "oooooooo"
-   ],
-   "gemKind": {
-    "kind": "mimic",
-    "chance": 0.05,
-    "start": 3,
-    "max": 4
-   },
-   "weak": 3
-  },
-  {
-   "id": 157,
-   "chapter": 8,
-   "name": "Drawbridge",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    8000,
-    20000,
-    35500
-   ],
-   "goals": [
-    {
-     "type": "cloud"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oqoqoqoq",
-    "oooooooo",
-    "oooooqqo",
-    "qqqqqqqq",
-    "ooooooqo",
-    "oooooooo",
-    "oqoqoqoq",
-    "oooqoooq"
-   ],
-   "portals": [
-    [
-     [
-      0,
-      2
-     ],
-     [
-      7,
-      6
-     ]
-    ],
-    [
-     [
-      7,
-      2
-     ],
-     [
-      0,
-      6
-     ]
-    ]
-   ],
-   "weak": 3
-  },
-  {
-   "id": 158,
-   "chapter": 8,
-   "name": "Spiral Stair",
-   "moves": 16,
-   "colors": 6,
-   "stars": [
-    33000,
-    62000,
-    69500
-   ],
-   "goals": [
-    {
-     "type": "score",
-     "target": 52000
-    },
-    {
-     "type": "cloud"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oqooqooo",
-    "oooooooq",
-    "oooooooo",
-    "oooroooo",
-    "oooooooq",
-    "ooooooqo",
-    "oqoqoqoq",
-    "qoqoqoqo"
-   ],
-   "gemKind": {
-    "kind": "mimic",
-    "chance": 0.05,
-    "start": 3,
-    "max": 4
-   },
-   "weak": 3
-  },
-  {
-   "id": 159,
-   "chapter": 8,
-   "name": "Iron Gates",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    9000,
-    25000,
-    35000
-   ],
-   "goals": [
-    {
-     "type": "cloud"
-    },
-    {
-     "type": "stone"
-    },
-    {
-     "type": "chain"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "qooooooo",
-    "qoqsqoqo",
-    "sqqqqqoq",
-    "sooooooo",
-    "ocooooco",
-    "oooooooq",
-    "oooooooq",
-    "ssSSSSoo"
-   ],
-   "weak": 3
-  },
-  {
-   "id": 160,
-   "chapter": 8,
-   "name": "Tempest Tower",
-   "moves": 16,
-   "colors": 6,
-   "stars": [
-    13500,
-    32500,
-    41500
-   ],
-   "goals": [
-    {
-     "type": "cloud"
-    },
-    {
-     "type": "ice"
-    }
-   ],
-   "layout": [
-    "IIIIIIII",
-    "IIIIIIII",
-    "qooooooq",
-    "ooqoooqo",
-    "ooooqqoo",
-    "oqoqoqoq",
-    "qoqoqoqo",
-    "oqoqoqoq",
-    "oooooooo"
-   ],
-   "weak": 3
-  },
-  {
-   "id": 161,
-   "chapter": 8,
-   "name": "Mirror Hall",
-   "moves": 17,
-   "colors": 6,
-   "stars": [
-    16000,
-    44000,
-    57500
-   ],
-   "goals": [
-    {
-     "type": "collect",
-     "color": 3,
-     "count": 45
-    },
-    {
-     "type": "collect",
-     "color": 1,
-     "count": 45
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "qoqoqoqo",
-    "oqoqoqoq",
-    "qoqoqoqo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "gemKind": {
-    "kind": "mimic",
-    "chance": 0.06,
-    "start": 4,
-    "max": 5
-   },
-   "weak": 3
-  },
-  {
-   "id": 162,
-   "chapter": 8,
-   "name": "Charged Spires",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    8500,
-    25500,
-    35500
-   ],
-   "goals": [
-    {
-     "type": "cloud"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oqoqoqoq",
-    "qoqqqoqo",
-    "oqqqoqqq",
-    "qoqttoqo",
-    "qqqqoqoq",
-    "qoqqqoqo",
-    "oqoqoqoq",
-    "oooooooo"
-   ],
-   "runeBombs": {
-    "every": 18,
-    "timer": 10,
-    "max": 2
-   },
-   "weak": 3
-  },
-  {
-   "id": 163,
-   "chapter": 8,
-   "name": "Courtyard of Storms",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    11000,
-    25000,
-    40500
-   ],
-   "goals": [
-    {
-     "type": "cloud"
-    },
-    {
-     "type": "armor"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooqoooo",
-    "qoqoqoqq",
-    "qqoqoqoq",
-    "qoqoqoqo",
-    "oooqoooo",
-    "oooooooo",
-    "AoqooooA",
-    "oqAooAoo"
-   ],
-   "gemKind": {
-    "kind": "mimic",
-    "chance": 0.05,
-    "start": 3,
-    "max": 4
-   },
-   "weak": 3
-  },
-  {
-   "id": 164,
-   "chapter": 8,
-   "name": "Bailey of Ash",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    8500,
-    24500,
-    30000
-   ],
-   "goals": [
-    {
-     "type": "cloud"
-    },
-    {
-     "type": "corrupt"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "qooooooo",
-    "oooooooo",
-    "ooooqooo",
-    "oqqxxooo",
-    "qqoooooo",
-    "qoqoqoqo",
-    "oqxqoqoq",
-    "qqqoqoqo"
-   ],
-   "weak": 4
-  },
-  {
-   "id": 165,
-   "chapter": 8,
-   "name": "Lich's Library",
-   "moves": 15,
-   "colors": 6,
-   "stars": [
-    17000,
-    43000,
-    61000
-   ],
-   "goals": [
-    {
-     "type": "cloud"
-    },
-    {
-     "type": "chain"
-    },
-    {
-     "type": "collect",
-     "color": 3,
-     "count": 50
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oqoqoqqq",
-    "qoqoqoqo",
-    "oqoooooo",
-    "oooooooo",
-    "ocooooco",
-    "oooccoqo",
-    "ooooooqo",
-    "oqqooooq"
-   ],
-   "gemKind": {
-    "kind": "mimic",
-    "chance": 0.05,
-    "start": 3,
-    "max": 4
-   },
-   "weak": 3
-  },
-  {
-   "id": 166,
-   "chapter": 8,
-   "name": "Throne Approach",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    11500,
-    27500,
-    36000
-   ],
-   "goals": [
-    {
-     "type": "cloud"
-    },
-    {
-     "type": "ice"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "ooqqoqqo",
-    "oqqqoqoq",
-    "qoqoqoqo",
-    "oqoqqqoq",
-    "ooooqooo",
-    "iiiiiiii",
-    "iiiiiiii",
-    "iiiiiiii"
-   ],
-   "weak": 3
-  },
-  {
-   "id": 167,
-   "chapter": 8,
-   "name": "Eye of the Storm",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    19000,
-    42000,
-    54000
-   ],
-   "goals": [
-    {
-     "type": "cloud"
-    },
-    {
-     "type": "collect",
-     "color": 0,
-     "count": 50
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "qoqoqoqo",
-    "oqoqoqoq",
-    "qqqoqqqo",
-    "oqorqqoq",
-    "qoqqqoqo",
-    "oqoqoqoq",
-    "qoqqqoqo",
-    "oqqooooo"
-   ],
-   "gemKind": {
-    "kind": "mimic",
-    "chance": 0.05,
-    "start": 3,
-    "max": 4
-   },
-   "weak": 3
-  },
-  {
-   "id": 168,
-   "chapter": 8,
-   "name": "The Storm Lich",
-   "moves": 49,
-   "colors": 6,
-   "stars": [
-    88500,
-    160000,
-    165000
-   ],
-   "goals": [
-    {
-     "type": "boss"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oqoqoqoq",
-    "qoqoqoqo"
-   ],
-   "tutorial": "lich",
-   "gemKind": {
-    "kind": "mimic",
-    "chance": 0.04,
-    "start": 2,
-    "max": 3
-   },
-   "boss": {
-    "name": "The Storm Lich",
-    "hp": 13500,
-    "attackEvery": 3,
-    "attackCount": 3,
-    "weak": 3,
-    "art": "boss_lich",
-    "icon": "lich_icon",
-    "roar": "roar_dragon",
-    "bg": "storm_bg",
-    "attack": "clouds",
-    "phases": [
-     {
-      "at": 1,
-      "name": "Gathering Storm",
-      "attacks": [
-       "clouds"
+      "id": 281,
+      "chapter": 8,
+      "name": "Thunder Road",
+      "moves": 19,
+      "colors": 6,
+      "stars": [
+        7500,
+        25000,
+        34500
       ],
-      "attackEvery": 3,
-      "attackCount": 4
-     },
-     {
-      "at": 0.66,
-      "name": "Thunderhead",
-      "text": "Lightning turns your gems to stone!",
-      "attacks": [
-       "clouds",
-       "petrify"
+      "goals": [
+        {
+          "type": "cloud"
+        }
       ],
-      "attackEvery": 3,
-      "attackCount": 3
-     },
-     {
-      "at": 0.33,
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "qoqoqoqo",
+        "oqoqoqoq",
+        "oooooooo"
+      ],
+      "tutorial": "cloud",
+      "weak": 3
+    },
+    {
+      "id": 282,
+      "chapter": 8,
+      "name": "Lightning Rods",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        14000,
+        32500,
+        46500
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "collect",
+          "color": 3,
+          "count": 30
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oqoqoqoq",
+        "qoqoqoqo",
+        "oooqoooo",
+        "oooooooo",
+        "ooqooooo",
+        "ooooqooo",
+        "oooooooo"
+      ],
+      "weak": 3
+    },
+    {
+      "id": 283,
+      "chapter": 8,
+      "name": "Shapeshift Pass",
+      "moves": 23,
+      "colors": 6,
+      "stars": [
+        29500,
+        57000,
+        64500
+      ],
+      "goals": [
+        {
+          "type": "score",
+          "target": 46000
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.06,
+        "start": 4,
+        "max": 5
+      },
+      "tutorial": "mimic",
+      "weak": 3
+    },
+    {
+      "id": 284,
+      "chapter": 8,
+      "name": "Chasm Bridge",
+      "moves": 18,
+      "colors": 6,
+      "stars": [
+        14000,
+        33500,
+        45500
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "qqoqoqoq",
+        "qoqqqoqo",
+        "oooooooo",
+        "qooooooo",
+        "iiiiiiii",
+        "iiiiiiii"
+      ],
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 3,
+        "max": 4
+      },
+      "weak": 3
+    },
+    {
+      "id": 285,
+      "chapter": 8,
+      "name": "Cloudbreak Steps",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        17000,
+        33000,
+        50000
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "ooooooqo",
+        "oooooooo",
+        "oqoqosoq",
+        "sosoqooo",
+        "ooooosoo",
+        "ooqooooo",
+        "qooooooq",
+        ".oooooo."
+      ],
+      "weak": 1
+    },
+    {
+      "id": 286,
+      "chapter": 8,
+      "name": "Floating Isles",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        9000,
+        27000,
+        46500
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        }
+      ],
+      "layout": [
+        "ooo..ooo",
+        "oqoqoqoq",
+        "qoqoqoqo",
+        "oooooooo",
+        ".oooooo.",
+        "oooooooo",
+        "qqqoqqqq",
+        "oooooooo",
+        "ooqooooo"
+      ],
+      "weak": 3
+    },
+    {
+      "id": 287,
+      "chapter": 8,
+      "name": "Gale Rampart",
+      "moves": 23,
+      "colors": 6,
+      "stars": [
+        17500,
+        34000,
+        51500
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "ooooooqo",
+        "qooooooo",
+        "oqooooqo",
+        "ooqooqoo",
+        "oooooqoo",
+        "ooqooqoo",
+        "oooooooo"
+      ],
+      "weak": 3,
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 2,
+        "max": 4
+      }
+    },
+    {
+      "id": 288,
+      "chapter": 8,
+      "name": "Rain Gutters",
+      "moves": 18,
+      "colors": 6,
+      "stars": [
+        5500,
+        29000,
+        38000
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oosooooo",
+        "oooooooo",
+        "oooqoooo",
+        "ooooqoqo",
+        "oossssoo",
+        "ososoooo",
+        "oqoqsqoq",
+        "qoqoqoqq"
+      ],
+      "weak": 3
+    },
+    {
+      "id": 289,
+      "chapter": 8,
+      "name": "Thunder Arch",
+      "moves": 26,
+      "colors": 6,
+      "stars": [
+        17500,
+        34000,
+        51500
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "corrupt"
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "oooooooo",
+        "ooqooqoo",
+        "o.oooo.o",
+        "qoooxooq",
+        "o.qooo.q",
+        "qoqoxooo",
+        "oooxoqoo",
+        "..oooo.."
+      ],
+      "weak": 5,
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 2,
+        "max": 4
+      }
+    },
+    {
+      "id": 290,
+      "chapter": 8,
+      "name": "Gargoyle Ledge",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        22500,
+        47500,
+        52000
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "collect",
+          "color": 2,
+          "count": 45
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "qqoqoqoq",
+        "qoqoqoqo",
+        "oqoqoqoq",
+        "oooooooo",
+        "ooqooooo",
+        "oooooooo",
+        "qooqoooo",
+        "oooooooo"
+      ],
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 3,
+        "max": 4
+      },
+      "weak": 2,
+      "difficulty": "hard"
+    },
+    {
+      "id": 291,
+      "chapter": 8,
+      "name": "Lightning Spire",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        17500,
+        34000,
+        51500
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "armor"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oqooooo.",
+        "aoooooao",
+        ".ooooqoa",
+        "qooooaoo",
+        "oooqqoo.",
+        "ooooaooq",
+        ".ooqaooo",
+        "oooooooo"
+      ],
+      "weak": 1,
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 2,
+        "max": 4
+      }
+    },
+    {
+      "id": 292,
+      "chapter": 8,
+      "name": "Storm Battlements",
+      "moves": 18,
+      "colors": 6,
+      "stars": [
+        9000,
+        30000,
+        40000
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "chain"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "ooooooqo",
+        "ocooooco",
+        "oooccooo",
+        "oqoooooo",
+        "qqqoqoqo",
+        "oqoqoqoq",
+        "qooooooo"
+      ],
+      "weak": 3
+    },
+    {
+      "id": 293,
+      "chapter": 8,
+      "name": "Tempest Causeway",
+      "moves": 25,
+      "colors": 6,
+      "stars": [
+        18000,
+        35000,
+        53000
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        "..oooo..",
+        ".oooooo.",
+        "qoosqqqo",
+        "oo....oo",
+        "soooooos",
+        "qooqoqoq",
+        "oooooqoo",
+        "ooosooso",
+        ".oooooo."
+      ],
+      "weak": 3,
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 2,
+        "max": 4
+      }
+    },
+    {
+      "id": 294,
+      "chapter": 8,
+      "name": "Blue Braziers",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        8500,
+        24500,
+        42500
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "armor"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oqoqoqoq",
+        "qoqoqoqo",
+        "oooqoooo",
+        "qAoooqAo",
+        "oooooooo",
+        "oooAAooq",
+        "ooooqooo",
+        "oooooooo"
+      ],
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 3,
+        "max": 4
+      },
+      "weak": 3
+    },
+    {
+      "id": 295,
+      "chapter": 8,
+      "name": "Squall Terrace",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        18000,
+        35000,
+        53000
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "ooqoqqoq",
+        "oq.oo.oo",
+        "oooooooo",
+        "qoqooooq",
+        "oq.oo.oo",
+        "oooqoooo",
+        "oqoooooo",
+        ".oooooo."
+      ],
+      "weak": 5,
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 2,
+        "max": 4
+      }
+    },
+    {
+      "id": 296,
+      "chapter": 8,
+      "name": "Drawbridge",
+      "moves": 18,
+      "colors": 6,
+      "stars": [
+        10000,
+        24500,
+        43500
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oqoqoqoq",
+        "oooooooo",
+        "oooooqqo",
+        "qqqqqqqq",
+        "ooooooqo",
+        "oooooooo",
+        "oqoqoqoq",
+        "oooqoooq"
+      ],
+      "portals": [
+        [
+          [
+            0,
+            2
+          ],
+          [
+            7,
+            6
+          ]
+        ],
+        [
+          [
+            7,
+            2
+          ],
+          [
+            0,
+            6
+          ]
+        ]
+      ],
+      "weak": 3
+    },
+    {
+      "id": 297,
+      "chapter": 8,
+      "name": "Gargoyle Perch",
+      "moves": 23,
+      "colors": 6,
+      "stars": [
+        18000,
+        35000,
+        53000
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "corrupt"
+        }
+      ],
+      "layout": [
+        "ooo..ooo",
+        "oqoqoooq",
+        "oqoooooq",
+        ".oqoooo.",
+        "oxqoqooo",
+        "ooxoqooo",
+        "oooxooqx",
+        "qoo..ooo",
+        ".oooooo."
+      ],
+      "weak": 1,
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 2,
+        "max": 4
+      }
+    },
+    {
+      "id": 298,
+      "chapter": 8,
+      "name": "Spiral Stair",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        37000,
+        69500,
+        77500
+      ],
+      "goals": [
+        {
+          "type": "score",
+          "target": 52000
+        },
+        {
+          "type": "cloud"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oqooqooo",
+        "oooooooq",
+        "oooooooo",
+        "oooroooo",
+        "oooooooq",
+        "ooooooqo",
+        "oqoqoqoq",
+        "qoqoqoqo"
+      ],
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 3,
+        "max": 4
+      },
+      "weak": 3
+    },
+    {
+      "id": 299,
+      "chapter": 8,
+      "name": "Cyclone Bridge",
+      "moves": 28,
+      "colors": 6,
+      "stars": [
+        19500,
+        38000,
+        57500
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "armor"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "ooqooooq",
+        ".oqooqo.",
+        ".oaoqoo.",
+        "..oqoq..",
+        ".aooaoa.",
+        "qooaooqo",
+        "oooaoaoo",
+        "..oooo.."
+      ],
+      "weak": 3,
+      "difficulty": "hard",
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 2,
+        "max": 4
+      }
+    },
+    {
+      "id": 300,
+      "chapter": 8,
+      "name": "Iron Gates",
+      "moves": 18,
+      "colors": 6,
+      "stars": [
+        11000,
+        30500,
+        43000
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "stone"
+        },
+        {
+          "type": "chain"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "qooooooo",
+        "qoqsqoqo",
+        "sqqqqqoq",
+        "sooooooo",
+        "ocooooco",
+        "oooooooq",
+        "oooooooq",
+        "ssSSSSoo"
+      ],
+      "weak": 3
+    },
+    {
+      "id": 301,
+      "chapter": 8,
+      "name": "Stormfront Hall",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        18500,
+        36000,
+        54500
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        "..oooo..",
+        "..oooo..",
+        "sqsoqqqo",
+        "qooooooo",
+        "oqsssooo",
+        "ooqooooo",
+        "sqooqooo",
+        "..qooq..",
+        "..oooo.."
+      ],
+      "weak": 5,
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 2,
+        "max": 4
+      }
+    },
+    {
+      "id": 302,
+      "chapter": 8,
+      "name": "Tempest Tower",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        15000,
+        36500,
+        46500
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "IIIIIIII",
+        "IIIIIIII",
+        "qooooooq",
+        "ooqoooqo",
+        "ooooqqoo",
+        "oqoqoqoq",
+        "qoqoqoqo",
+        "oqoqoqoq",
+        "oooooooo"
+      ],
+      "weak": 3
+    },
+    {
+      "id": 303,
+      "chapter": 8,
+      "name": "Aether Parapet",
+      "moves": 25,
+      "colors": 6,
+      "stars": [
+        18500,
+        36000,
+        54500
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooqqq",
+        "oqo..ooo",
+        "ooo..ooq",
+        "oqooqooo",
+        "qooooooo",
+        "qqo..oqo",
+        "oooqooqo",
+        ".oooooo."
+      ],
+      "weak": 1,
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 2,
+        "max": 4
+      }
+    },
+    {
+      "id": 304,
+      "chapter": 8,
+      "name": "Mirror Hall",
+      "moves": 18,
+      "colors": 6,
+      "stars": [
+        16500,
+        45500,
+        59000
+      ],
+      "goals": [
+        {
+          "type": "collect",
+          "color": 3,
+          "count": 45
+        },
+        {
+          "type": "collect",
+          "color": 1,
+          "count": 45
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "qoqoqoqo",
+        "oqoqoqoq",
+        "qoqoqoqo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.06,
+        "start": 4,
+        "max": 5
+      },
+      "weak": 3
+    },
+    {
+      "id": 305,
+      "chapter": 8,
+      "name": "Fulmination Gate",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        19500,
+        38000,
+        57500
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "corrupt"
+        }
+      ],
+      "layout": [
+        "..oooo..",
+        ".qoqooo.",
+        "qooooooo",
+        "qoqoxqoo",
+        "qoxoooxq",
+        "oooxoxoq",
+        "oqoooqoo",
+        ".oqooqo.",
+        "..oooo.."
+      ],
+      "weak": 3,
+      "difficulty": "hard",
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 2,
+        "max": 4
+      }
+    },
+    {
+      "id": 306,
+      "chapter": 8,
+      "name": "Charged Spires",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        11000,
+        33000,
+        46000
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oqoqoqoq",
+        "qoqqqoqo",
+        "oqqqoqqq",
+        "qoqttoqo",
+        "qqqqoqoq",
+        "qoqqqoqo",
+        "oqoqoqoq",
+        "oooooooo"
+      ],
+      "runeBombs": {
+        "every": 18,
+        "timer": 10,
+        "max": 2
+      },
+      "weak": 3
+    },
+    {
+      "id": 307,
+      "chapter": 8,
+      "name": "Cloudbank Vault",
+      "moves": 23,
+      "colors": 6,
+      "stars": [
+        19000,
+        37000,
+        56000
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "armor"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "qqoooooq",
+        ".oooooo.",
+        "..aqoa..",
+        ".ooaoaa.",
+        "oaaoqqoa",
+        "oooooqoq",
+        "ooqqoooo",
+        ".oooooo."
+      ],
+      "weak": 5,
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 2,
+        "max": 4
+      }
+    },
+    {
+      "id": 308,
+      "chapter": 8,
+      "name": "Courtyard of Storms",
+      "moves": 18,
+      "colors": 6,
+      "stars": [
+        13500,
+        30500,
+        49500
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "armor"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooqoooo",
+        "qoqoqoqq",
+        "qqoqoqoq",
+        "qoqoqoqo",
+        "oooqoooo",
+        "oooooooo",
+        "AoqooooA",
+        "oqAooAoo"
+      ],
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 3,
+        "max": 4
+      },
+      "weak": 3
+    },
+    {
+      "id": 309,
+      "chapter": 8,
+      "name": "Arcane Belfry",
+      "moves": 28,
+      "colors": 6,
+      "stars": [
+        21000,
+        41000,
+        62000
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "oooqqooq",
+        "soqooooq",
+        "oooooooo",
+        "ooosoqoq",
+        "ooooqoso",
+        "qqooosoo",
+        "sssqqooo",
+        ".oooooo."
+      ],
+      "weak": 1,
+      "difficulty": "super",
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 2,
+        "max": 4
+      }
+    },
+    {
+      "id": 310,
+      "chapter": 8,
+      "name": "Bailey of Ash",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        11000,
+        31500,
+        38500
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "corrupt"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "qooooooo",
+        "oooooooo",
+        "ooooqooo",
+        "oqqxxooo",
+        "qqoooooo",
+        "qoqoqoqo",
+        "oqxqoqoq",
+        "qqqoqoqo"
+      ],
+      "weak": 4
+    },
+    {
+      "id": 311,
+      "chapter": 8,
+      "name": "Shockwave Keep",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        19000,
+        37000,
+        56000
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oqoooqqq",
+        "ooooqqoo",
+        "qqoooqoo",
+        "ooooqqoo",
+        "ooqooooo",
+        "ooqooooo",
+        "oqooooqo",
+        "oooooooo"
+      ],
+      "weak": 3,
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 2,
+        "max": 4
+      }
+    },
+    {
+      "id": 312,
+      "chapter": 8,
+      "name": "Lich's Library",
+      "moves": 18,
+      "colors": 6,
+      "stars": [
+        18500,
+        47000,
+        67000
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "chain"
+        },
+        {
+          "type": "collect",
+          "color": 3,
+          "count": 50
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oqoqoqqq",
+        "qoqoqoqo",
+        "oqoooooo",
+        "oooooooo",
+        "ocooooco",
+        "oooccoqo",
+        "ooooooqo",
+        "oqqooooq"
+      ],
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 3,
+        "max": 4
+      },
+      "weak": 3
+    },
+    {
+      "id": 313,
+      "chapter": 8,
+      "name": "Skyrend Bastion",
+      "moves": 25,
+      "colors": 6,
+      "stars": [
+        19500,
+        38000,
+        57500
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "corrupt"
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "qqoooooo",
+        "qqoqoooo",
+        "o.xooq.o",
+        "oooooqxo",
+        "o.xoxq.x",
+        "ooqxoqoq",
+        "qooqoqoo",
+        "..oooo.."
+      ],
+      "weak": 5,
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 2,
+        "max": 4
+      }
+    },
+    {
+      "id": 314,
+      "chapter": 8,
+      "name": "Throne Approach",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        15500,
+        37000,
+        48500
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "ooqqoqqo",
+        "oqqqoqoq",
+        "qoqoqoqo",
+        "oqoqqqoq",
+        "ooooqooo",
+        "iiiiiiii",
+        "iiiiiiii",
+        "iiiiiiii"
+      ],
+      "weak": 3,
+      "difficulty": "hard"
+    },
+    {
+      "id": 315,
+      "chapter": 8,
+      "name": "Nimbus Courtyard",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        19500,
+        38000,
+        57500
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "armor"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "ooqqoqo.",
+        "ooooaooo",
+        ".oaooooo",
+        "oqoooqqq",
+        "oqqaaoo.",
+        "oqooaaao",
+        ".qqaoaoo",
+        "oooooooo"
+      ],
+      "weak": 1,
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 2,
+        "max": 4
+      }
+    },
+    {
+      "id": 316,
+      "chapter": 8,
       "name": "Eye of the Storm",
-      "text": "He calls the storm every other turn!",
-      "attacks": [
-       "clouds",
-       "bombs"
+      "moves": 18,
+      "colors": 6,
+      "stars": [
+        23500,
+        51500,
+        66000
       ],
-      "attackEvery": 2,
-      "attackCount": 3
-     }
-    ]
-   }
-  }
- ]
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "collect",
+          "color": 0,
+          "count": 50
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "qoqoqoqo",
+        "oqoqoqoq",
+        "qqqoqqqo",
+        "oqorqqoq",
+        "qoqqqoqo",
+        "oqoqoqoq",
+        "qoqqqoqo",
+        "oqqooooo"
+      ],
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 3,
+        "max": 4
+      },
+      "weak": 3
+    },
+    {
+      "id": 317,
+      "chapter": 8,
+      "name": "Vortex Crossing",
+      "moves": 23,
+      "colors": 6,
+      "stars": [
+        19500,
+        38000,
+        57500
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        "..oooo..",
+        ".oooooq.",
+        "qoosoqoq",
+        "os....sq",
+        "oosooqos",
+        "ooqssooq",
+        "qoooqoos",
+        "qqqqoooo",
+        ".oooooo."
+      ],
+      "weak": 3,
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 2,
+        "max": 4
+      }
+    },
+    {
+      "id": 318,
+      "chapter": 8,
+      "name": "Lich's Antechamber",
+      "moves": 28,
+      "colors": 6,
+      "stars": [
+        21500,
+        42000,
+        63500
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "corrupt"
+        }
+      ],
+      "layout": [
+        "..oooo..",
+        ".oqqqoo.",
+        "oooooooq",
+        "qoqxoqoo",
+        "oooqqoxo",
+        "oqoxxqoo",
+        "ooooqqoq",
+        ".oqxoox.",
+        "..oooo.."
+      ],
+      "weak": 4,
+      "difficulty": "super",
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 2,
+        "max": 4
+      }
+    },
+    {
+      "id": 319,
+      "chapter": 8,
+      "name": "Citadel Summit",
+      "moves": 24,
+      "colors": 6,
+      "stars": [
+        19500,
+        38000,
+        57500
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        "..oooo..",
+        ".oooooo.",
+        "osqqqooq",
+        "qo....so",
+        "qoossoqq",
+        "sqqooooq",
+        "ooososso",
+        "ooooqqqo",
+        ".oooooo."
+      ],
+      "weak": 5,
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 2,
+        "max": 4
+      }
+    },
+    {
+      "id": 320,
+      "chapter": 8,
+      "name": "The Storm Lich",
+      "moves": 49,
+      "colors": 6,
+      "stars": [
+        88500,
+        160000,
+        165000
+      ],
+      "goals": [
+        {
+          "type": "boss"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oqoqoqoq",
+        "qoqoqoqo"
+      ],
+      "tutorial": "lich",
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.04,
+        "start": 2,
+        "max": 3
+      },
+      "boss": {
+        "name": "The Storm Lich",
+        "hp": 13500,
+        "attackEvery": 3,
+        "attackCount": 3,
+        "weak": 3,
+        "art": "boss_lich",
+        "icon": "lich_icon",
+        "roar": "roar_dragon",
+        "bg": "storm_bg",
+        "attack": "clouds",
+        "phases": [
+          {
+            "at": 1,
+            "name": "Gathering Storm",
+            "attacks": [
+              "clouds"
+            ],
+            "attackEvery": 3,
+            "attackCount": 4
+          },
+          {
+            "at": 0.66,
+            "name": "Thunderhead",
+            "text": "Lightning turns your gems to stone!",
+            "attacks": [
+              "clouds",
+              "petrify"
+            ],
+            "attackEvery": 3,
+            "attackCount": 3
+          },
+          {
+            "at": 0.33,
+            "name": "Eye of the Storm",
+            "text": "He calls the storm every other turn!",
+            "attacks": [
+              "clouds",
+              "bombs"
+            ],
+            "attackEvery": 2,
+            "attackCount": 3
+          }
+        ]
+      }
+    }
+  ]
 }

@@ -82,6 +82,8 @@ export interface LevelDef {
   boss?: BossDef;
   tutorial?: string;
   chapter?: number;
+  /** v0.9: Royal Match style pacing marker for marquee challenge levels. */
+  difficulty?: "hard" | "super";
   /** Minion enemy ids for normal levels, fought in order. */
   enemies?: string[];
   /** Element (colour index) the enemies are weak to. */

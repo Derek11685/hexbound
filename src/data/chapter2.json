@@ -1,843 +1,1535 @@
 {
- "chapter": 2,
- "name": "Frostfang Peaks",
- "levels": [
-  {
-   "id": 22,
-   "chapter": 2,
-   "name": "Shadow's Edge",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    4000,
-    11500,
-    17500
-   ],
-   "goals": [
+  "chapter": 2,
+  "name": "Frostfang Peaks",
+  "levels": [
     {
-     "type": "corrupt"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooxxooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "weak": 0,
-   "tutorial": "corrupt"
-  },
-  {
-   "id": 23,
-   "chapter": 2,
-   "name": "Frozen Hollow",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    10000,
-    28500,
-    40000
-   ],
-   "goals": [
-    {
-     "type": "ice"
+      "id": 41,
+      "chapter": 2,
+      "name": "Shadow's Edge",
+      "moves": 17,
+      "colors": 6,
+      "stars": [
+        5000,
+        13500,
+        21000
+      ],
+      "goals": [
+        {
+          "type": "corrupt"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooxxooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "weak": 0,
+      "tutorial": "corrupt"
     },
     {
-     "type": "corrupt"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "iiiiiiii",
-    "iixiixii",
-    "iiiiiiii",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "weak": 0
-  },
-  {
-   "id": 24,
-   "chapter": 2,
-   "name": "Rimeback Trail",
-   "moves": 15,
-   "colors": 6,
-   "stars": [
-    16500,
-    34500,
-    47500
-   ],
-   "goals": [
-    {
-     "type": "collect",
-     "color": 0,
-     "count": 45
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "weak": 0
-  },
-  {
-   "id": 25,
-   "chapter": 2,
-   "name": "Twin Gates",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    8500,
-    22000,
-    28500
-   ],
-   "goals": [
-    {
-     "type": "score",
-     "target": 14000
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "weak": 0,
-   "portals": [
-    [
-     [
-      1,
-      2
-     ],
-     [
-      6,
-      6
-     ]
-    ],
-    [
-     [
-      6,
-      2
-     ],
-     [
-      1,
-      6
-     ]
-    ]
-   ],
-   "tutorial": "portal"
-  },
-  {
-   "id": 26,
-   "chapter": 2,
-   "name": "Wraith Mire",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    8500,
-    25500,
-    31500
-   ],
-   "goals": [
-    {
-     "type": "corrupt"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "xoooooox",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "xoooooox",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "weak": 0,
-   "portals": [
-    [
-     [
-      0,
-      4
-     ],
-     [
-      7,
-      4
-     ]
-    ]
-   ]
-  },
-  {
-   "id": 27,
-   "chapter": 2,
-   "name": "Glacier Steps",
-   "moves": 13,
-   "colors": 6,
-   "stars": [
-    10500,
-    30500,
-    35500
-   ],
-   "goals": [
-    {
-     "type": "stone"
+      "id": 42,
+      "chapter": 2,
+      "name": "Frozen Hollow",
+      "moves": 18,
+      "colors": 6,
+      "stars": [
+        12000,
+        35000,
+        49000
+      ],
+      "goals": [
+        {
+          "type": "ice"
+        },
+        {
+          "type": "corrupt"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "iiiiiiii",
+        "iixiixii",
+        "iiiiiiii",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "weak": 0
     },
     {
-     "type": "ice"
-    }
-   ],
-   "layout": [
-    ".oooooo.",
-    "oooooooo",
-    "SiSiiSiS",
-    "iiiiiiii",
-    "oooooooo",
-    "oSooooSo",
-    "oooooooo",
-    "oooooooo",
-    ".oooooo."
-   ],
-   "weak": 0
-  },
-  {
-   "id": 28,
-   "chapter": 2,
-   "name": "Ticking Ice",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    11500,
-    26000,
-    34000
-   ],
-   "goals": [
-    {
-     "type": "score",
-     "target": 15000
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "ootooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooootoo",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "weak": 0,
-   "runeBombs": {
-    "every": 18,
-    "timer": 10,
-    "max": 2
-   },
-   "tutorial": "runebomb"
-  },
-  {
-   "id": 29,
-   "chapter": 2,
-   "name": "Howling Pass",
-   "moves": 14,
-   "colors": 6,
-   "stars": [
-    19500,
-    39000,
-    48000
-   ],
-   "goals": [
-    {
-     "type": "collect",
-     "color": 1,
-     "count": 40
+      "id": 43,
+      "chapter": 2,
+      "name": "Rimeback Trail",
+      "moves": 19,
+      "colors": 6,
+      "stars": [
+        18500,
+        39000,
+        53500
+      ],
+      "goals": [
+        {
+          "type": "collect",
+          "color": 0,
+          "count": 45
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "weak": 0
     },
     {
-     "type": "collect",
-     "color": 5,
-     "count": 40
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "weak": 0,
-   "runeBombs": {
-    "every": 20,
-    "timer": 10,
-    "max": 2
-   }
-  },
-  {
-   "id": 30,
-   "chapter": 2,
-   "name": "Shattered Vault",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    9000,
-    23000,
-    26500
-   ],
-   "goals": [
-    {
-     "type": "chain"
+      "id": 44,
+      "chapter": 2,
+      "name": "Twin Gates",
+      "moves": 16,
+      "colors": 6,
+      "stars": [
+        10000,
+        25500,
+        33000
+      ],
+      "goals": [
+        {
+          "type": "score",
+          "target": 14000
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "weak": 0,
+      "portals": [
+        [
+          [
+            1,
+            2
+          ],
+          [
+            6,
+            6
+          ]
+        ],
+        [
+          [
+            6,
+            2
+          ],
+          [
+            1,
+            6
+          ]
+        ]
+      ],
+      "tutorial": "portal"
     },
     {
-     "type": "corrupt"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "occooocc",
-    "oooooooo",
-    "ooxooxoo",
-    "oooooooo",
-    "coccocco",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "weak": 0
-  },
-  {
-   "id": 31,
-   "chapter": 2,
-   "name": "Mirror Lake",
-   "moves": 16,
-   "colors": 6,
-   "stars": [
-    17500,
-    40000,
-    48500
-   ],
-   "goals": [
-    {
-     "type": "ice"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "IIIIIIII",
-    "IiiiiiiI",
-    "IiIIIIiI",
-    "IiIooIiI",
-    "IiIIIIiI",
-    "IiiiiiiI",
-    "IIIIIIII",
-    "oooooooo"
-   ],
-   "weak": 0,
-   "portals": [
-    [
-     [
-      0,
-      0
-     ],
-     [
-      7,
-      8
-     ]
-    ],
-    [
-     [
-      7,
-      0
-     ],
-     [
-      0,
-      8
-     ]
-    ]
-   ]
-  },
-  {
-   "id": 32,
-   "chapter": 2,
-   "name": "Bombardier's Den",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    6500,
-    25000,
-    35000
-   ],
-   "goals": [
-    {
-     "type": "stone"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "sSssssSs",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "SoSooSoS",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "weak": 0,
-   "runeBombs": {
-    "every": 16,
-    "timer": 9,
-    "max": 3
-   }
-  },
-  {
-   "id": 33,
-   "chapter": 2,
-   "name": "Creeping Dark",
-   "moves": 13,
-   "colors": 6,
-   "stars": [
-    14500,
-    31000,
-    44500
-   ],
-   "goals": [
-    {
-     "type": "corrupt"
+      "id": 45,
+      "chapter": 2,
+      "name": "Glacier Step",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        10000,
+        19500,
+        29500
+      ],
+      "goals": [
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "ooo..ooo",
+        "oooioooo",
+        "ooooooio",
+        ".ioooio.",
+        "oooIooIo",
+        "oooooooo",
+        "ooooooIo",
+        "oio..Ioi",
+        ".oooooo."
+      ],
+      "weak": 1
     },
     {
-     "type": "collect",
-     "color": 2,
-     "count": 35
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "xooooooo",
-    "oooooooo",
-    "oooxxooo",
-    "oooooooo",
-    "oooooooo",
-    "ooooooox",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "weak": 0
-  },
-  {
-   "id": 34,
-   "chapter": 2,
-   "name": "Rune Labyrinth",
-   "moves": 16,
-   "colors": 6,
-   "stars": [
-    13500,
-    30000,
-    49500
-   ],
-   "goals": [
-    {
-     "type": "ice"
+      "id": 46,
+      "chapter": 2,
+      "name": "Wraith Mire",
+      "moves": 18,
+      "colors": 6,
+      "stars": [
+        10500,
+        31000,
+        38500
+      ],
+      "goals": [
+        {
+          "type": "corrupt"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "xoooooox",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "xoooooox",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "weak": 0,
+      "portals": [
+        [
+          [
+            0,
+            4
+          ],
+          [
+            7,
+            4
+          ]
+        ]
+      ]
     },
     {
-     "type": "chain"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "icicicic",
-    "iiiiiiii",
-    "ooocoooo",
-    "IIIIIIII",
-    "oooocooo",
-    "iiiiiiii",
-    "cicicici",
-    "oooooooo"
-   ],
-   "weak": 0,
-   "portals": [
-    [
-     [
-      3,
-      0
-     ],
-     [
-      4,
-      8
-     ]
-    ]
-   ]
-  },
-  {
-   "id": 35,
-   "chapter": 2,
-   "name": "Avalanche",
-   "moves": 15,
-   "colors": 6,
-   "stars": [
-    14000,
-    30500,
-    39500
-   ],
-   "goals": [
-    {
-     "type": "score",
-     "target": 22000
-    }
-   ],
-   "layout": [
-    ".oooooo.",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    ".oooooo."
-   ],
-   "weak": 0,
-   "runeBombs": {
-    "every": 14,
-    "timer": 8,
-    "max": 3
-   }
-  },
-  {
-   "id": 36,
-   "chapter": 2,
-   "name": "Frostfang Bridge",
-   "moves": 20,
-   "colors": 6,
-   "stars": [
-    11500,
-    28500,
-    34000
-   ],
-   "goals": [
-    {
-     "type": "stone"
+      "id": 47,
+      "chapter": 2,
+      "name": "Rimefrost Arch",
+      "moves": 23,
+      "colors": 6,
+      "stars": [
+        10000,
+        19500,
+        29500
+      ],
+      "goals": [
+        {
+          "type": "corrupt"
+        },
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "iooooooo",
+        ".ooioio.",
+        ".oooooi.",
+        "..ooxo..",
+        ".xioooo.",
+        "oixooooo",
+        "ooooooio",
+        "..oooo.."
+      ],
+      "weak": 3
     },
     {
-     "type": "corrupt"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "..oooo..",
-    "SSoxxoSS",
-    "..oooo..",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "weak": 0
-  },
-  {
-   "id": 37,
-   "chapter": 2,
-   "name": "Starfall Basin",
-   "moves": 15,
-   "colors": 6,
-   "stars": [
-    18500,
-    40500,
-    52000
-   ],
-   "goals": [
-    {
-     "type": "collect",
-     "color": 4,
-     "count": 50
+      "id": 48,
+      "chapter": 2,
+      "name": "Glacier Steps",
+      "moves": 16,
+      "colors": 6,
+      "stars": [
+        11500,
+        34000,
+        39500
+      ],
+      "goals": [
+        {
+          "type": "stone"
+        },
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "oooooooo",
+        "SiSiiSiS",
+        "iiiiiiii",
+        "oooooooo",
+        "oSooooSo",
+        "oooooooo",
+        "oooooooo",
+        ".oooooo."
+      ],
+      "weak": 0
     },
     {
-     "type": "collect",
-     "color": 3,
-     "count": 50
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "weak": 0,
-   "portals": [
-    [
-     [
-      1,
-      1
-     ],
-     [
-      6,
-      7
-     ]
-    ],
-    [
-     [
-      6,
-      1
-     ],
-     [
-      1,
-      7
-     ]
-    ]
-   ]
-  },
-  {
-   "id": 38,
-   "chapter": 2,
-   "name": "Hollow Crown",
-   "moves": 13,
-   "colors": 6,
-   "stars": [
-    11000,
-    31500,
-    45500
-   ],
-   "goals": [
-    {
-     "type": "ice"
+      "id": 49,
+      "chapter": 2,
+      "name": "Icicle Span",
+      "moves": 26,
+      "colors": 6,
+      "stars": [
+        10500,
+        20500,
+        31000
+      ],
+      "goals": [
+        {
+          "type": "chain"
+        },
+        {
+          "type": "corrupt"
+        }
+      ],
+      "layout": [
+        "..oooo..",
+        "..oocc..",
+        "oooooooc",
+        "ooocxcxo",
+        "ooocoooo",
+        "ooooocoo",
+        "oooooooo",
+        "..oooo..",
+        "..oooo.."
+      ],
+      "weak": 5
     },
     {
-     "type": "stone"
+      "id": 50,
+      "chapter": 2,
+      "name": "Ticking Ice",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        15000,
+        33500,
+        44000
+      ],
+      "goals": [
+        {
+          "type": "score",
+          "target": 15000
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "ootooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooootoo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "weak": 0,
+      "runeBombs": {
+        "every": 18,
+        "timer": 10,
+        "max": 2
+      },
+      "tutorial": "runebomb",
+      "difficulty": "hard"
     },
     {
-     "type": "chain"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "IcIooIcI",
-    "oSiIIiSo",
-    "iiiiiiii",
-    "cSIooISc",
-    "iiiiiiii",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "weak": 0,
-   "runeBombs": {
-    "every": 18,
-    "timer": 10,
-    "max": 2
-   }
-  },
-  {
-   "id": 39,
-   "chapter": 2,
-   "name": "Night of Wraiths",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    5000,
-    21500,
-    30000
-   ],
-   "goals": [
-    {
-     "type": "corrupt"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oxooooxo",
-    "oooooooo",
-    "oooxxooo",
-    "oooooooo",
-    "xoooooox",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "weak": 0,
-   "portals": [
-    [
-     [
-      0,
-      0
-     ],
-     [
-      7,
-      0
-     ]
-    ]
-   ]
-  },
-  {
-   "id": 40,
-   "chapter": 2,
-   "name": "Wyrm's Approach",
-   "moves": 17,
-   "colors": 6,
-   "stars": [
-    13500,
-    40000,
-    55500
-   ],
-   "goals": [
-    {
-     "type": "ice"
+      "id": 51,
+      "chapter": 2,
+      "name": "Snowdrift Pass",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        10500,
+        20500,
+        31000
+      ],
+      "goals": [
+        {
+          "type": "stone"
+        },
+        {
+          "type": "collect",
+          "color": 5,
+          "count": 23
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "soo..ooo",
+        "ooo..ooo",
+        "oooooooo",
+        "ooosooso",
+        "ooo..sso",
+        "oosooooo",
+        ".oooooo."
+      ],
+      "weak": 1
     },
     {
-     "type": "corrupt"
+      "id": 52,
+      "chapter": 2,
+      "name": "Howling Pass",
+      "moves": 16,
+      "colors": 6,
+      "stars": [
+        21000,
+        41500,
+        51500
+      ],
+      "goals": [
+        {
+          "type": "collect",
+          "color": 1,
+          "count": 40
+        },
+        {
+          "type": "collect",
+          "color": 5,
+          "count": 40
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "weak": 0,
+      "runeBombs": {
+        "every": 20,
+        "timer": 10,
+        "max": 2
+      }
     },
     {
-     "type": "chain"
-    }
-   ],
-   "layout": [
-    ".oooooo.",
-    "oooooooo",
-    "IcIooIcI",
-    "iiixxiii",
-    "IIIIIIII",
-    "iiiiiiii",
-    "coIooIoc",
-    "oooooooo",
-    ".oooooo."
-   ],
-   "weak": 0,
-   "runeBombs": {
-    "every": 16,
-    "timer": 9,
-    "max": 3
-   }
-  },
-  {
-   "id": 41,
-   "chapter": 2,
-   "name": "Glacier Throne",
-   "moves": 14,
-   "colors": 6,
-   "stars": [
-    18000,
-    32500,
-    35000
-   ],
-   "goals": [
-    {
-     "type": "score",
-     "target": 26000
+      "id": 53,
+      "chapter": 2,
+      "name": "Shiver Peak",
+      "moves": 25,
+      "colors": 6,
+      "stars": [
+        10500,
+        20500,
+        31000
+      ],
+      "goals": [
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "..oooo..",
+        ".oooooo.",
+        "oooioioo",
+        "oooooIoo",
+        "iooooooo",
+        "ooooooio",
+        "oIoioooo",
+        ".ooIoII.",
+        "..oooi.."
+      ],
+      "weak": 3
     },
     {
-     "type": "stone"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "SoSooSoS",
-    "oooooooo",
-    "oSoSSoSo",
-    "oooooooo",
-    "SooSSooS",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "weak": 0,
-   "portals": [
-    [
-     [
-      2,
-      0
-     ],
-     [
-      5,
-      8
-     ]
-    ],
-    [
-     [
-      5,
-      0
-     ],
-     [
-      2,
-      8
-     ]
-    ]
-   ],
-   "runeBombs": {
-    "every": 18,
-    "timer": 10,
-    "max": 2
-   }
-  },
-  {
-   "id": 42,
-   "chapter": 2,
-   "name": "The Frost Wyrm",
-   "moves": 34,
-   "colors": 6,
-   "stars": [
-    45500,
-    81000,
-    89000
-   ],
-   "goals": [
+      "id": 54,
+      "chapter": 2,
+      "name": "Shattered Vault",
+      "moves": 18,
+      "colors": 6,
+      "stars": [
+        11000,
+        28000,
+        32500
+      ],
+      "goals": [
+        {
+          "type": "chain"
+        },
+        {
+          "type": "corrupt"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "occooocc",
+        "oooooooo",
+        "ooxooxoo",
+        "oooooooo",
+        "coccocco",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "weak": 0
+    },
     {
-     "type": "boss"
+      "id": 55,
+      "chapter": 2,
+      "name": "Crystalline Ledge",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        11000,
+        21500,
+        32500
+      ],
+      "goals": [
+        {
+          "type": "corrupt"
+        },
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "iooooooo",
+        ".ooooio.",
+        "..iooo..",
+        ".oooooo.",
+        "oioiooxo",
+        "ixxooooi",
+        "oxooooii",
+        ".oooooo."
+      ],
+      "weak": 5
+    },
+    {
+      "id": 56,
+      "chapter": 2,
+      "name": "Mirror Lake",
+      "moves": 16,
+      "colors": 6,
+      "stars": [
+        17500,
+        40000,
+        48500
+      ],
+      "goals": [
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "IIIIIIII",
+        "IiiiiiiI",
+        "IiIIIIiI",
+        "IiIooIiI",
+        "IiIIIIiI",
+        "IiiiiiiI",
+        "IIIIIIII",
+        "oooooooo"
+      ],
+      "weak": 0,
+      "portals": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            7,
+            8
+          ]
+        ],
+        [
+          [
+            7,
+            0
+          ],
+          [
+            0,
+            8
+          ]
+        ]
+      ]
+    },
+    {
+      "id": 57,
+      "chapter": 2,
+      "name": "Boreal Chasm",
+      "moves": 23,
+      "colors": 6,
+      "stars": [
+        11000,
+        21500,
+        32500
+      ],
+      "goals": [
+        {
+          "type": "chain"
+        },
+        {
+          "type": "corrupt"
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "ooooooco",
+        "oococcoc",
+        "oocooooo",
+        "ocxocxoo",
+        "oooooxoo",
+        "oooooooo",
+        "oooooooo",
+        ".oooooo."
+      ],
+      "weak": 1
+    },
+    {
+      "id": 58,
+      "chapter": 2,
+      "name": "Bombardier's Den",
+      "moves": 18,
+      "colors": 6,
+      "stars": [
+        8000,
+        30500,
+        43000
+      ],
+      "goals": [
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "sSssssSs",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "SoSooSoS",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "weak": 0,
+      "runeBombs": {
+        "every": 16,
+        "timer": 9,
+        "max": 3
+      }
+    },
+    {
+      "id": 59,
+      "chapter": 2,
+      "name": "Frozen Tarn",
+      "moves": 28,
+      "colors": 6,
+      "stars": [
+        12000,
+        23500,
+        35500
+      ],
+      "goals": [
+        {
+          "type": "stone"
+        },
+        {
+          "type": "collect",
+          "color": 1,
+          "count": 25
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "ooooooso",
+        "soossooo",
+        "oooooooo",
+        "oooooooo",
+        "osooooso",
+        "ooooosoo",
+        "oooooooo"
+      ],
+      "weak": 3,
+      "difficulty": "hard"
+    },
+    {
+      "id": 60,
+      "chapter": 2,
+      "name": "Creeping Dark",
+      "moves": 16,
+      "colors": 6,
+      "stars": [
+        16000,
+        34500,
+        49500
+      ],
+      "goals": [
+        {
+          "type": "corrupt"
+        },
+        {
+          "type": "collect",
+          "color": 2,
+          "count": 35
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "xooooooo",
+        "oooooooo",
+        "oooxxooo",
+        "oooooooo",
+        "oooooooo",
+        "ooooooox",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "weak": 0
+    },
+    {
+      "id": 61,
+      "chapter": 2,
+      "name": "Frostbite Ridge",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        11500,
+        22500,
+        34000
+      ],
+      "goals": [
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "oooooooi",
+        "oIiIoooo",
+        "o.oooI.o",
+        "ooooiooo",
+        "o.ooIo.I",
+        "ooooIooi",
+        "Iooiiooo",
+        "..oooo.."
+      ],
+      "weak": 5,
+      "portals": [
+        [
+          [
+            1,
+            2
+          ],
+          [
+            6,
+            6
+          ]
+        ],
+        [
+          [
+            6,
+            2
+          ],
+          [
+            1,
+            6
+          ]
+        ]
+      ]
+    },
+    {
+      "id": 62,
+      "chapter": 2,
+      "name": "Rune Labyrinth",
+      "moves": 16,
+      "colors": 6,
+      "stars": [
+        13500,
+        30000,
+        49500
+      ],
+      "goals": [
+        {
+          "type": "ice"
+        },
+        {
+          "type": "chain"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "icicicic",
+        "iiiiiiii",
+        "ooocoooo",
+        "IIIIIIII",
+        "oooocooo",
+        "iiiiiiii",
+        "cicicici",
+        "oooooooo"
+      ],
+      "weak": 0,
+      "portals": [
+        [
+          [
+            3,
+            0
+          ],
+          [
+            4,
+            8
+          ]
+        ]
+      ]
+    },
+    {
+      "id": 63,
+      "chapter": 2,
+      "name": "Hailstone Gate",
+      "moves": 25,
+      "colors": 6,
+      "stars": [
+        11500,
+        22500,
+        34000
+      ],
+      "goals": [
+        {
+          "type": "corrupt"
+        },
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooioio.",
+        "ioioooox",
+        ".ooooooo",
+        "xioiooio",
+        "oxoooox.",
+        "oxoooooo",
+        ".ioooooi",
+        "iooooooo"
+      ],
+      "weak": 1
+    },
+    {
+      "id": 64,
+      "chapter": 2,
+      "name": "Avalanche",
+      "moves": 16,
+      "colors": 6,
+      "stars": [
+        14500,
+        31500,
+        41000
+      ],
+      "goals": [
+        {
+          "type": "score",
+          "target": 22000
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        ".oooooo."
+      ],
+      "weak": 0,
+      "runeBombs": {
+        "every": 14,
+        "timer": 8,
+        "max": 3
+      }
+    },
+    {
+      "id": 65,
+      "chapter": 2,
+      "name": "Permafrost Hall",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        12500,
+        24500,
+        37000
+      ],
+      "goals": [
+        {
+          "type": "chain"
+        },
+        {
+          "type": "corrupt"
+        }
+      ],
+      "layout": [
+        "..oooo..",
+        ".occooo.",
+        "oocooooc",
+        "co....oc",
+        "xooxoooc",
+        "oooooooo",
+        "ooooooxc",
+        "cooooooo",
+        ".oooooo."
+      ],
+      "weak": 3,
+      "difficulty": "hard"
+    },
+    {
+      "id": 66,
+      "chapter": 2,
+      "name": "Frostfang Bridge",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        11500,
+        28500,
+        34000
+      ],
+      "goals": [
+        {
+          "type": "stone"
+        },
+        {
+          "type": "corrupt"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "..oooo..",
+        "SSoxxoSS",
+        "..oooo..",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "weak": 0
+    },
+    {
+      "id": 67,
+      "chapter": 2,
+      "name": "Whiteout Trail",
+      "moves": 23,
+      "colors": 6,
+      "stars": [
+        11500,
+        22500,
+        34000
+      ],
+      "goals": [
+        {
+          "type": "stone"
+        },
+        {
+          "type": "collect",
+          "color": 3,
+          "count": 28
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "oooooooo",
+        "so.oo.oo",
+        "sosoooos",
+        "ooooooso",
+        "oo.oo.oo",
+        "osssoooo",
+        "ooosoooo",
+        ".oooooo."
+      ],
+      "weak": 5
+    },
+    {
+      "id": 68,
+      "chapter": 2,
+      "name": "Starfall Basin",
+      "moves": 16,
+      "colors": 6,
+      "stars": [
+        19000,
+        42000,
+        53500
+      ],
+      "goals": [
+        {
+          "type": "collect",
+          "color": 4,
+          "count": 50
+        },
+        {
+          "type": "collect",
+          "color": 3,
+          "count": 50
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "weak": 0,
+      "portals": [
+        [
+          [
+            1,
+            1
+          ],
+          [
+            6,
+            7
+          ]
+        ],
+        [
+          [
+            6,
+            1
+          ],
+          [
+            1,
+            7
+          ]
+        ]
+      ]
+    },
+    {
+      "id": 69,
+      "chapter": 2,
+      "name": "Shattered Spire",
+      "moves": 28,
+      "colors": 6,
+      "stars": [
+        13500,
+        26500,
+        40000
+      ],
+      "goals": [
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "ooo..ooo",
+        "oooooooi",
+        "ooIoiIoo",
+        ".ooooio.",
+        "ooIIoooo",
+        "Iooooioo",
+        "iooIooio",
+        "ooI..oIo",
+        ".oooooo."
+      ],
+      "weak": 1,
+      "difficulty": "super",
+      "portals": [
+        [
+          [
+            1,
+            2
+          ],
+          [
+            6,
+            6
+          ]
+        ],
+        [
+          [
+            6,
+            2
+          ],
+          [
+            1,
+            6
+          ]
+        ]
+      ]
+    },
+    {
+      "id": 70,
+      "chapter": 2,
+      "name": "Hollow Crown",
+      "moves": 18,
+      "colors": 6,
+      "stars": [
+        13000,
+        37000,
+        53500
+      ],
+      "goals": [
+        {
+          "type": "ice"
+        },
+        {
+          "type": "stone"
+        },
+        {
+          "type": "chain"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "IcIooIcI",
+        "oSiIIiSo",
+        "iiiiiiii",
+        "cSIooISc",
+        "iiiiiiii",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "weak": 0,
+      "runeBombs": {
+        "every": 18,
+        "timer": 10,
+        "max": 2
+      }
+    },
+    {
+      "id": 71,
+      "chapter": 2,
+      "name": "Winter's Breath",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        12000,
+        23500,
+        35500
+      ],
+      "goals": [
+        {
+          "type": "corrupt"
+        },
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "ooooiooi",
+        ".xiooix.",
+        ".xxoxoo.",
+        "..oooi..",
+        ".oiooox.",
+        "ooooooio",
+        "ooiooiio",
+        "..ioio.."
+      ],
+      "weak": 3
+    },
+    {
+      "id": 72,
+      "chapter": 2,
+      "name": "Night of Wraiths",
+      "moves": 16,
+      "colors": 6,
+      "stars": [
+        6000,
+        25000,
+        34500
+      ],
+      "goals": [
+        {
+          "type": "corrupt"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oxooooxo",
+        "oooooooo",
+        "oooxxooo",
+        "oooooooo",
+        "xoooooox",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "weak": 0,
+      "portals": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            7,
+            0
+          ]
+        ]
+      ]
+    },
+    {
+      "id": 73,
+      "chapter": 2,
+      "name": "Avalanche Shelf",
+      "moves": 25,
+      "colors": 6,
+      "stars": [
+        12000,
+        23500,
+        35500
+      ],
+      "goals": [
+        {
+          "type": "chain"
+        },
+        {
+          "type": "corrupt"
+        }
+      ],
+      "layout": [
+        "..oooo..",
+        "..ooco..",
+        "ooocoooc",
+        "occxcoox",
+        "cxooxooo",
+        "ooooocoo",
+        "oooocooo",
+        "..oooc..",
+        "..oooo.."
+      ],
+      "weak": 5
+    },
+    {
+      "id": 74,
+      "chapter": 2,
+      "name": "Wyrm's Approach",
+      "moves": 17,
+      "colors": 6,
+      "stars": [
+        13500,
+        40000,
+        55500
+      ],
+      "goals": [
+        {
+          "type": "ice"
+        },
+        {
+          "type": "corrupt"
+        },
+        {
+          "type": "chain"
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "oooooooo",
+        "IcIooIcI",
+        "iiixxiii",
+        "IIIIIIII",
+        "iiiiiiii",
+        "coIooIoc",
+        "oooooooo",
+        ".oooooo."
+      ],
+      "weak": 0,
+      "runeBombs": {
+        "every": 16,
+        "timer": 9,
+        "max": 3
+      },
+      "difficulty": "hard"
+    },
+    {
+      "id": 75,
+      "chapter": 2,
+      "name": "Glacial Maw",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        12500,
+        24500,
+        37000
+      ],
+      "goals": [
+        {
+          "type": "stone"
+        },
+        {
+          "type": "collect",
+          "color": 5,
+          "count": 30
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oso..oos",
+        "ooo..soo",
+        "soosooso",
+        "ooosoooo",
+        "oos..oso",
+        "osoooooo",
+        ".oooooo."
+      ],
+      "weak": 1
+    },
+    {
+      "id": 76,
+      "chapter": 2,
+      "name": "Glacier Throne",
+      "moves": 16,
+      "colors": 6,
+      "stars": [
+        19000,
+        34500,
+        37500
+      ],
+      "goals": [
+        {
+          "type": "score",
+          "target": 26000
+        },
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "SoSooSoS",
+        "oooooooo",
+        "oSoSSoSo",
+        "oooooooo",
+        "SooSSooS",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "weak": 0,
+      "portals": [
+        [
+          [
+            2,
+            0
+          ],
+          [
+            5,
+            8
+          ]
+        ],
+        [
+          [
+            5,
+            0
+          ],
+          [
+            2,
+            8
+          ]
+        ]
+      ],
+      "runeBombs": {
+        "every": 18,
+        "timer": 10,
+        "max": 2
+      }
+    },
+    {
+      "id": 77,
+      "chapter": 2,
+      "name": "Hoarfrost Vault",
+      "moves": 23,
+      "colors": 6,
+      "stars": [
+        12500,
+        24500,
+        37000
+      ],
+      "goals": [
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "..oooo..",
+        ".oooooo.",
+        "oIooIoio",
+        "ooooooIo",
+        "iIiiIooI",
+        "oooooooi",
+        "IoooIIoo",
+        ".oioooo.",
+        "..oooo.."
+      ],
+      "weak": 3,
+      "portals": [
+        [
+          [
+            1,
+            2
+          ],
+          [
+            6,
+            6
+          ]
+        ],
+        [
+          [
+            6,
+            2
+          ],
+          [
+            1,
+            6
+          ]
+        ]
+      ]
+    },
+    {
+      "id": 78,
+      "chapter": 2,
+      "name": "Tundra Crown",
+      "moves": 28,
+      "colors": 6,
+      "stars": [
+        14500,
+        28500,
+        43000
+      ],
+      "goals": [
+        {
+          "type": "chain"
+        },
+        {
+          "type": "corrupt"
+        }
+      ],
+      "layout": [
+        "..oooo..",
+        ".oococc.",
+        "oocoocoo",
+        "oc....oo",
+        "ooooooco",
+        "oooxoxoo",
+        "ooocxoxo",
+        "ooooccoc",
+        ".oooooo."
+      ],
+      "weak": 4,
+      "difficulty": "super"
+    },
+    {
+      "id": 79,
+      "chapter": 2,
+      "name": "Wyrm's Approach",
+      "moves": 24,
+      "colors": 6,
+      "stars": [
+        12500,
+        24500,
+        37000
+      ],
+      "goals": [
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "..oooo..",
+        ".oooooo.",
+        "IoooioIo",
+        "IooooIoI",
+        "IoIioiio",
+        "ooooIiio",
+        "oooooooo",
+        ".oooIoo.",
+        "..oooo.."
+      ],
+      "weak": 5,
+      "portals": [
+        [
+          [
+            1,
+            2
+          ],
+          [
+            6,
+            6
+          ]
+        ],
+        [
+          [
+            6,
+            2
+          ],
+          [
+            1,
+            6
+          ]
+        ]
+      ]
+    },
+    {
+      "id": 80,
+      "chapter": 2,
+      "name": "The Frost Wyrm",
+      "moves": 34,
+      "colors": 6,
+      "stars": [
+        45500,
+        81000,
+        89000
+      ],
+      "goals": [
+        {
+          "type": "boss"
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        ".oooooo."
+      ],
+      "weak": 0,
+      "boss": {
+        "name": "The Frost Wyrm",
+        "hp": 7500,
+        "attackEvery": 3,
+        "attackCount": 4,
+        "weak": 0,
+        "art": "boss_wyrm",
+        "icon": "wyrm_icon",
+        "roar": "roar_wyrm"
+      },
+      "tutorial": "wyrm"
     }
-   ],
-   "layout": [
-    ".oooooo.",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    ".oooooo."
-   ],
-   "weak": 0,
-   "boss": {
-    "name": "The Frost Wyrm",
-    "hp": 7500,
-    "attackEvery": 3,
-    "attackCount": 4,
-    "weak": 0,
-    "art": "boss_wyrm",
-    "icon": "wyrm_icon",
-    "roar": "roar_wyrm"
-   },
-   "tutorial": "wyrm"
-  }
- ]
+  ]
 }

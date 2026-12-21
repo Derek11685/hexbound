@@ -1,660 +1,1291 @@
 {
- "chapter": 1,
- "name": "Emberwood Vale",
- "levels": [
-  {
-   "id": 1,
-   "name": "First Spark",
-   "moves": 18,
-   "colors": 5,
-   "stars": [
-    5500,
-    17500,
-    36000
-   ],
-   "goals": [
+  "chapter": 1,
+  "name": "Emberwood Vale",
+  "levels": [
     {
-     "type": "score",
-     "target": 3000
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "tutorial": "swap",
-   "chapter": 1
-  },
-  {
-   "id": 2,
-   "name": "Ember Path",
-   "moves": 18,
-   "colors": 5,
-   "stars": [
-    16000,
-    49000,
-    82500
-   ],
-   "goals": [
-    {
-     "type": "collect",
-     "color": 0,
-     "count": 40
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "tutorial": "line",
-   "chapter": 1
-  },
-  {
-   "id": 3,
-   "name": "Mossy Steps",
-   "moves": 18,
-   "colors": 6,
-   "stars": [
-    7000,
-    17500,
-    24500
-   ],
-   "goals": [
-    {
-     "type": "score",
-     "target": 8000
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "tutorial": "heroes",
-   "chapter": 1
-  },
-  {
-   "id": 4,
-   "name": "Frosted Brook",
-   "moves": 13,
-   "colors": 6,
-   "stars": [
-    9000,
-    28000,
-    36500
-   ],
-   "goals": [
-    {
-     "type": "ice"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "iiiiiiii",
-    "iIIIIIIi",
-    "iIIIIIIi",
-    "iiiiiiii",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "tutorial": "ice",
-   "chapter": 1
-  },
-  {
-   "id": 5,
-   "name": "Twin Lanterns",
-   "moves": 17,
-   "colors": 6,
-   "stars": [
-    13000,
-    36000,
-    41500
-   ],
-   "goals": [
-    {
-     "type": "collect",
-     "color": 1,
-     "count": 40
+      "id": 1,
+      "name": "First Spark",
+      "moves": 18,
+      "colors": 5,
+      "stars": [
+        5500,
+        17500,
+        36000
+      ],
+      "goals": [
+        {
+          "type": "score",
+          "target": 3000
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "tutorial": "swap",
+      "chapter": 1
     },
     {
-     "type": "collect",
-     "color": 3,
-     "count": 40
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "tutorial": "bomb",
-   "chapter": 1
-  },
-  {
-   "id": 6,
-   "name": "Glimmer Glade",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    9000,
-    21500,
-    27500
-   ],
-   "goals": [
-    {
-     "type": "score",
-     "target": 14000
-    }
-   ],
-   "layout": [
-    ".oooooo.",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    ".oooooo."
-   ],
-   "tutorial": "prism",
-   "chapter": 1
-  },
-  {
-   "id": 7,
-   "name": "Hoarfrost Hollow",
-   "moves": 15,
-   "colors": 6,
-   "stars": [
-    12500,
-    34000,
-    42500
-   ],
-   "goals": [
-    {
-     "type": "ice"
-    }
-   ],
-   "layout": [
-    "iiiiiiii",
-    "iIIIIIIi",
-    "iIIIIIIi",
-    "iIIIIIIi",
-    "iIIIIIIi",
-    "iiiiiiii",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "chapter": 1
-  },
-  {
-   "id": 8,
-   "name": "Old Stones",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    5000,
-    18500,
-    25500
-   ],
-   "goals": [
-    {
-     "type": "stone"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "sosoosos",
-    "oooooooo",
-    "oSooooSo",
-    "ssooooos",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "tutorial": "stone",
-   "chapter": 1
-  },
-  {
-   "id": 9,
-   "name": "Willow Ring",
-   "moves": 31,
-   "colors": 6,
-   "stars": [
-    17000,
-    36000,
-    40500
-   ],
-   "goals": [
-    {
-     "type": "collect",
-     "color": 2,
-     "count": 50
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "ooo..ooo",
-    "oo....oo",
-    "ooo..ooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "chapter": 1
-  },
-  {
-   "id": 10,
-   "name": "Chained Relics",
-   "moves": 13,
-   "colors": 6,
-   "stars": [
-    9500,
-    24500,
-    33500
-   ],
-   "goals": [
-    {
-     "type": "chain"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "occooocc",
-    "oooooooo",
-    "cocoococ",
-    "oooooooo",
-    "occooocc",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "tutorial": "chain",
-   "chapter": 1
-  },
-  {
-   "id": 11,
-   "name": "Frozen Locks",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    8500,
-    24500,
-    34500
-   ],
-   "goals": [
-    {
-     "type": "ice"
+      "id": 2,
+      "name": "Ember Path",
+      "moves": 18,
+      "colors": 5,
+      "stars": [
+        16000,
+        49000,
+        82500
+      ],
+      "goals": [
+        {
+          "type": "collect",
+          "color": 0,
+          "count": 40
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "tutorial": "line",
+      "chapter": 1
     },
     {
-     "type": "chain"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "iiciicii",
-    "iiiiiiii",
-    "oooooooo",
-    "oocoocoo",
-    "iiiiiiii",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "chapter": 1
-  },
-  {
-   "id": 12,
-   "name": "Gold Rush",
-   "moves": 19,
-   "colors": 6,
-   "stars": [
-    18500,
-    41500,
-    53500
-   ],
-   "goals": [
-    {
-     "type": "collect",
-     "color": 4,
-     "count": 60
+      "id": 3,
+      "name": "Mossy Steps",
+      "moves": 18,
+      "colors": 6,
+      "stars": [
+        7000,
+        17500,
+        24500
+      ],
+      "goals": [
+        {
+          "type": "score",
+          "target": 8000
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "tutorial": "heroes",
+      "chapter": 1
     },
     {
-     "type": "score",
-     "target": 20000
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "chapter": 1
-  },
-  {
-   "id": 13,
-   "name": "Crumbling Bridge",
-   "moves": 14,
-   "colors": 6,
-   "stars": [
-    9000,
-    21500,
-    27500
-   ],
-   "goals": [
-    {
-     "type": "stone"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "SoSooSoS",
-    "oooooooo",
-    "SoSooSoS",
-    "oSooooSo",
-    "oooooooo",
-    "..oooo..",
-    "..oooo.."
-   ],
-   "chapter": 1
-  },
-  {
-   "id": 14,
-   "name": "Lantern Maze",
-   "moves": 19,
-   "colors": 6,
-   "stars": [
-    18000,
-    48500,
-    55500
-   ],
-   "goals": [
-    {
-     "type": "ice"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "IIIIIIII",
-    "IIIIIIII",
-    "IIIIIIII",
-    "IIIIIIII",
-    "IIIIIIII",
-    ".IIIIII."
-   ],
-   "chapter": 1
-  },
-  {
-   "id": 15,
-   "name": "Thorned Gate",
-   "moves": 16,
-   "colors": 6,
-   "stars": [
-    9000,
-    22000,
-    32000
-   ],
-   "goals": [
-    {
-     "type": "stone"
+      "id": 4,
+      "name": "Frosted Brook",
+      "moves": 16,
+      "colors": 6,
+      "stars": [
+        10000,
+        31000,
+        40500
+      ],
+      "goals": [
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "iiiiiiii",
+        "iIIIIIIi",
+        "iIIIIIIi",
+        "iiiiiiii",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "tutorial": "ice",
+      "chapter": 1
     },
     {
-     "type": "chain"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "cooooooc",
-    "oSoccoSo",
-    "oooooooo",
-    "SoccccoS",
-    "oooooooo",
-    "oocSScoo",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "chapter": 1
-  },
-  {
-   "id": 16,
-   "name": "Hourglass",
-   "moves": 28,
-   "colors": 6,
-   "stars": [
-    15500,
-    34500,
-    40500
-   ],
-   "goals": [
-    {
-     "type": "collect",
-     "color": 0,
-     "count": 45
+      "id": 5,
+      "chapter": 1,
+      "name": "Ember Glade",
+      "moves": 20,
+      "colors": 5,
+      "stars": [
+        9000,
+        17500,
+        26500
+      ],
+      "goals": [
+        {
+          "type": "stone"
+        },
+        {
+          "type": "collect",
+          "color": 2,
+          "count": 16
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oso..ooo",
+        "ooo..ooo",
+        "oooooooo",
+        "ooosoooo",
+        "ooo..ooo",
+        "oossoooo",
+        ".oooooo."
+      ],
+      "weak": 1
     },
     {
-     "type": "collect",
-     "color": 2,
-     "count": 45
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    ".oooooo.",
-    "..oooo..",
-    "...oo...",
-    "..oooo..",
-    ".oooooo.",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "chapter": 1
-  },
-  {
-   "id": 17,
-   "name": "Frost Spiral",
-   "moves": 18,
-   "colors": 6,
-   "stars": [
-    15500,
-    37500,
-    59000
-   ],
-   "goals": [
-    {
-     "type": "ice"
-    }
-   ],
-   "layout": [
-    "IIIIIIII",
-    "IoooooIo",
-    "IoIIIoIo",
-    "IoIooIIo",
-    "IoIIIoIo",
-    "IoooooIo",
-    "IIIIIIIo",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "chapter": 1
-  },
-  {
-   "id": 18,
-   "name": "Rubble Field",
-   "moves": 14,
-   "colors": 6,
-   "stars": [
-    6000,
-    26000,
-    34000
-   ],
-   "goals": [
-    {
-     "type": "stone"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "SoSooSoS",
-    "oooooooo",
-    "oSoSSoSo",
-    "oooooooo",
-    "SooSSooS",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "chapter": 1
-  },
-  {
-   "id": 19,
-   "name": "Moonlit Vault",
-   "moves": 16,
-   "colors": 6,
-   "stars": [
-    15500,
-    33000,
-    41500
-   ],
-   "goals": [
-    {
-     "type": "chain"
+      "id": 6,
+      "name": "Twin Lanterns",
+      "moves": 17,
+      "colors": 6,
+      "stars": [
+        13000,
+        36000,
+        41500
+      ],
+      "goals": [
+        {
+          "type": "collect",
+          "color": 1,
+          "count": 40
+        },
+        {
+          "type": "collect",
+          "color": 3,
+          "count": 40
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "tutorial": "bomb",
+      "chapter": 1
     },
     {
-     "type": "ice"
+      "id": 7,
+      "chapter": 1,
+      "name": "Lantern Hollow",
+      "moves": 23,
+      "colors": 5,
+      "stars": [
+        9000,
+        17500,
+        26500
+      ],
+      "goals": [
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "..oooo..",
+        ".oiooio.",
+        "ooooiooo",
+        "ooiooooo",
+        "ooooooio",
+        "oooioooo",
+        "oooooioo",
+        ".ooiooi.",
+        "..oooo.."
+      ],
+      "weak": 3
     },
     {
-     "type": "collect",
-     "color": 1,
-     "count": 40
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "IcIooIcI",
-    "iiiiiiii",
-    "ocooooco",
-    "iiiiiiii",
-    "IcIooIcI",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "chapter": 1
-  },
-  {
-   "id": 20,
-   "name": "Dragon's Gate",
-   "moves": 16,
-   "colors": 6,
-   "stars": [
-    10000,
-    30000,
-    41500
-   ],
-   "goals": [
-    {
-     "type": "stone"
+      "id": 8,
+      "name": "Glimmer Glade",
+      "moves": 16,
+      "colors": 6,
+      "stars": [
+        10500,
+        25000,
+        32000
+      ],
+      "goals": [
+        {
+          "type": "score",
+          "target": 14000
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        ".oooooo."
+      ],
+      "tutorial": "prism",
+      "chapter": 1
     },
     {
-     "type": "ice"
+      "id": 9,
+      "chapter": 1,
+      "name": "Briar Crossing",
+      "moves": 26,
+      "colors": 5,
+      "stars": [
+        9000,
+        17500,
+        26500
+      ],
+      "goals": [
+        {
+          "type": "collect",
+          "color": 4,
+          "count": 23
+        },
+        {
+          "type": "collect",
+          "color": 2,
+          "count": 20
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        ".oooooo.",
+        "..oooo..",
+        ".oooooo.",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        ".oooooo."
+      ],
+      "weak": 0
     },
     {
-     "type": "chain"
-    }
-   ],
-   "layout": [
-    ".oooooo.",
-    "oooooooo",
-    "SoccooSc",
-    "IIIIIIII",
-    "cSIIIISc",
-    "IIIIIIII",
-    "coSSSSoc",
-    "oooooooo",
-    ".oooooo."
-   ],
-   "chapter": 1
-  },
-  {
-   "id": 21,
-   "name": "The Shadow Dragon",
-   "moves": 25,
-   "colors": 6,
-   "stars": [
-    34500,
-    67500,
-    83000
-   ],
-   "goals": [
+      "id": 10,
+      "name": "Hoarfrost Hollow",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        14500,
+        39500,
+        49000
+      ],
+      "goals": [
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "iiiiiiii",
+        "iIIIIIIi",
+        "iIIIIIIi",
+        "iIIIIIIi",
+        "iIIIIIIi",
+        "iiiiiiii",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "chapter": 1,
+      "difficulty": "hard"
+    },
     {
-     "type": "boss"
+      "id": 11,
+      "chapter": 1,
+      "name": "Whispering Pines",
+      "moves": 22,
+      "colors": 5,
+      "stars": [
+        9500,
+        18500,
+        28000
+      ],
+      "goals": [
+        {
+          "type": "chain"
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "oooooooo",
+        "ooccoooo",
+        "oooooooo",
+        "oooooooc",
+        "ocooooco",
+        "oooooooo",
+        "oocooooo",
+        ".oooooo."
+      ],
+      "weak": 2
+    },
+    {
+      "id": 12,
+      "name": "Old Stones",
+      "moves": 16,
+      "colors": 6,
+      "stars": [
+        6000,
+        21500,
+        29500
+      ],
+      "goals": [
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "sosoosos",
+        "oooooooo",
+        "oSooooSo",
+        "ssooooos",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "tutorial": "stone",
+      "chapter": 1
+    },
+    {
+      "id": 13,
+      "chapter": 1,
+      "name": "Mossy Arch",
+      "moves": 25,
+      "colors": 6,
+      "stars": [
+        9500,
+        18500,
+        28000
+      ],
+      "goals": [
+        {
+          "type": "stone"
+        },
+        {
+          "type": "collect",
+          "color": 3,
+          "count": 18
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "ooooooos",
+        "sosooooo",
+        "oooooooo",
+        "oooooooo",
+        "ooossooo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "weak": 2
+    },
+    {
+      "id": 14,
+      "name": "Willow Ring",
+      "moves": 31,
+      "colors": 6,
+      "stars": [
+        17000,
+        36000,
+        40500
+      ],
+      "goals": [
+        {
+          "type": "collect",
+          "color": 2,
+          "count": 50
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "ooo..ooo",
+        "oo....oo",
+        "ooo..ooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "chapter": 1
+    },
+    {
+      "id": 15,
+      "chapter": 1,
+      "name": "Cinder Brook",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        9500,
+        18500,
+        28000
+      ],
+      "goals": [
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "ooooiooo",
+        "oiiiiooo",
+        "o.oioo.i",
+        "oooooiio",
+        "o.oooo.o",
+        "ooiooooo",
+        "oioooooo",
+        "..oooo.."
+      ],
+      "weak": 4
+    },
+    {
+      "id": 16,
+      "name": "Chained Relics",
+      "moves": 16,
+      "colors": 6,
+      "stars": [
+        10500,
+        27000,
+        37000
+      ],
+      "goals": [
+        {
+          "type": "chain"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "occooocc",
+        "oooooooo",
+        "cocoococ",
+        "oooooooo",
+        "occooocc",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "tutorial": "chain",
+      "chapter": 1
+    },
+    {
+      "id": 17,
+      "chapter": 1,
+      "name": "Foxfire Ridge",
+      "moves": 23,
+      "colors": 6,
+      "stars": [
+        10000,
+        19500,
+        29500
+      ],
+      "goals": [
+        {
+          "type": "collect",
+          "color": 5,
+          "count": 25
+        },
+        {
+          "type": "collect",
+          "color": 2,
+          "count": 23
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "ooooooo.",
+        "oooooooo",
+        ".ooooooo",
+        "oooooooo",
+        "ooooooo.",
+        "oooooooo",
+        ".ooooooo",
+        "oooooooo"
+      ],
+      "weak": 0
+    },
+    {
+      "id": 18,
+      "name": "Frozen Locks",
+      "moves": 18,
+      "colors": 6,
+      "stars": [
+        10500,
+        30000,
+        42500
+      ],
+      "goals": [
+        {
+          "type": "ice"
+        },
+        {
+          "type": "chain"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "iiciicii",
+        "iiiiiiii",
+        "oooooooo",
+        "oocoocoo",
+        "iiiiiiii",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "chapter": 1
+    },
+    {
+      "id": 19,
+      "chapter": 1,
+      "name": "Oakheart Clearing",
+      "moves": 28,
+      "colors": 6,
+      "stars": [
+        11000,
+        21500,
+        32500
+      ],
+      "goals": [
+        {
+          "type": "chain"
+        },
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "..oooo..",
+        ".cooooo.",
+        "oocooooo",
+        "oo....ci",
+        "oioooooo",
+        "ocococoo",
+        "oiiooooo",
+        "oiooocoo",
+        ".oooioo."
+      ],
+      "weak": 2,
+      "difficulty": "hard"
+    },
+    {
+      "id": 20,
+      "name": "Gold Rush",
+      "moves": 19,
+      "colors": 6,
+      "stars": [
+        18500,
+        41500,
+        53500
+      ],
+      "goals": [
+        {
+          "type": "collect",
+          "color": 4,
+          "count": 60
+        },
+        {
+          "type": "score",
+          "target": 20000
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "chapter": 1
+    },
+    {
+      "id": 21,
+      "chapter": 1,
+      "name": "Thornwall Pass",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        10000,
+        19500,
+        29500
+      ],
+      "goals": [
+        {
+          "type": "stone"
+        },
+        {
+          "type": "collect",
+          "color": 5,
+          "count": 20
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "oooooooo",
+        "oo.oo.oo",
+        "sooooooo",
+        "oooossoo",
+        "oo.so.os",
+        "ooooooso",
+        "ooooooos",
+        ".oooooo."
+      ],
+      "weak": 4
+    },
+    {
+      "id": 22,
+      "name": "Crumbling Bridge",
+      "moves": 18,
+      "colors": 6,
+      "stars": [
+        10000,
+        24500,
+        31000
+      ],
+      "goals": [
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "SoSooSoS",
+        "oooooooo",
+        "SoSooSoS",
+        "oSooooSo",
+        "oooooooo",
+        "..oooo..",
+        "..oooo.."
+      ],
+      "chapter": 1
+    },
+    {
+      "id": 23,
+      "chapter": 1,
+      "name": "Twilight Thicket",
+      "moves": 25,
+      "colors": 6,
+      "stars": [
+        10000,
+        19500,
+        29500
+      ],
+      "goals": [
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "ooo..ooo",
+        "oiooiooo",
+        "oooooooo",
+        ".oooioo.",
+        "oooooooo",
+        "oioooioo",
+        "oiiioioi",
+        "ooo..oio",
+        ".ooiooi."
+      ],
+      "weak": 0
+    },
+    {
+      "id": 24,
+      "name": "Lantern Maze",
+      "moves": 19,
+      "colors": 6,
+      "stars": [
+        18000,
+        48500,
+        55500
+      ],
+      "goals": [
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "IIIIIIII",
+        "IIIIIIII",
+        "IIIIIIII",
+        "IIIIIIII",
+        "IIIIIIII",
+        ".IIIIII."
+      ],
+      "chapter": 1
+    },
+    {
+      "id": 25,
+      "chapter": 1,
+      "name": "Amber Canopy",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        11500,
+        22500,
+        34000
+      ],
+      "goals": [
+        {
+          "type": "collect",
+          "color": 1,
+          "count": 28
+        },
+        {
+          "type": "collect",
+          "color": 4,
+          "count": 25
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        ".oooooo.",
+        ".oooooo.",
+        "..oooo..",
+        ".oooooo.",
+        "oooooooo",
+        "oooooooo",
+        "..oooo.."
+      ],
+      "weak": 2,
+      "difficulty": "hard"
+    },
+    {
+      "id": 26,
+      "name": "Thorned Gate",
+      "moves": 16,
+      "colors": 6,
+      "stars": [
+        9000,
+        22000,
+        32000
+      ],
+      "goals": [
+        {
+          "type": "stone"
+        },
+        {
+          "type": "chain"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "cooooooc",
+        "oSoccoSo",
+        "oooooooo",
+        "SoccccoS",
+        "oooooooo",
+        "oocSScoo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "chapter": 1
+    },
+    {
+      "id": 27,
+      "chapter": 1,
+      "name": "Rootbound Trail",
+      "moves": 23,
+      "colors": 6,
+      "stars": [
+        10500,
+        20500,
+        31000
+      ],
+      "goals": [
+        {
+          "type": "chain"
+        },
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "..oooo..",
+        "..oooo..",
+        "oocicooo",
+        "oooooioi",
+        "oiocoooo",
+        "ccocoooo",
+        "oooiocoo",
+        "..icoc..",
+        "..oooo.."
+      ],
+      "weak": 4
+    },
+    {
+      "id": 28,
+      "name": "Hourglass",
+      "moves": 28,
+      "colors": 6,
+      "stars": [
+        15500,
+        34500,
+        40500
+      ],
+      "goals": [
+        {
+          "type": "collect",
+          "color": 0,
+          "count": 45
+        },
+        {
+          "type": "collect",
+          "color": 2,
+          "count": 45
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        ".oooooo.",
+        "..oooo..",
+        "...oo...",
+        "..oooo..",
+        ".oooooo.",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "chapter": 1
+    },
+    {
+      "id": 29,
+      "chapter": 1,
+      "name": "Sparkstone Dell",
+      "moves": 28,
+      "colors": 6,
+      "stars": [
+        12500,
+        24500,
+        37000
+      ],
+      "goals": [
+        {
+          "type": "stone"
+        },
+        {
+          "type": "collect",
+          "color": 1,
+          "count": 22
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "ooo..soo",
+        "ooo..sso",
+        "oossoooo",
+        "ososoooo",
+        "ooo..soo",
+        "oooooooo",
+        ".oooooo."
+      ],
+      "weak": 0,
+      "difficulty": "super"
+    },
+    {
+      "id": 30,
+      "name": "Frost Spiral",
+      "moves": 18,
+      "colors": 6,
+      "stars": [
+        15500,
+        37500,
+        59000
+      ],
+      "goals": [
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "IIIIIIII",
+        "IoooooIo",
+        "IoIIIoIo",
+        "IoIooIIo",
+        "IoIIIoIo",
+        "IoooooIo",
+        "IIIIIIIo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "chapter": 1
+    },
+    {
+      "id": 31,
+      "chapter": 1,
+      "name": "Moonlit Bramble",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        11000,
+        21500,
+        32500
+      ],
+      "goals": [
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "..oooo..",
+        ".ioioio.",
+        "oioiiooo",
+        "ooooooii",
+        "oooooooo",
+        "iiiooooo",
+        "ooioiooo",
+        ".oooooo.",
+        "..iooi.."
+      ],
+      "weak": 2
+    },
+    {
+      "id": 32,
+      "name": "Rubble Field",
+      "moves": 16,
+      "colors": 6,
+      "stars": [
+        6500,
+        28000,
+        36500
+      ],
+      "goals": [
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "SoSooSoS",
+        "oooooooo",
+        "oSoSSoSo",
+        "oooooooo",
+        "SooSSooS",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "chapter": 1
+    },
+    {
+      "id": 33,
+      "chapter": 1,
+      "name": "Ashen Clearing",
+      "moves": 25,
+      "colors": 6,
+      "stars": [
+        11000,
+        21500,
+        32500
+      ],
+      "goals": [
+        {
+          "type": "collect",
+          "color": 3,
+          "count": 31
+        },
+        {
+          "type": "collect",
+          "color": 0,
+          "count": 27
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        ".oooooo.",
+        "..oooo..",
+        ".oooooo.",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        ".oooooo."
+      ],
+      "weak": 4
+    },
+    {
+      "id": 34,
+      "name": "Moonlit Vault",
+      "moves": 16,
+      "colors": 6,
+      "stars": [
+        15500,
+        33000,
+        41500
+      ],
+      "goals": [
+        {
+          "type": "chain"
+        },
+        {
+          "type": "ice"
+        },
+        {
+          "type": "collect",
+          "color": 1,
+          "count": 40
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "IcIooIcI",
+        "iiiiiiii",
+        "ocooooco",
+        "iiiiiiii",
+        "IcIooIcI",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "chapter": 1,
+      "difficulty": "hard"
+    },
+    {
+      "id": 35,
+      "chapter": 1,
+      "name": "Wildfire Bend",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        11000,
+        21500,
+        32500
+      ],
+      "goals": [
+        {
+          "type": "chain"
+        },
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "ooicoooo",
+        "oicoocoo",
+        "ioooocoi",
+        "ooocoooo",
+        "oooooooc",
+        "ocooooci",
+        "ccoooooo",
+        ".oioooo."
+      ],
+      "weak": 0
+    },
+    {
+      "id": 36,
+      "name": "Dragon's Gate",
+      "moves": 16,
+      "colors": 6,
+      "stars": [
+        10000,
+        30000,
+        41500
+      ],
+      "goals": [
+        {
+          "type": "stone"
+        },
+        {
+          "type": "ice"
+        },
+        {
+          "type": "chain"
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "oooooooo",
+        "SoccooSc",
+        "IIIIIIII",
+        "cSIIIISc",
+        "IIIIIIII",
+        "coSSSSoc",
+        "oooooooo",
+        ".oooooo."
+      ],
+      "chapter": 1
+    },
+    {
+      "id": 37,
+      "chapter": 1,
+      "name": "Elder Grove",
+      "moves": 23,
+      "colors": 6,
+      "stars": [
+        11500,
+        22500,
+        34000
+      ],
+      "goals": [
+        {
+          "type": "stone"
+        },
+        {
+          "type": "collect",
+          "color": 3,
+          "count": 24
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "sooooooo",
+        "ooosoooo",
+        "oooossoo",
+        "ooosooos",
+        "oooooooo",
+        "oosoosso",
+        "oooooooo"
+      ],
+      "weak": 2
+    },
+    {
+      "id": 38,
+      "chapter": 1,
+      "name": "Shattered Cairn",
+      "moves": 28,
+      "colors": 6,
+      "stars": [
+        13000,
+        25500,
+        38500
+      ],
+      "goals": [
+        {
+          "type": "collect",
+          "color": 2,
+          "count": 33
+        },
+        {
+          "type": "collect",
+          "color": 5,
+          "count": 29
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        ".oooooo.",
+        ".oooooo.",
+        "..oooo..",
+        ".oooooo.",
+        "oooooooo",
+        "oooooooo",
+        "..oooo.."
+      ],
+      "weak": 3,
+      "difficulty": "super"
+    },
+    {
+      "id": 39,
+      "chapter": 1,
+      "name": "Dragon's Shadow",
+      "moves": 24,
+      "colors": 6,
+      "stars": [
+        11500,
+        22500,
+        34000
+      ],
+      "goals": [
+        {
+          "type": "stone"
+        },
+        {
+          "type": "collect",
+          "color": 5,
+          "count": 24
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "ooooooos",
+        "oosoooso",
+        "soooooso",
+        "ssoooooo",
+        "oooooooo",
+        "osoosooo",
+        "oooooooo"
+      ],
+      "weak": 4
+    },
+    {
+      "id": 40,
+      "name": "The Shadow Dragon",
+      "moves": 25,
+      "colors": 6,
+      "stars": [
+        34500,
+        67500,
+        83000
+      ],
+      "goals": [
+        {
+          "type": "boss"
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        ".oooooo."
+      ],
+      "boss": {
+        "name": "The Shadow Dragon",
+        "hp": 6000,
+        "attackEvery": 3,
+        "attackCount": 3,
+        "weak": 1,
+        "art": "boss_dragon",
+        "icon": "boss_icon",
+        "roar": "roar_dragon"
+      },
+      "tutorial": "boss",
+      "chapter": 1
     }
-   ],
-   "layout": [
-    ".oooooo.",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    ".oooooo."
-   ],
-   "boss": {
-    "name": "The Shadow Dragon",
-    "hp": 6000,
-    "attackEvery": 3,
-    "attackCount": 3,
-    "weak": 1,
-    "art": "boss_dragon",
-    "icon": "boss_icon",
-    "roar": "roar_dragon"
-   },
-   "tutorial": "boss",
-   "chapter": 1
-  }
- ]
+  ]
 }

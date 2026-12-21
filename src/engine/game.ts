@@ -11,7 +11,7 @@ export const HEROES = [
   { id: "valka", name: "Valka Emberheart", title: "Phoenix Valkyrie", element: "Fire", color: 0, tint: 0xff7a3d, spell: "Phoenix Dive", desc: "Dives into the most crowded spot and blasts all three lines through it." },
 ] as const;
 /** Level of the boss whose defeat unlocks each hero (heroes 0-2 are starters). */
-export const HERO_UNLOCK: Record<number, number> = { 3: 105 };
+export const HERO_UNLOCK: Record<number, number> = { 3: 200 };
 /** Passive party bonuses from boss relics (see meta/relics.ts). */
 export interface PartyMods { chargeStart?: number; chargeMul?: number; spellDamage?: number; }
 export const CHARGE_MAX = 24;

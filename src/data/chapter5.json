@@ -1,868 +1,1495 @@
 {
- "chapter": 5,
- "name": "Mirefen Bog",
- "levels": [
-  {
-   "id": 85,
-   "chapter": 5,
-   "name": "Mirefen Edge",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    6000,
-    25000,
-    31500
-   ],
-   "goals": [
+  "chapter": 5,
+  "name": "Mirefen Bog",
+  "levels": [
     {
-     "type": "swamp"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "moooooom",
-    "omoooomo",
-    "moooooom"
-   ],
-   "tutorial": "swamp",
-   "weak": 3
-  },
-  {
-   "id": 86,
-   "chapter": 5,
-   "name": "Reed Maze",
-   "moves": 14,
-   "colors": 6,
-   "stars": [
-    7500,
-    24500,
-    33500
-   ],
-   "goals": [
-    {
-     "type": "swamp"
-    },
-    {
-     "type": "collect",
-     "color": 3,
-     "count": 25
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oommmmoo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooomooo"
-   ],
-   "weak": 3
-  },
-  {
-   "id": 87,
-   "chapter": 5,
-   "name": "Bubbling Pools",
-   "moves": 22,
-   "colors": 6,
-   "stars": [
-    20500,
-    45000,
-    53000
-   ],
-   "goals": [
-    {
-     "type": "score",
-     "target": 32000
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "ootootoo",
-    "oooooooo",
-    "oooooooo",
-    "otooooto",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "runeBombs": {
-    "every": 16,
-    "timer": 10,
-    "max": 3
-   },
-   "tutorial": "bogbomb",
-   "weak": 3
-  },
-  {
-   "id": 88,
-   "chapter": 5,
-   "name": "Lily Steps",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    9500,
-    26000,
-    38000
-   ],
-   "goals": [
-    {
-     "type": "swamp"
-    },
-    {
-     "type": "ice"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "iiiiiiii",
-    "iiiiiiii",
-    "oooooooo",
-    "oooooooo",
-    "mooooooo",
-    "omoooomo",
-    "ooommooo"
-   ],
-   "weak": 1
-  },
-  {
-   "id": 89,
-   "chapter": 5,
-   "name": "Toad Hollow",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    6500,
-    19500,
-    30500
-   ],
-   "goals": [
-    {
-     "type": "swamp"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "ootootoo",
-    "oooooooo",
-    "moomooom",
-    "oooooooo",
-    "oooooooo",
-    "ooommooo",
-    "oooooooo"
-   ],
-   "runeBombs": {
-    "every": 18,
-    "timer": 10,
-    "max": 2
-   },
-   "weak": 3
-  },
-  {
-   "id": 90,
-   "chapter": 5,
-   "name": "Will-o'-Wisp Way",
-   "moves": 13,
-   "colors": 6,
-   "stars": [
-    7500,
-    25500,
-    33500
-   ],
-   "goals": [
-    {
-     "type": "swamp"
-    },
-    {
-     "type": "collect",
-     "color": 5,
-     "count": 25
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "omoooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oommmmoo",
-    "oooooooo"
-   ],
-   "portals": [
-    [
-     [
-      0,
-      2
-     ],
-     [
-      7,
-      6
-     ]
-    ],
-    [
-     [
-      7,
-      2
-     ],
-     [
-      0,
-      6
-     ]
-    ]
-   ],
-   "weak": 5
-  },
-  {
-   "id": 91,
-   "chapter": 5,
-   "name": "Sunken Shrine",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    8000,
-    24000,
-    30500
-   ],
-   "goals": [
-    {
-     "type": "swamp"
-    },
-    {
-     "type": "stone"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooomm",
-    "osssssso",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "moommoom"
-   ],
-   "weak": 3
-  },
-  {
-   "id": 92,
-   "chapter": 5,
-   "name": "Hag's Garden",
-   "moves": 13,
-   "colors": 6,
-   "stars": [
-    7000,
-    23500,
-    31000
-   ],
-   "goals": [
-    {
-     "type": "swamp"
-    },
-    {
-     "type": "chain"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "moomoooo",
-    "oooooooo",
-    "cocoococ",
-    "oooooooo",
-    "omoccomo",
-    "oooooooo",
-    "oomoomoo",
-    "oooooooo"
-   ],
-   "weak": 0
-  },
-  {
-   "id": 93,
-   "chapter": 5,
-   "name": "Fog Lantern",
-   "moves": 15,
-   "colors": 6,
-   "stars": [
-    18500,
-    41000,
-    56000
-   ],
-   "goals": [
-    {
-     "type": "collect",
-     "color": 3,
-     "count": 30
-    },
-    {
-     "type": "collect",
-     "color": 2,
-     "count": 48
-    }
-   ],
-   "layout": [
-    ".oooooo.",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "otooooto",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "runeBombs": {
-    "every": 15,
-    "timer": 9,
-    "max": 3
-   },
-   "portals": [
-    [
-     [
-      1,
-      2
-     ],
-     [
-      6,
-      7
-     ]
-    ]
-   ],
-   "weak": 3
-  },
-  {
-   "id": 94,
-   "chapter": 5,
-   "name": "Murkwater",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    6500,
-    20000,
-    30000
-   ],
-   "goals": [
-    {
-     "type": "swamp"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "omoooooo",
-    "moooooom",
-    "ooommooo",
-    "oooooooo",
-    "omoooomo",
-    "oooooomo",
-    "ooommooo"
-   ],
-   "weak": 3
-  },
-  {
-   "id": 95,
-   "chapter": 5,
-   "name": "Rotting Bridge",
-   "moves": 14,
-   "colors": 6,
-   "stars": [
-    12500,
-    36000,
-    47500
-   ],
-   "goals": [
-    {
-     "type": "ice"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "ooottooo",
-    "IIIIIIII",
-    ".IIIIII.",
-    "IIIIIIII",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo"
-   ],
-   "runeBombs": {
-    "every": 18,
-    "timer": 10,
-    "max": 2
-   },
-   "weak": 1
-  },
-  {
-   "id": 96,
-   "chapter": 5,
-   "name": "Leech Bank",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    8000,
-    19500,
-    30500
-   ],
-   "goals": [
-    {
-     "type": "swamp"
-    },
-    {
-     "type": "stone"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "ooooooom",
-    "ooottooo",
-    "oooooooo",
-    "oooomooo",
-    "ooSSSSoo",
-    "oooooooo",
-    "momoomom"
-   ],
-   "runeBombs": {
-    "every": 18,
-    "timer": 10,
-    "max": 2
-   },
-   "weak": 3
-  },
-  {
-   "id": 97,
-   "chapter": 5,
-   "name": "Cauldron Steam",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    10500,
-    26000,
-    32500
-   ],
-   "goals": [
-    {
-     "type": "swamp"
-    },
-    {
-     "type": "armor"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooA",
-    "ooomoooA",
-    "AAooooAo",
-    "oooooooo",
-    "oooAooom",
-    "oAoAAooo",
-    "moAoomom",
-    "oomoomoo"
-   ],
-   "weak": 3
-  },
-  {
-   "id": 98,
-   "chapter": 5,
-   "name": "Witchlight Ring",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    9500,
-    28000,
-    35500
-   ],
-   "goals": [
-    {
-     "type": "swamp"
-    },
-    {
-     "type": "ice"
-    }
-   ],
-   "layout": [
-    "iiiiiiii",
-    "iiiiiiii",
-    "oomooooo",
-    "oooooooo",
-    "oooooooo",
-    "oomooooo",
-    "moommooo",
-    "oooooooo",
-    "oomoomoo"
-   ],
-   "portals": [
-    [
-     [
-      0,
-      4
-     ],
-     [
-      7,
-      4
-     ]
-    ],
-    [
-     [
-      3,
-      1
-     ],
-     [
-      4,
-      7
-     ]
-    ]
-   ],
-   "weak": 2
-  },
-  {
-   "id": 99,
-   "chapter": 5,
-   "name": "Drowned Bell",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    8500,
-    26000,
-    33500
-   ],
-   "goals": [
-    {
-     "type": "swamp"
-    },
-    {
-     "type": "chain"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "ocmoooco",
-    "oooccomo",
-    "ootootoo",
-    "moooooom",
-    "mooooooo",
-    "ooommooo"
-   ],
-   "runeBombs": {
-    "every": 18,
-    "timer": 10,
-    "max": 2
-   },
-   "weak": 3
-  },
-  {
-   "id": 100,
-   "chapter": 5,
-   "name": "Hundred Hollows",
-   "moves": 21,
-   "colors": 6,
-   "stars": [
-    27500,
-    54000,
-    61000
-   ],
-   "goals": [
-    {
-     "type": "score",
-     "target": 45000
-    },
-    {
-     "type": "swamp"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "okooooko",
-    "oooooooo",
-    "ooommoom",
-    "tomoooot",
-    "ookookoo",
-    "oooooooo",
-    "oomooooo"
-   ],
-   "runeBombs": {
-    "every": 18,
-    "timer": 10,
-    "max": 2
-   },
-   "weak": 3
-  },
-  {
-   "id": 101,
-   "chapter": 5,
-   "name": "Mirefen Deep",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    6500,
-    23000,
-    31000
-   ],
-   "goals": [
-    {
-     "type": "swamp"
-    },
-    {
-     "type": "corrupt"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oomooooo",
-    "omoooooo",
-    "oooxxooo",
-    "oomooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "moooooom"
-   ],
-   "weak": 4
-  },
-  {
-   "id": 102,
-   "chapter": 5,
-   "name": "Hex Circle",
-   "moves": 12,
-   "colors": 6,
-   "stars": [
-    16500,
-    42500,
-    47500
-   ],
-   "goals": [
-    {
-     "type": "swamp"
-    },
-    {
-     "type": "collect",
-     "color": 1,
-     "count": 54
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "ooomoooo",
-    "mooooomm",
-    "oooooooo",
-    "oomroooo",
-    "mmooooom",
-    "oooooooo",
-    "moooooom",
-    "omoooomo"
-   ],
-   "weak": 3
-  },
-  {
-   "id": 103,
-   "chapter": 5,
-   "name": "Bogbound",
-   "moves": 13,
-   "colors": 6,
-   "stars": [
-    21500,
-    44500,
-    65500
-   ],
-   "goals": [
-    {
-     "type": "swamp"
-    },
-    {
-     "type": "cocoon"
-    },
-    {
-     "type": "collect",
-     "color": 4,
-     "count": 58
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "komokmko",
-    "ookkkkom",
-    "okkokokk",
-    "kmkokomo",
-    "omokkmoo",
-    "ommmokkk",
-    "moooooom",
-    "kkmoomom"
-   ],
-   "weak": 3
-  },
-  {
-   "id": 104,
-   "chapter": 5,
-   "name": "Witch's Doorstep",
-   "moves": 15,
-   "colors": 6,
-   "stars": [
-    20000,
-    38000,
-    47000
-   ],
-   "goals": [
-    {
-     "type": "swamp"
-    },
-    {
-     "type": "collect",
-     "color": 3,
-     "count": 48
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "ooomoooo",
-    "oooooooo",
-    "motootoo",
-    "omoooooo",
-    "oooooooo",
-    "ooooomoo",
-    "omoooomo",
-    "ooommooo"
-   ],
-   "runeBombs": {
-    "every": 18,
-    "timer": 10,
-    "max": 2
-   },
-   "portals": [
-    [
-     [
-      0,
-      1
-     ],
-     [
-      7,
-      5
-     ]
-    ],
-    [
-     [
-      7,
-      1
-     ],
-     [
-      0,
-      5
-     ]
-    ]
-   ],
-   "weak": 3
-  },
-  {
-   "id": 105,
-   "chapter": 5,
-   "name": "Morwenna the Bog Witch",
-   "moves": 41,
-   "colors": 6,
-   "stars": [
-    68000,
-    118500,
-    134500
-   ],
-   "goals": [
-    {
-     "type": "boss"
-    }
-   ],
-   "layout": [
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "oooooooo",
-    "moooooom"
-   ],
-   "tutorial": "witch",
-   "portals": [
-    [
-     [
-      0,
-      2
-     ],
-     [
-      7,
-      6
-     ]
-    ],
-    [
-     [
-      7,
-      2
-     ],
-     [
-      0,
-      6
-     ]
-    ]
-   ],
-   "boss": {
-    "name": "Morwenna the Bog Witch",
-    "hp": 10500,
-    "attackEvery": 3,
-    "attackCount": 2,
-    "weak": 3,
-    "art": "boss_witch",
-    "icon": "witch_icon",
-    "roar": "roar_witch",
-    "bg": "mirefen_bg",
-    "attack": "bombs",
-    "bombTimer": 7,
-    "phases": [
-     {
-      "at": 1,
-      "name": "Hex Bombs",
-      "attacks": [
-       "bombs"
+      "id": 161,
+      "chapter": 5,
+      "name": "Mirefen Edge",
+      "moves": 18,
+      "colors": 6,
+      "stars": [
+        7500,
+        30500,
+        38500
       ],
-      "attackEvery": 3,
-      "attackCount": 2
-     },
-     {
-      "at": 0.66,
-      "name": "Twisted Gates",
-      "text": "She swaps the portal exits!",
-      "attacks": [
-       "portals",
-       "bombs"
+      "goals": [
+        {
+          "type": "swamp"
+        }
       ],
-      "attackEvery": 3,
-      "attackCount": 3
-     },
-     {
-      "at": 0.33,
-      "name": "Bog Surge",
-      "text": "The swamp rises to drown your gems!",
-      "attacks": [
-       "swamp",
-       "bombs",
-       "portals"
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "moooooom",
+        "omoooomo",
+        "moooooom"
       ],
-      "attackEvery": 2,
-      "attackCount": 3
-     }
-    ]
-   }
-  }
- ]
+      "tutorial": "swamp",
+      "weak": 3
+    },
+    {
+      "id": 162,
+      "chapter": 5,
+      "name": "Reed Maze",
+      "moves": 19,
+      "colors": 6,
+      "stars": [
+        8500,
+        28500,
+        39000
+      ],
+      "goals": [
+        {
+          "type": "swamp"
+        },
+        {
+          "type": "collect",
+          "color": 3,
+          "count": 25
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oommmmoo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooomooo"
+      ],
+      "weak": 3
+    },
+    {
+      "id": 163,
+      "chapter": 5,
+      "name": "Bubbling Pools",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        20500,
+        45000,
+        53000
+      ],
+      "goals": [
+        {
+          "type": "score",
+          "target": 32000
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "ootootoo",
+        "oooooooo",
+        "oooooooo",
+        "otooooto",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "runeBombs": {
+        "every": 16,
+        "timer": 10,
+        "max": 3
+      },
+      "tutorial": "bogbomb",
+      "weak": 3
+    },
+    {
+      "id": 164,
+      "chapter": 5,
+      "name": "Lily Steps",
+      "moves": 17,
+      "colors": 6,
+      "stars": [
+        11500,
+        31000,
+        45000
+      ],
+      "goals": [
+        {
+          "type": "swamp"
+        },
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "iiiiiiii",
+        "iiiiiiii",
+        "oooooooo",
+        "oooooooo",
+        "mooooooo",
+        "omoooomo",
+        "ooommooo"
+      ],
+      "weak": 1
+    },
+    {
+      "id": 165,
+      "chapter": 5,
+      "name": "Will-o'-Wisp Fen",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        13500,
+        26500,
+        40000
+      ],
+      "goals": [
+        {
+          "type": "swamp"
+        },
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "ooo..ooo",
+        "ooo..sss",
+        "oooosooo",
+        "mmooooso",
+        "ooo..ooo",
+        "ooooooom",
+        ".oooooo."
+      ],
+      "weak": 4
+    },
+    {
+      "id": 166,
+      "chapter": 5,
+      "name": "Toad Hollow",
+      "moves": 19,
+      "colors": 6,
+      "stars": [
+        8000,
+        24500,
+        38500
+      ],
+      "goals": [
+        {
+          "type": "swamp"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "ootootoo",
+        "oooooooo",
+        "moomooom",
+        "oooooooo",
+        "oooooooo",
+        "ooommooo",
+        "oooooooo"
+      ],
+      "runeBombs": {
+        "every": 18,
+        "timer": 10,
+        "max": 2
+      },
+      "weak": 3
+    },
+    {
+      "id": 167,
+      "chapter": 5,
+      "name": "Sinking Causeway",
+      "moves": 23,
+      "colors": 6,
+      "stars": [
+        14000,
+        27500,
+        41500
+      ],
+      "goals": [
+        {
+          "type": "swamp"
+        },
+        {
+          "type": "collect",
+          "color": 1,
+          "count": 22
+        }
+      ],
+      "layout": [
+        "..oooo..",
+        ".oooooo.",
+        "oooooooo",
+        "oooomooo",
+        "oooooomo",
+        "omoooooo",
+        "oooomooo",
+        ".oooooo.",
+        "..oooo.."
+      ],
+      "weak": 0
+    },
+    {
+      "id": 168,
+      "chapter": 5,
+      "name": "Will-o'-Wisp Way",
+      "moves": 17,
+      "colors": 6,
+      "stars": [
+        8500,
+        29000,
+        38500
+      ],
+      "goals": [
+        {
+          "type": "swamp"
+        },
+        {
+          "type": "collect",
+          "color": 5,
+          "count": 25
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "omoooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oommmmoo",
+        "oooooooo"
+      ],
+      "portals": [
+        [
+          [
+            0,
+            2
+          ],
+          [
+            7,
+            6
+          ]
+        ],
+        [
+          [
+            7,
+            2
+          ],
+          [
+            0,
+            6
+          ]
+        ]
+      ],
+      "weak": 5
+    },
+    {
+      "id": 169,
+      "chapter": 5,
+      "name": "Toadstool Bank",
+      "moves": 26,
+      "colors": 6,
+      "stars": [
+        14000,
+        27500,
+        41500
+      ],
+      "goals": [
+        {
+          "type": "armor"
+        },
+        {
+          "type": "chain"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooocooo",
+        ".ooaooo.",
+        "..oooa..",
+        ".ooooao.",
+        "ocaoooao",
+        "ocoooaoo",
+        "ococoooo",
+        ".oooooo."
+      ],
+      "weak": 2
+    },
+    {
+      "id": 170,
+      "chapter": 5,
+      "name": "Sunken Shrine",
+      "moves": 21,
+      "colors": 6,
+      "stars": [
+        10500,
+        31500,
+        40500
+      ],
+      "goals": [
+        {
+          "type": "swamp"
+        },
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooomm",
+        "osssssso",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "moommoom"
+      ],
+      "weak": 3,
+      "difficulty": "hard"
+    },
+    {
+      "id": 171,
+      "chapter": 5,
+      "name": "Mirelight Shallows",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        14000,
+        27500,
+        41500
+      ],
+      "goals": [
+        {
+          "type": "cocoon"
+        },
+        {
+          "type": "swamp"
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "oooooooo",
+        "oooooooo",
+        "kooooooo",
+        "oooookoo",
+        "oomookkm",
+        "oooooook",
+        "oomooooo",
+        ".oooooo."
+      ],
+      "weak": 4
+    },
+    {
+      "id": 172,
+      "chapter": 5,
+      "name": "Hag's Garden",
+      "moves": 17,
+      "colors": 6,
+      "stars": [
+        8000,
+        27000,
+        35500
+      ],
+      "goals": [
+        {
+          "type": "swamp"
+        },
+        {
+          "type": "chain"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "moomoooo",
+        "oooooooo",
+        "cocoococ",
+        "oooooooo",
+        "omoccomo",
+        "oooooooo",
+        "oomoomoo",
+        "oooooooo"
+      ],
+      "weak": 0
+    },
+    {
+      "id": 173,
+      "chapter": 5,
+      "name": "Peatbog Crossing",
+      "moves": 25,
+      "colors": 6,
+      "stars": [
+        14000,
+        27500,
+        41500
+      ],
+      "goals": [
+        {
+          "type": "swamp"
+        },
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "ooooooos",
+        "ooosooos",
+        "osoooooo",
+        "ooooooss",
+        "momooomo",
+        "omoooooo",
+        "oooooooo"
+      ],
+      "weak": 0
+    },
+    {
+      "id": 174,
+      "chapter": 5,
+      "name": "Fog Lantern",
+      "moves": 19,
+      "colors": 6,
+      "stars": [
+        21000,
+        46000,
+        63000
+      ],
+      "goals": [
+        {
+          "type": "collect",
+          "color": 3,
+          "count": 30
+        },
+        {
+          "type": "collect",
+          "color": 2,
+          "count": 48
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "otooooto",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "runeBombs": {
+        "every": 15,
+        "timer": 9,
+        "max": 3
+      },
+      "portals": [
+        [
+          [
+            1,
+            2
+          ],
+          [
+            6,
+            7
+          ]
+        ]
+      ],
+      "weak": 3
+    },
+    {
+      "id": 175,
+      "chapter": 5,
+      "name": "Hexed Bayou",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        14500,
+        28500,
+        43000
+      ],
+      "goals": [
+        {
+          "type": "swamp"
+        },
+        {
+          "type": "collect",
+          "color": 3,
+          "count": 24
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "oooooooo",
+        "oooooooo",
+        "o.oooo.o",
+        "ooooomoo",
+        "o.ommo.o",
+        "omooooom",
+        "oooooooo",
+        "..oooo.."
+      ],
+      "weak": 2
+    },
+    {
+      "id": 176,
+      "chapter": 5,
+      "name": "Murkwater",
+      "moves": 17,
+      "colors": 6,
+      "stars": [
+        7500,
+        24000,
+        35500
+      ],
+      "goals": [
+        {
+          "type": "swamp"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "omoooooo",
+        "moooooom",
+        "ooommooo",
+        "oooooooo",
+        "omoooomo",
+        "oooooomo",
+        "ooommooo"
+      ],
+      "weak": 3
+    },
+    {
+      "id": 177,
+      "chapter": 5,
+      "name": "Cauldron Hollow",
+      "moves": 23,
+      "colors": 6,
+      "stars": [
+        14500,
+        28500,
+        43000
+      ],
+      "goals": [
+        {
+          "type": "armor"
+        },
+        {
+          "type": "chain"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oocoooo.",
+        "oooocaoo",
+        ".coaoaao",
+        "aooooooo",
+        "oooaooo.",
+        "oocooooa",
+        ".oooocoo",
+        "oooooooo"
+      ],
+      "weak": 4
+    },
+    {
+      "id": 178,
+      "chapter": 5,
+      "name": "Rotting Bridge",
+      "moves": 19,
+      "colors": 6,
+      "stars": [
+        14500,
+        42000,
+        55500
+      ],
+      "goals": [
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "ooottooo",
+        "IIIIIIII",
+        ".IIIIII.",
+        "IIIIIIII",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "runeBombs": {
+        "every": 18,
+        "timer": 10,
+        "max": 2
+      },
+      "weak": 1
+    },
+    {
+      "id": 179,
+      "chapter": 5,
+      "name": "Mossfen Reach",
+      "moves": 28,
+      "colors": 6,
+      "stars": [
+        15500,
+        30000,
+        45500
+      ],
+      "goals": [
+        {
+          "type": "cocoon"
+        },
+        {
+          "type": "swamp"
+        }
+      ],
+      "layout": [
+        "..oooo..",
+        ".oooooo.",
+        "oooookoo",
+        "oo....ok",
+        "ookooooo",
+        "ommomoko",
+        "ooookooo",
+        "omoooooo",
+        ".oooooo."
+      ],
+      "weak": 0,
+      "difficulty": "hard"
+    },
+    {
+      "id": 180,
+      "chapter": 5,
+      "name": "Leech Bank",
+      "moves": 17,
+      "colors": 6,
+      "stars": [
+        9500,
+        23000,
+        36500
+      ],
+      "goals": [
+        {
+          "type": "swamp"
+        },
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "ooooooom",
+        "ooottooo",
+        "oooooooo",
+        "oooomooo",
+        "ooSSSSoo",
+        "oooooooo",
+        "momoomom"
+      ],
+      "runeBombs": {
+        "every": 18,
+        "timer": 10,
+        "max": 2
+      },
+      "weak": 3
+    },
+    {
+      "id": 181,
+      "chapter": 5,
+      "name": "Rotting Pier",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        15000,
+        29500,
+        44500
+      ],
+      "goals": [
+        {
+          "type": "swamp"
+        },
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "oooooooo",
+        "so.oo.os",
+        "ooooooos",
+        "somoooso",
+        "mm.oo.so",
+        "ooooooms",
+        "ooomoooo",
+        ".oooooo."
+      ],
+      "weak": 2
+    },
+    {
+      "id": 182,
+      "chapter": 5,
+      "name": "Cauldron Steam",
+      "moves": 19,
+      "colors": 6,
+      "stars": [
+        13000,
+        32500,
+        41000
+      ],
+      "goals": [
+        {
+          "type": "swamp"
+        },
+        {
+          "type": "armor"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooA",
+        "ooomoooA",
+        "AAooooAo",
+        "oooooooo",
+        "oooAooom",
+        "oAoAAooo",
+        "moAoomom",
+        "oomoomoo"
+      ],
+      "weak": 3
+    },
+    {
+      "id": 183,
+      "chapter": 5,
+      "name": "Witchfire Basin",
+      "moves": 25,
+      "colors": 6,
+      "stars": [
+        15000,
+        29500,
+        44500
+      ],
+      "goals": [
+        {
+          "type": "swamp"
+        },
+        {
+          "type": "collect",
+          "color": 5,
+          "count": 26
+        }
+      ],
+      "layout": [
+        "ooo..ooo",
+        "oooooooo",
+        "oooooooo",
+        ".oooooo.",
+        "oooooooo",
+        "mommoooo",
+        "moomoooo",
+        "ooo..moo",
+        ".oooooo."
+      ],
+      "weak": 4
+    },
+    {
+      "id": 184,
+      "chapter": 5,
+      "name": "Witchlight Ring",
+      "moves": 17,
+      "colors": 6,
+      "stars": [
+        11500,
+        33500,
+        42500
+      ],
+      "goals": [
+        {
+          "type": "swamp"
+        },
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "iiiiiiii",
+        "iiiiiiii",
+        "oomooooo",
+        "oooooooo",
+        "oooooooo",
+        "oomooooo",
+        "moommooo",
+        "oooooooo",
+        "oomoomoo"
+      ],
+      "portals": [
+        [
+          [
+            0,
+            4
+          ],
+          [
+            7,
+            4
+          ]
+        ],
+        [
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            7
+          ]
+        ]
+      ],
+      "weak": 2
+    },
+    {
+      "id": 185,
+      "chapter": 5,
+      "name": "Murkwater Bend",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        16000,
+        31000,
+        47000
+      ],
+      "goals": [
+        {
+          "type": "armor"
+        },
+        {
+          "type": "chain"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        ".aooooa.",
+        ".ocoooo.",
+        "..aaao..",
+        ".cooaoo.",
+        "ooooaooa",
+        "occoocoo",
+        "..oooo.."
+      ],
+      "weak": 0,
+      "difficulty": "hard"
+    },
+    {
+      "id": 186,
+      "chapter": 5,
+      "name": "Drowned Bell",
+      "moves": 19,
+      "colors": 6,
+      "stars": [
+        10500,
+        32500,
+        42000
+      ],
+      "goals": [
+        {
+          "type": "swamp"
+        },
+        {
+          "type": "chain"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "ocmoooco",
+        "oooccomo",
+        "ootootoo",
+        "moooooom",
+        "mooooooo",
+        "ooommooo"
+      ],
+      "runeBombs": {
+        "every": 18,
+        "timer": 10,
+        "max": 2
+      },
+      "weak": 3
+    },
+    {
+      "id": 187,
+      "chapter": 5,
+      "name": "Bramble Marsh",
+      "moves": 23,
+      "colors": 6,
+      "stars": [
+        15500,
+        30000,
+        45500
+      ],
+      "goals": [
+        {
+          "type": "cocoon"
+        },
+        {
+          "type": "swamp"
+        }
+      ],
+      "layout": [
+        "..oooo..",
+        "..oooo..",
+        "oooooooo",
+        "ookooooo",
+        "ookooooo",
+        "oookoooo",
+        "okommmkk",
+        "..momo..",
+        "..oooo.."
+      ],
+      "weak": 2
+    },
+    {
+      "id": 188,
+      "chapter": 5,
+      "name": "Hundred Hollows",
+      "moves": 21,
+      "colors": 6,
+      "stars": [
+        27500,
+        54000,
+        61000
+      ],
+      "goals": [
+        {
+          "type": "score",
+          "target": 45000
+        },
+        {
+          "type": "swamp"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "okooooko",
+        "oooooooo",
+        "ooommoom",
+        "tomoooot",
+        "ookookoo",
+        "oooooooo",
+        "oomooooo"
+      ],
+      "runeBombs": {
+        "every": 18,
+        "timer": 10,
+        "max": 2
+      },
+      "weak": 3
+    },
+    {
+      "id": 189,
+      "chapter": 5,
+      "name": "Cursed Reedbed",
+      "moves": 28,
+      "colors": 6,
+      "stars": [
+        17500,
+        34000,
+        51500
+      ],
+      "goals": [
+        {
+          "type": "swamp"
+        },
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "ooo..ooo",
+        "ooo..oso",
+        "osoossms",
+        "osoomooo",
+        "moo..soo",
+        "omomoooo",
+        ".oooooo."
+      ],
+      "weak": 4,
+      "difficulty": "super",
+      "runeBombs": {
+        "every": 5,
+        "timer": 8,
+        "max": 2
+      }
+    },
+    {
+      "id": 190,
+      "chapter": 5,
+      "name": "Mirefen Deep",
+      "moves": 19,
+      "colors": 6,
+      "stars": [
+        8000,
+        29000,
+        39000
+      ],
+      "goals": [
+        {
+          "type": "swamp"
+        },
+        {
+          "type": "corrupt"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oomooooo",
+        "omoooooo",
+        "oooxxooo",
+        "oomooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "moooooom"
+      ],
+      "weak": 4
+    },
+    {
+      "id": 191,
+      "chapter": 5,
+      "name": "Festering Ford",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        15500,
+        30000,
+        45500
+      ],
+      "goals": [
+        {
+          "type": "swamp"
+        },
+        {
+          "type": "collect",
+          "color": 1,
+          "count": 29
+        }
+      ],
+      "layout": [
+        "..oooo..",
+        ".oooooo.",
+        "oooooooo",
+        "oomooooo",
+        "ooomoooo",
+        "oomomoom",
+        "oooooooo",
+        ".omooom.",
+        "..oooo.."
+      ],
+      "weak": 0
+    },
+    {
+      "id": 192,
+      "chapter": 5,
+      "name": "Hex Circle",
+      "moves": 17,
+      "colors": 6,
+      "stars": [
+        19500,
+        50500,
+        56500
+      ],
+      "goals": [
+        {
+          "type": "swamp"
+        },
+        {
+          "type": "collect",
+          "color": 1,
+          "count": 54
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "ooomoooo",
+        "mooooomm",
+        "oooooooo",
+        "oomroooo",
+        "mmooooom",
+        "oooooooo",
+        "moooooom",
+        "omoooomo"
+      ],
+      "weak": 3
+    },
+    {
+      "id": 193,
+      "chapter": 5,
+      "name": "Swampgas Drift",
+      "moves": 25,
+      "colors": 6,
+      "stars": [
+        15500,
+        30000,
+        45500
+      ],
+      "goals": [
+        {
+          "type": "armor"
+        },
+        {
+          "type": "chain"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        ".aooooo.",
+        "..oaoo..",
+        ".oaocaa.",
+        "ooaocooa",
+        "oaocoacc",
+        "oooooooo",
+        ".oooooo."
+      ],
+      "weak": 2
+    },
+    {
+      "id": 194,
+      "chapter": 5,
+      "name": "Bogbound",
+      "moves": 21,
+      "colors": 6,
+      "stars": [
+        27500,
+        56500,
+        83000
+      ],
+      "goals": [
+        {
+          "type": "swamp"
+        },
+        {
+          "type": "cocoon"
+        },
+        {
+          "type": "collect",
+          "color": 4,
+          "count": 58
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "komokmko",
+        "ookkkkom",
+        "okkokokk",
+        "kmkokomo",
+        "omokkmoo",
+        "ommmokkk",
+        "moooooom",
+        "kkmoomom"
+      ],
+      "weak": 3,
+      "difficulty": "hard"
+    },
+    {
+      "id": 195,
+      "chapter": 5,
+      "name": "Nightshade Slough",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        16000,
+        31000,
+        47000
+      ],
+      "goals": [
+        {
+          "type": "cocoon"
+        },
+        {
+          "type": "swamp"
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "oooooooo",
+        "ooooooko",
+        "ooooooko",
+        "okoookoo",
+        "koooomok",
+        "mooookmo",
+        "oommoooo",
+        ".oooooo."
+      ],
+      "weak": 4
+    },
+    {
+      "id": 196,
+      "chapter": 5,
+      "name": "Witch's Doorstep",
+      "moves": 17,
+      "colors": 6,
+      "stars": [
+        21500,
+        40500,
+        50000
+      ],
+      "goals": [
+        {
+          "type": "swamp"
+        },
+        {
+          "type": "collect",
+          "color": 3,
+          "count": 48
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "ooomoooo",
+        "oooooooo",
+        "motootoo",
+        "omoooooo",
+        "oooooooo",
+        "ooooomoo",
+        "omoooomo",
+        "ooommooo"
+      ],
+      "runeBombs": {
+        "every": 18,
+        "timer": 10,
+        "max": 2
+      },
+      "portals": [
+        [
+          [
+            0,
+            1
+          ],
+          [
+            7,
+            5
+          ]
+        ],
+        [
+          [
+            7,
+            1
+          ],
+          [
+            0,
+            5
+          ]
+        ]
+      ],
+      "weak": 3
+    },
+    {
+      "id": 197,
+      "chapter": 5,
+      "name": "Bogwitch's Steps",
+      "moves": 23,
+      "colors": 6,
+      "stars": [
+        16000,
+        31000,
+        47000
+      ],
+      "goals": [
+        {
+          "type": "swamp"
+        },
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "soosoooo",
+        "ooososoo",
+        "oossoooo",
+        "moosmooo",
+        "moosomom",
+        "ooooooom",
+        "oooooooo"
+      ],
+      "weak": 0
+    },
+    {
+      "id": 198,
+      "chapter": 5,
+      "name": "Drowned Barrow",
+      "moves": 28,
+      "colors": 6,
+      "stars": [
+        18000,
+        35000,
+        53000
+      ],
+      "goals": [
+        {
+          "type": "armor"
+        },
+        {
+          "type": "chain"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "coooocoo",
+        ".coaoao.",
+        ".aaoooa.",
+        "..ooao..",
+        ".caaooo.",
+        "ooaoocoo",
+        "oooooooo",
+        "..oooo.."
+      ],
+      "weak": 1,
+      "difficulty": "super"
+    },
+    {
+      "id": 199,
+      "chapter": 5,
+      "name": "Morwenna's Gate",
+      "moves": 24,
+      "colors": 6,
+      "stars": [
+        16000,
+        31000,
+        47000
+      ],
+      "goals": [
+        {
+          "type": "swamp"
+        },
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "osooooos",
+        "osoooooo",
+        "smsoomos",
+        "msoosooo",
+        "mooooooo",
+        "ommooooo",
+        "oooooooo"
+      ],
+      "weak": 2
+    },
+    {
+      "id": 200,
+      "chapter": 5,
+      "name": "Morwenna the Bog Witch",
+      "moves": 41,
+      "colors": 6,
+      "stars": [
+        68000,
+        118500,
+        134500
+      ],
+      "goals": [
+        {
+          "type": "boss"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "moooooom"
+      ],
+      "tutorial": "witch",
+      "portals": [
+        [
+          [
+            0,
+            2
+          ],
+          [
+            7,
+            6
+          ]
+        ],
+        [
+          [
+            7,
+            2
+          ],
+          [
+            0,
+            6
+          ]
+        ]
+      ],
+      "boss": {
+        "name": "Morwenna the Bog Witch",
+        "hp": 10500,
+        "attackEvery": 3,
+        "attackCount": 2,
+        "weak": 3,
+        "art": "boss_witch",
+        "icon": "witch_icon",
+        "roar": "roar_witch",
+        "bg": "mirefen_bg",
+        "attack": "bombs",
+        "bombTimer": 7,
+        "phases": [
+          {
+            "at": 1,
+            "name": "Hex Bombs",
+            "attacks": [
+              "bombs"
+            ],
+            "attackEvery": 3,
+            "attackCount": 2
+          },
+          {
+            "at": 0.66,
+            "name": "Twisted Gates",
+            "text": "She swaps the portal exits!",
+            "attacks": [
+              "portals",
+              "bombs"
+            ],
+            "attackEvery": 3,
+            "attackCount": 3
+          },
+          {
+            "at": 0.33,
+            "name": "Bog Surge",
+            "text": "The swamp rises to drown your gems!",
+            "attacks": [
+              "swamp",
+              "bombs",
+              "portals"
+            ],
+            "attackEvery": 2,
+            "attackCount": 3
+          }
+        ]
+      }
+    }
+  ]
 }
