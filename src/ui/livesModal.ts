@@ -18,7 +18,7 @@ export function openLivesModal(scene: Phaser.Scene, W: number, H: number, o: Opt
   c.setDepth(o.depth ?? 130);
 
   const st = getLives();
-  c.add(goldText(text(scene, W / 2, py + 38, "Arcane Lives", 24, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 })));
+  c.add(goldText(text(scene, W / 2, py + 42, "Arcane Lives", 24, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 })));
 
   // Hearts visual strip
   const heartBoxW = pw - 48;
@@ -93,7 +93,7 @@ export function openLivesModal(scene: Phaser.Scene, W: number, H: number, o: Opt
   }, "gold", 14);
   c.add(bUnl);
 
-  c.add(button(scene, W / 2, py + ph - 36, 150, 38, "CLOSE", () => m.close(o.onClose), "purple", 15));
+  c.add(button(scene, W / 2, py + ph - 42, 150, 38, "CLOSE", () => m.close(o.onClose), "purple", 15));
   void px;
   return m;
 }

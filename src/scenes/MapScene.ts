@@ -259,7 +259,12 @@ export class MapScene extends Phaser.Scene {
       const pm = openPassModal(this, W, H, { yOff: this.scrollY, depth: 120, onClose: () => (this.popup = null), onChanged: () => this.refreshHudBalances() });
       this.popup = pm.c;
     };
-    (window as any).__mapOpen = { lives: openLives, shop: openShop, pass: openPass };
+    (window as any).__mapOpen = {
+      lives: openLives,
+      shop: openShop,
+      pass: openPass,
+      settings: () => { if (this.popup) return; const mm = openSettings(this, W, H, { yOff: this.scrollY, depth: 120, onClose: () => (this.popup = null) }); this.popup = mm.c; },
+    };
 
     {
       const lw = 96, lh = 34, lx = M + lw / 2, ly = ry + 42;

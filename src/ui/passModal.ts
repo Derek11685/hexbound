@@ -23,11 +23,11 @@ export function openPassModal(scene: Phaser.Scene, W: number, H: number, o: Opts
   const maxPage = Math.ceil(PASS_TIERS.length / perPage) - 1;
   const page = Phaser.Math.Clamp(o.page ?? Math.min(maxPage, Math.floor(Math.max(0, curTier - 1) / perPage)), 0, maxPage);
 
-  c.add(goldText(text(scene, W / 2, py + 32, "Arcane Pass", 24, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 })));
+  c.add(goldText(text(scene, W / 2, py + 38, "Arcane Pass", 24, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 })));
 
   // Tier & XP progress bar
   const barW = pw - 44;
-  const bx = W / 2 - barW / 2, by = py + 56;
+  const bx = W / 2 - barW / 2, by = py + 62;
   const bg = scene.add.graphics();
   bg.fillStyle(0x140a24, 0.92).fillRoundedRect(bx, by, barW, 24, 12);
   const inTierXp = xp % PASS_XP_PER_TIER;
@@ -44,12 +44,12 @@ export function openPassModal(scene: Phaser.Scene, W: number, H: number, o: Opts
   const colW = Math.floor((pw - 76) / 2);
   const freeCx = W / 2 - colW / 2 - 20;
   const premCx = W / 2 + colW / 2 + 20;
-  const hdrY = py + 98;
+  const hdrY = py + 102;
   c.add(text(scene, freeCx, hdrY, "FREE TRACK", 11, { fontStyle: "900", color: "#c9e2ff", stroke: "#000", strokeThickness: 2 }));
   c.add(text(scene, premCx, hdrY, prem ? "PREMIUM (ACTIVE)" : "PREMIUM ($4.99)", 11, { fontStyle: "900", color: "#ffe08a", stroke: "#000", strokeThickness: 2 }));
 
   // 4 tier rows for current page
-  const listTop = py + 114;
+  const listTop = py + 118;
   const rowH = Math.min(68, Math.floor((ph - 252) / perPage));
   const rowGap = 8;
 
@@ -118,7 +118,7 @@ export function openPassModal(scene: Phaser.Scene, W: number, H: number, o: Opts
 
   // Bottom action buttons: Unlock Premium Pass ($4.99) + Close
   if (!prem) {
-    c.add(button(scene, W / 2 - 58, py + ph - 44, 196, 42, "UNLOCK PASS · $4.99", () => {
+    c.add(button(scene, W / 2 - 52, py + ph - 44, 186, 40, "UNLOCK PASS · $4.99", () => {
       StoreService.purchase(scene, "com.hexbound.arcanematch.arcane_pass", { yOff: o.yOff, depth: (o.depth ?? 130) + 10 }).then((res) => {
         if (res.ok) {
           o.onChanged?.();
@@ -126,7 +126,7 @@ export function openPassModal(scene: Phaser.Scene, W: number, H: number, o: Opts
         }
       });
     }, "gold", 13));
-    c.add(button(scene, W / 2 + 104, py + ph - 44, 100, 42, "CLOSE", () => m.close(o.onClose), "purple", 13));
+    c.add(button(scene, W / 2 + 96, py + ph - 44, 96, 40, "CLOSE", () => m.close(o.onClose), "purple", 13));
   } else {
     c.add(button(scene, W / 2, py + ph - 44, 170, 42, "CLOSE", () => m.close(o.onClose), "gold", 15));
   }

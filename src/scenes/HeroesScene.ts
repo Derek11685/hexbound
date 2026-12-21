@@ -24,7 +24,7 @@ export class HeroesScene extends Phaser.Scene {
     panel(this, 52, top, W - 104, 64, "topbar");
     goldText(text(this, W / 2, top + 24, "Your Heroes", 21, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 }));
     const rank = partyRank();
-    text(this, W / 2, top + 47, "Party Rank " + rank + "  ·  heroes up to Lv " + maxHeroLevel(), 11, { color: "#e7d3a3" });
+    text(this, W / 2, top + 44, "Party Rank " + rank + "  ·  heroes up to Lv " + maxHeroLevel(), 11, { color: "#e7d3a3" });
     iconButton(this, 28, top + 32, 17, drawBack, () => this.go());
     const lo = rankXp(rank), hi = rankXp(rank + 1);
     const bx = 30, bw = W - 60, by = top + 80;
@@ -79,7 +79,7 @@ export class HeroesScene extends Phaser.Scene {
     if (heroUnlocked(3) && !(save.party ?? []).includes(3) && !(save.seenTutorials ?? []).includes("party")) this.tweens.add({ targets: pb, scale: 1.06, duration: 600, yoyo: true, repeat: -1 });
     // booster inventory
     panel(this, 10, iy - 30, W - 20, 70, "topbar");
-    text(this, W / 2, iy - 15, "BOOSTERS  (from star chests & daily trials)", 9.5, { color: "#e7d3a3" });
+    text(this, W / 2, iy - 11, "BOOSTERS  (from star chests & daily trials)", 9.5, { color: "#e7d3a3" });
     const all = [...PRE_BOOSTERS, ...IN_BOOSTERS];
     all.forEach((b, k) => {
       const x = 40 + k * ((W - 80) / (all.length - 1));

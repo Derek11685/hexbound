@@ -8,8 +8,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const b = await webkit.launch();
 const fails = [], errors = [], log = (...a) => console.log(...a);
 const check = (name, ok, detail = "") => { log((ok ? "  ok   " : "  FAIL ") + name + (detail ? "  " + detail : "")); if (!ok) fails.push(name + " " + detail); };
-const stars = {}; for (let i = 1; i <= 24; i++) stars[i] = (i % 3) + 1;
-const oldSave = { v: 1, stars, best: { 1: 1200, 24: 3400 }, unlocked: 25, sfx: true, music: true, seenTutorials: ["swap","line","heroes","ice","bomb","prism","stone","chain","boss","corrupt","portal","runebomb","wyrm"], gold: 640, xp: 910, heroLevels: [3, 2, 4], chests: ["c1"], daily: { date: "", done: false }, chapter: 2, starter: true, shake: "low", musicVol: 0.8, sfxVol: 1 };
+const stars = {}; for (let i = 1; i <= 44; i++) stars[i] = (i % 3) + 1;
+const oldSave = { v: 1, lpc: 40, stars, best: { 1: 1200, 44: 3400 }, unlocked: 45, sfx: true, music: true, seenTutorials: ["swap","line","heroes","ice","bomb","prism","stone","chain","boss","corrupt","portal","runebomb","wyrm"], gold: 640, xp: 910, heroLevels: [3, 2, 4, 1], chests: ["c1a"], daily: { date: "", done: false }, chapter: 2, starter: true, shake: "low", musicVol: 0.8, sfxVol: 1 };
 async function ctxNew(seed) {
   const ctx = await b.newContext({ ...devices["iPhone 15 Pro"] });
   if (seed) await ctx.addInitScript((s) => { if (!sessionStorage.getItem("seeded") && !localStorage.getItem("seeded")) { localStorage.setItem("hexbound.save.v1", s); localStorage.setItem("hexbound.economy.v1", JSON.stringify({ currency: {}, boosters: { hammer: 2, swap: 1 }, passXp: 30 })); localStorage.setItem("seeded", "1"); } }, seed);
@@ -85,7 +85,7 @@ log("== Restore into a fresh context");
   await p.fill("#hb-backup textarea", "\n  " + code.slice(0, 80) + "\n" + code.slice(80) + "  \n");
   await p.click("#hb-backup button:has-text('RESTORE')"); await sleep(300);
   const conf = await p.evaluate(() => document.querySelector("#hb-backup")?.textContent);
-  check("asks for confirmation before overwriting", /Replace progress\?/.test(conf || "") && /Level 25 unlocked/.test(conf || ""), (conf || "").slice(0, 140));
+  check("asks for confirmation before overwriting", /Replace progress\?/.test(conf || "") && /Level 45 unlocked/.test(conf || ""), (conf || "").slice(0, 140));
   await p.screenshot({ path: OUT + "/07-restore-confirm.png" });
   await p.click("#hb-backup button:has-text('CANCEL')"); await sleep(300);
   const afterCancel = await ls(p);
@@ -117,7 +117,7 @@ log("== Title screen version");
   const p = await pageNew(ctx);
   await p.goto(BASE, { waitUntil: "load" }); await waitScene(p, "Title"); await sleep(800);
   const v = await p.evaluate(() => { let t = []; const walk = (o) => { for (const c of (o.list || [])) { if (c.type === "Text" && /^v\d/.test(c.text)) t.push(c.text); if (c.list) walk(c); } }; walk(window.__hexbound.scene.getScene("Title").children); return t; });
-  check("title shows v0.7", v.some((t) => t.startsWith("v0.7")), v.join(","));
+  check("title shows v0.9", v.some((t) => t.startsWith("v0.9")), v.join(","));
   await p.screenshot({ path: OUT + "/09-title.png" });
   await ctx.close();
 }

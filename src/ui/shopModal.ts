@@ -18,14 +18,14 @@ export function openShopModal(scene: Phaser.Scene, W: number, H: number, o: Opts
 
   const tab: "bundles" | "gold" | "boosters" = o.tab ?? "bundles";
 
-  c.add(goldText(text(scene, W / 2, py + 32, "Arcane Shop", 24, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 })));
+  c.add(goldText(text(scene, W / 2, py + 38, "Arcane Shop", 24, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 })));
 
   // Gold balance pill centered under title
   const gp = scene.add.graphics();
-  gp.fillStyle(0x140a24, 0.92).fillRoundedRect(W / 2 - 66, py + 52, 132, 26, 13);
-  gp.lineStyle(1.5, GOLD, 0.9).strokeRoundedRect(W / 2 - 66, py + 52, 132, 26, 13);
-  const coin = scene.add.image(W / 2 - 48, py + 65, "coin_ui").setDisplaySize(18, 18);
-  const goldTxt = text(scene, W / 2 + 6, py + 65, save.gold.toLocaleString() + " GOLD", 12, { fontStyle: "900", color: "#ffe08a", stroke: "#000", strokeThickness: 2 });
+  gp.fillStyle(0x140a24, 0.92).fillRoundedRect(W / 2 - 66, py + 56, 132, 26, 13);
+  gp.lineStyle(1.5, GOLD, 0.9).strokeRoundedRect(W / 2 - 66, py + 56, 132, 26, 13);
+  const coin = scene.add.image(W / 2 - 48, py + 69, "coin_ui").setDisplaySize(18, 18);
+  const goldTxt = text(scene, W / 2 + 6, py + 69, save.gold.toLocaleString() + " GOLD", 12, { fontStyle: "900", color: "#ffe08a", stroke: "#000", strokeThickness: 2 });
   if (goldTxt.width > 94) goldTxt.setScale(94 / goldTxt.width);
   c.add([gp, coin, goldTxt]);
 
@@ -36,7 +36,7 @@ export function openShopModal(scene: Phaser.Scene, W: number, H: number, o: Opts
     { id: "boosters", label: "BOOSTERS" },
   ];
   const tw = Math.floor((pw - 44) / 3);
-  const tabY = py + 102;
+  const tabY = py + 106;
   tabs.forEach((t, i) => {
     const tx = W / 2 + (i - 1) * (tw + 6);
     const active = tab === t.id;
@@ -53,7 +53,7 @@ export function openShopModal(scene: Phaser.Scene, W: number, H: number, o: Opts
   c.add(statusTxt);
 
   const cardW = pw - 36;
-  const listTop = py + 130;
+  const listTop = py + 134;
   const listBottom = py + ph - 94;
   const cardH = Math.min(72, Math.floor((listBottom - listTop - 18) / 4));
   const gap = 8;
@@ -145,14 +145,14 @@ export function openShopModal(scene: Phaser.Scene, W: number, H: number, o: Opts
   }
 
   // Bottom row: Restore Purchases (Apple requirement) + Close
-  const restoreBtn = button(scene, W / 2 - 76, py + ph - 38, 152, 38, "RESTORE", () => {
+  const restoreBtn = button(scene, W / 2 - 74, py + ph - 44, 138, 38, "RESTORE", () => {
     StoreService.restorePurchases().then((res) => {
       statusTxt.setText(res.message).setColor(res.ok ? "#9dffb0" : "#ff9b9b");
       if (statusTxt.width > pw - 40) statusTxt.setScale((pw - 40) / statusTxt.width);
       o.onChanged?.();
     });
   }, "purple", 13);
-  const closeBtn = button(scene, W / 2 + 76, py + ph - 38, 132, 38, "CLOSE", () => m.close(o.onClose), "gold", 14);
+  const closeBtn = button(scene, W / 2 + 74, py + ph - 44, 138, 38, "CLOSE", () => m.close(o.onClose), "gold", 14);
   c.add([restoreBtn, closeBtn]);
   void px;
   return m;

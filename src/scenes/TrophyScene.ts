@@ -24,7 +24,7 @@ export class TrophyScene extends Phaser.Scene {
     panel(this, 52, top, W - 104, 64, "topbar");
     goldText(text(this, W / 2, top + 24, "Trophy Hall", 21, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 }));
     const owned = RELICS.filter(relicOwned).length;
-    text(this, W / 2, top + 47, owned + " / " + RELICS.length + " boss relics", 11, { color: "#e7d3a3" });
+    text(this, W / 2, top + 44, owned + " / " + RELICS.length + " boss relics", 11, { color: "#e7d3a3" });
     iconButton(this, 28, top + 32, 17, drawBack, () => goScene(this, "Map", { chapter: this.chapter }, { fade: 250, zoom: false }));
     // shelf planks in the painting (fractions of the image), two relics per shelf
     const planks = [0.361, 0.483, 0.598, 0.708];
@@ -67,11 +67,11 @@ export class TrophyScene extends Phaser.Scene {
     const { W } = this.v;
     this.info.removeAll(true);
     const have = relicOwned(r);
-    const t = goldText(text(this, 0, 22, have ? r.name : "Undiscovered Relic", 16, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 }));
+    const t = goldText(text(this, 0, 27, have ? r.name : "Undiscovered Relic", 16, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 }));
     if (t.width > W - 60) t.setScale((W - 60) / t.width);
     this.info.add(t);
-    this.info.add(text(this, 0, 44, have ? "Dropped by " + r.bossName : "Defeat " + r.bossName + " (level " + r.boss + ")", 11, { color: "#e7d3a3" }));
-    this.info.add(text(this, 0, 64, (have ? "Active: " : "Grants: ") + r.bonus, 12.5, { fontStyle: "900", color: have ? "#9dffb0" : "#cbb7e8", stroke: "#000", strokeThickness: 3, wordWrap: { width: W - 60 }, align: "center" }));
+    this.info.add(text(this, 0, 48, have ? "Dropped by " + r.bossName : "Defeat " + r.bossName + " (level " + r.boss + ")", 11, { color: "#e7d3a3" }));
+    this.info.add(text(this, 0, 68, (have ? "Active: " : "Grants: ") + r.bonus, 12.5, { fontStyle: "900", color: have ? "#9dffb0" : "#cbb7e8", stroke: "#000", strokeThickness: 3, wordWrap: { width: W - 60 }, align: "center" }));
     if (!compact) this.info.add(text(this, 0, 92, "Every relic also paid " + RELIC_GOLD + " gold when its boss fell.", 10.5, { color: "#cbb7e8" }));
   }
   private toastGold(n: number) {

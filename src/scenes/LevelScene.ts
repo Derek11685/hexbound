@@ -170,6 +170,7 @@ export class LevelScene extends Phaser.Scene {
     this.input.on("pointerup", this.onUp, this);
     this.time.addEvent({ delay: 260, loop: true, callback: () => this.twinkle() });
     (window as any).__level = this;
+    (window as any).__openContinue = () => { this.ended = true; this.busy = true; this.openContinueModal(); };
 
     this.cameras.main.fadeIn(400, 5, 3, 12);
     this.intro();

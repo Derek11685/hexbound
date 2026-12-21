@@ -13,7 +13,7 @@ const b = await webkit.launch();
 const TUT = ["swap","line","heroes","ice","bomb","prism","stone","chain","boss","corrupt","portal","runebomb","wyrm","web","cocoon","widow","rotor","armor","golem","swamp","bogbomb","witch"];
 function seedFor(unlocked, chapter) {
   const stars = {}; for (let i = 1; i < unlocked; i++) stars[i] = (i % 3) + 1;
-  return JSON.stringify({ v: 1, stars, best: {}, unlocked, sfx: true, music: true, seenTutorials: TUT, gold: 900, xp: 2400, heroLevels: [5, 5, 5], chests: [], daily: { date: "", done: false }, chapter, starter: true, shake: "low", musicVol: 0.8, sfxVol: 1 });
+  return JSON.stringify({ v: 1, lpc: 40, lives: 5, livesAt: Date.now(), betaUnlimitedLives: true, stars, best: {}, unlocked, sfx: true, music: true, seenTutorials: TUT, gold: 900, xp: 2400, heroLevels: [5, 5, 5, 3], party: [0, 1, 2], chests: [], daily: { date: "", done: false }, chapter, starter: true, shake: "low", musicVol: 0.8, sfxVol: 1 });
 }
 async function newPage(seed) {
   const dev = devices["iPhone 15 Pro"];
@@ -85,7 +85,7 @@ async function winFlow(tag, level, unlocked, chapter, opts = {}) {
   check(tag + ": no Victory popup appeared", sawModal.length === 0, [...new Set(sawModal)].join(","));
   check(tag + ": returned to map automatically", onMap, "after " + (Date.now() - t0) + " ms");
   const saved = await ls(p);
-  check(tag + ": save written before/at map (unlocked " + (level + 1 <= 105 ? Math.max(unlocked, level + 1) : 105) + ")", saved.unlocked === (level >= 105 ? 105 : Math.max(unlocked, level + 1)) && saved.stars[level] > 0 && saved.gold > before.gold, "unlocked " + saved.unlocked + " stars " + saved.stars[level] + " gold " + before.gold + "->" + saved.gold + " xp " + before.xp + "->" + saved.xp);
+  check(tag + ": save written before/at map (unlocked " + (level + 1 <= 320 ? Math.max(unlocked, level + 1) : 320) + ")", saved.unlocked === (level >= 320 ? 320 : Math.max(unlocked, level + 1)) && saved.stars[level] > 0 && saved.gold > before.gold, "unlocked " + saved.unlocked + " stars " + saved.stars[level] + " gold " + before.gold + "->" + saved.gold + " xp " + before.xp + "->" + saved.xp);
   const mi1 = await mapInfo(p);
   const mt = await texts(p, "Map");
   check(tag + ": rewards toast visible on map", bannerSeen && toastTexts.some((t) => /Complete!|Defeated!/.test(t)) && toastTexts.some((t) => /^Score /.test(t)), toastTexts.join(" | "));
@@ -120,7 +120,7 @@ async function winFlow(tag, level, unlocked, chapter, opts = {}) {
 await winFlow("normal win L26", 26, 26, 2, { shotToast: "01-map-after-win-toast-home", shotAfter: "02-marker-on-next-level-home" });
 await winFlow("boss win L42", 42, 42, 2, { boss: true, chapter: 3, shotToast: "03-map-after-boss-win-toast-home", shotAfter: "04-marker-next-chapter-home" });
 await winFlow("normal win L44", 44, 44, 3, {});
-await winFlow("final boss L105", 105, 105, 5, { boss: true, chapter: 5, expectMoved: false });
+await winFlow("final boss L320", 320, 320, 5, { boss: true, chapter: 8, expectMoved: false });
 
 // fail flow unchanged
 {
@@ -139,7 +139,7 @@ await winFlow("final boss L105", 105, 105, 5, { boss: true, chapter: 5, expectMo
 }
 
 // boss portrait spacing on every chapter map
-for (const [c, boss, unl] of [[1, 21, 20], [2, 42, 41], [3, 63, 62], [4, 84, 83], [5, 105, 104]]) {
+for (const [c, boss, unl] of [[1, 21, 20], [2, 42, 41], [3, 63, 62], [4, 84, 83], [5, 320, 104]]) {
   const p = await newPage(seedFor(unl, c)); // the level before the boss is current -> marker above it too
   await p.goto(BASE + "?map&chapter=" + c + "&inset=59,34", { waitUntil: "networkidle" }); await sleep(3500);
   const r = await p.evaluate((boss) => {
