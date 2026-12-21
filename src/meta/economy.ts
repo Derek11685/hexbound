@@ -53,12 +53,19 @@ class NullAds implements AdProvider { rewardedReady() { return false; } async sh
 class LocalPass implements PassProvider {
   xp() { return read().passXp; }
   addXp(n: number) { const s = read(); s.passXp += n; write(s); }
-  premium() { return false; }
+  premium() {
+    try {
+      const raw = localStorage.getItem("hexbound.entitlements.v1");
+      if (!raw) return false;
+      const ent = JSON.parse(raw);
+      return Array.isArray(ent?.owned) && ent.owned.includes("com.hexbound.arcanematch.arcane_pass");
+    } catch { return false; }
+  }
 }
 
 export const economy = {
   // boosters are earned in play (star chests, daily challenge); none are sold yet
-  features: { shop: false, ads: false, pass: false, boosters: true },
+  features: { shop: true, ads: true, pass: true, boosters: true },
   wallet: new LocalWallet() as Wallet,
   boosters: new LocalBoosters() as BoosterInventory,
   store: new NullStore() as StoreProvider,

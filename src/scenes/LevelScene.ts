@@ -5,6 +5,10 @@ import { panel, button, iconButton, drawBars, modal, ornateFrame, GOLD } from ".
 import { GEM_PAL } from "../ui/textures";
 import { sfx } from "../audio/sfx";
 import { save, persist, recordWin, flushSave } from "../meta/save";
+import { canStartLevel, consumeLife, getLives } from "../meta/lives";
+import { AdService } from "../services/ads";
+import { openLivesModal } from "../ui/livesModal";
+
 import { hooks, economy, BoosterId } from "../meta/economy";
 import { levelById, chapterOf, ALL_LEVELS, levelRewards, partyRank, BOOSTERS, IN_BOOSTERS, DAILY_ID, claimDaily, rankXp, CHAPTER_STYLE } from "../meta/progression";
 import { relicMods, relicByBoss, claimRelic } from "../meta/relics";
@@ -79,6 +83,8 @@ export class LevelScene extends Phaser.Scene {
   private lBg!: Phaser.GameObjects.Layer; private lSlots!: Phaser.GameObjects.Layer; private lIce!: Phaser.GameObjects.Layer; private lGems!: Phaser.GameObjects.Layer; private lOver!: Phaser.GameObjects.Layer; private lFx!: Phaser.GameObjects.Layer; private lUi!: Phaser.GameObjects.Layer; private lTop!: Phaser.GameObjects.Layer;
   busy = true;
   private ended = false;
+  private continueCount = 0;
+  private adContinueUsed = false;
   private winExtra: { relic?: string; hero?: string } = {};
   private selected: Pos | null = null;
   private selRing!: Phaser.GameObjects.Image;
@@ -1894,10 +1900,99 @@ export class LevelScene extends Phaser.Scene {
   private async lose() {
     if (this.ended) return; this.ended = true; this.busy = true; this.stopHint();
     sfx.lose(); hooks.levelLose(this.def.id);
-    // MONETIZATION HOOK: hooks.canOfferContinue() would offer +5 moves here at launch (disabled now).
     this.tweens.add({ targets: this.enemy.box, y: -12, duration: 160, yoyo: true, repeat: 2 });
-    await this.banner("Out of Moves", "", 700);
-    this.resultPanel(false, 0, { gold: 0, xp: 0 });
+    await this.banner("Out of Moves", "", 550);
+    if (hooks.canOfferContinue()) {
+      this.openContinueModal();
+    } else {
+      consumeLife();
+      this.resultPanel(false, 0, { gold: 0, xp: 0 });
+    }
+  }
+  private openContinueModal() {
+    const { W, H } = this.v;
+    const pw = Math.min(344, W - 24), ph = Math.min(448, H - 48);
+    const m = modal(this, W, H, pw, ph, this.lTop);
+    const { c, py } = m;
+
+    const title = goldText(text(this, W / 2, py + 38, "Out of Moves!", 25, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 }));
+    if (title.width > pw - 44) title.setScale((pw - 44) / title.width);
+    c.add(title);
+
+    // Remaining goals summary
+    const prog = this.g.goalProgress().filter((gp) => !gp.done).slice(0, 2);
+    prog.forEach((gp, i) => {
+      const line = gp.icon === "boss" ? "Boss HP left: " + gp.left.toLocaleString() : gp.label + ": " + gp.left.toLocaleString() + " to go";
+      const gt = text(this, W / 2, py + 72 + i * 20, line, 12.5, { fontStyle: "900", color: "#ffb8a8", stroke: "#000", strokeThickness: 2.5 });
+      if (gt.width > pw - 44) gt.setScale((pw - 44) / gt.width);
+      c.add(gt);
+    });
+
+    // Gold balance pill
+    const gBoxW = 148;
+    const gg = this.add.graphics();
+    gg.fillStyle(0x140a24, 0.92).fillRoundedRect(W / 2 - gBoxW / 2, py + 114, gBoxW, 26, 13);
+    gg.lineStyle(1.5, GOLD, 0.9).strokeRoundedRect(W / 2 - gBoxW / 2, py + 114, gBoxW, 26, 13);
+    c.add(gg);
+    c.add(text(this, W / 2, py + 127, "GOLD: " + save.gold.toLocaleString(), 12, { fontStyle: "900", color: "#ffe08a", stroke: "#000", strokeThickness: 2 }));
+
+    const msg = text(this, W / 2, py + 156, "", 11.5, { fontStyle: "900", color: "#ff9b9b", stroke: "#000", strokeThickness: 2 });
+    c.add(msg);
+
+    const bw = pw - 52;
+    const baseCost = this.continueCount === 0 ? 100 : this.continueCount === 1 ? 200 : 350;
+    const packCost = baseCost + 80;
+
+    const resumeWith = (addMoves: number, grantHammer = false) => {
+      this.g.movesLeft += addMoves;
+      this.continueCount++;
+      if (grantHammer) economy.boosters.grant("hammer", 1, "continue_pack");
+      this.ended = false;
+      this.busy = false;
+      this.refreshHud();
+      sfx.coins();
+      m.close(() => {
+        this.resetIdle();
+        this.banner("+" + addMoves + " Moves!", grantHammer ? "+1 Hammer added!" : "Keep matching!", 850);
+      });
+    };
+
+    // 1. +5 Moves for Gold
+    c.add(button(this, W / 2, py + 194, bw, 46, `+5 MOVES  ·  ${baseCost} GOLD`, () => {
+      if (save.gold < baseCost) { sfx.invalid(); msg.setText("Not enough gold!"); return; }
+      save.gold -= baseCost; persist();
+      resumeWith(5, false);
+    }, "gold", 14.5));
+
+    // 2. 1x optional Rewarded Ad for +3 Moves per level
+    const adLabel = this.adContinueUsed ? "AD CONTINUE USED" : "+3 MOVES  ·  WATCH FREE AD";
+    const adBtn = button(this, W / 2, py + 250, bw, 46, adLabel, () => {
+      if (this.adContinueUsed) return;
+      AdService.showRewarded(this, "continue", "+3 Extra Moves", { depth: 200 }).then((ok) => {
+        if (ok) {
+          this.adContinueUsed = true;
+          resumeWith(3, false);
+        }
+      });
+    }, "purple", 14);
+    if (this.adContinueUsed) adBtn.setAlpha(0.5);
+    c.add(adBtn);
+
+    // 3. +5 Moves + Hammer pack for Gold
+    c.add(button(this, W / 2, py + 306, bw, 46, `+5 MOVES + HAMMER  ·  ${packCost} G`, () => {
+      if (save.gold < packCost) { sfx.invalid(); msg.setText("Not enough gold!"); return; }
+      save.gold -= packCost; persist();
+      resumeWith(5, true);
+    }, "gold", 13.5));
+
+    // 4. Give up -> costs 1 life (unless unlimited/beta) and shows Defeat panel
+    const lifeNote = getLives().unlimited ? "GIVE UP" : "GIVE UP  (-1 ♥)";
+    c.add(button(this, W / 2, py + ph - 40, 176, 40, lifeNote, () => {
+      m.close(() => {
+        consumeLife();
+        this.resultPanel(false, 0, { gold: 0, xp: 0 });
+      });
+    }, "red", 14));
   }
   private resultPanel(won: boolean, stars: number, rw: { gold: number; xp: number }) {
     const { W, H } = this.v;
@@ -1955,7 +2050,10 @@ export class LevelScene extends Phaser.Scene {
       const prog = this.g.goalProgress();
       prog.forEach((gp, i) => c.add(text(this, W / 2, py + 134 + i * 24, (gp.done ? "✓ " : "✗ ") + (gp.icon === "boss" ? "Boss HP left: " + gp.left : gp.label + (gp.done ? " done" : ": " + gp.left.toLocaleString() + " to go")), 14, { color: gp.done ? "#9dffb0" : "#ffb0a0" })));
       c.add(text(this, W / 2, py + ph - 100, "Tip: level up heroes and bring boosters!", 12, { color: "#cbb7e8" }));
-      c.add(button(this, W / 2 + 72, py + ph - 52, 136, 50, "RETRY", () => this.go("Map", { chapter: this.def.chapter ?? 1, autostart: this.def.id }), "gold", 19));
+      c.add(button(this, W / 2 + 72, py + ph - 52, 136, 50, "RETRY", () => {
+        if (!canStartLevel()) { openLivesModal(this, W, H, { depth: 200 }); return; }
+        this.go("Map", { chapter: this.def.chapter ?? 1, autostart: this.def.id });
+      }, "gold", 19));
       c.add(button(this, W / 2 - 72, py + ph - 52, 124, 50, "MAP", () => this.go("Map", { chapter: this.def.chapter ?? 1 }), "purple", 18));
     }
   }

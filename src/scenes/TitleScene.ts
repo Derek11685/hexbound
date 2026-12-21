@@ -41,13 +41,28 @@ export class TitleScene extends Phaser.Scene {
     this.tweens.add({ targets: emblem, y: emblem.y - 7, duration: 2600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     emblem.setScale(0); this.tweens.add({ targets: emblem, scale: 128 / emblem.width, duration: 700, ease: "Back.out" });
 
-    const logo = goldText(text(this, W / 2, top + 178, "HEXBOUND", 52, { deco: true, fontStyle: "900", stroke: "#2a1206", strokeThickness: 8, shadow: { offsetX: 0, offsetY: 5, color: "#000", blur: 14, fill: true, stroke: true } }));
-    const shine = this.add.image(-80, top + 178, "beam").setDisplaySize(60, 70).setRotation(0.3).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.7);
+    const logo = goldText(text(this, W / 2, top + 172, "HEXBOUND", 52, { deco: true, fontStyle: "900", stroke: "#2a1206", strokeThickness: 8, shadow: { offsetX: 0, offsetY: 5, color: "#000", blur: 14, fill: true, stroke: true } }));
+    if (logo.width > W - 28) logo.setScale((W - 28) / logo.width);
+    const logoTargetScale = logo.scaleX;
+    const shine = this.add.image(-80, top + 172, "beam").setDisplaySize(60, 70).setRotation(0.3).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.7);
     this.tweens.add({ targets: shine, x: W + 80, duration: 1400, delay: 1200, repeat: -1, repeatDelay: 3500 });
-    const tag = text(this, W / 2, top + 222, "MATCH  ·  CHARGE  ·  DEFEAT", 14, { color: "#e9d6a8", stroke: "#000", strokeThickness: 3 });
-    logo.setScale(1.8).setAlpha(0);
-    this.tweens.add({ targets: logo, scale: 1, alpha: 1, duration: 700, delay: 200, ease: "Cubic.in", onComplete: () => { shakeCam(this, 180, 0.006); sfx.star(0); } });
-    tag.setAlpha(0); this.tweens.add({ targets: tag, alpha: 1, delay: 900, duration: 500 });
+    // v0.9.0: crisp ornate ARCANE MATCH subtitle flanked by delicate gold hairlines
+    const subY = top + 214;
+    const sub = goldText(text(this, W / 2, subY, "ARCANE MATCH", 17, { deco: true, fontStyle: "900", stroke: "#1f0e04", strokeThickness: 4, letterSpacing: 3, shadow: { offsetX: 0, offsetY: 2, color: "#000", blur: 8, fill: true, stroke: true } }));
+    const subLines = this.add.graphics();
+    const lw = Math.min(48, Math.max(18, (W - sub.width) / 2 - 36));
+    subLines.lineStyle(1.5, 0xd9a94a, 0.85);
+    subLines.lineBetween(W / 2 - sub.width / 2 - 12 - lw, subY, W / 2 - sub.width / 2 - 12, subY);
+    subLines.lineBetween(W / 2 + sub.width / 2 + 12, subY, W / 2 + sub.width / 2 + 12 + lw, subY);
+    subLines.fillStyle(0xffe08a, 1);
+    subLines.fillCircle(W / 2 - sub.width / 2 - 10, subY, 2.2);
+    subLines.fillCircle(W / 2 + sub.width / 2 + 10, subY, 2.2);
+    const tag = text(this, W / 2, top + 240, "MATCH  ·  CHARGE  ·  DEFEAT", 12, { color: "#e9d6a8", stroke: "#000", strokeThickness: 3 });
+    logo.setScale(logoTargetScale * 1.8).setAlpha(0);
+    this.tweens.add({ targets: logo, scale: logoTargetScale, alpha: 1, duration: 700, delay: 200, ease: "Cubic.in", onComplete: () => { shakeCam(this, 180, 0.006); sfx.star(0); } });
+    sub.setAlpha(0); subLines.setAlpha(0);
+    this.tweens.add({ targets: [sub, subLines], alpha: 1, delay: 750, duration: 480 });
+    tag.setAlpha(0); this.tweens.add({ targets: tag, alpha: 1, delay: 980, duration: 500 });
 
     // hero line-up (the active party)
     const keys = ["hero_aldric", "hero_lumi", "hero_borin", "hero_valka"];
@@ -107,7 +122,7 @@ export class TitleScene extends Phaser.Scene {
     }
 
     iconButton(this, W - 30, v.top + 30, 17, drawGear, () => openSettings(this, W, H));
-    text(this, W / 2, H - v.bottom - 14, "v0.8.1 · music & art made for Hexbound", 10, { color: "#8a7aa8" });
+    text(this, W / 2, H - v.bottom - 14, "v0.9.0 · Hexbound: Arcane Match", 10, { color: "#8a7aa8" });
     this.cameras.main.fadeIn(600, 5, 3, 12);
   }
 }

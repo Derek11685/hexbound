@@ -1,7 +1,7 @@
 {
-  "name": "Hexbound",
+  "name": "Hexbound: Arcane Match",
   "short_name": "Hexbound",
-  "description": "Hex-grid match-3 fantasy adventure. Match, charge your heroes, defeat the dragon.",
+  "description": "Hexbound: Arcane Match — hex-grid match-3 fantasy adventure across 320 levels.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -38,7 +38,7 @@ function slider(scene: Phaser.Scene, c: Phaser.GameObjects.Container, x0: number
 }
 
 export function openSettings(scene: Phaser.Scene, W: number, H: number, o: Opts = {}) {
-  const pw = 340, ph = 520;
+  const pw = Math.min(344, W - 24), ph = Math.min(556, H - 40);
   const m = modal(scene, W, H, pw, ph, o.layer);
   const { c, px, py } = m;
   c.y = o.yOff ?? 0; if (o.depth) c.setDepth(o.depth);
@@ -65,13 +65,22 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, o: Opts 
   };
   row("Music", py + 206, () => save.music, () => sfx.setMusic(!save.music), () => save.musicVol, (v) => sfx.setMusicVol(v), () => {});
   row("Sound effects", py + 284, () => save.sfx, () => sfx.setSfx(!save.sfx), () => save.sfxVol, (v) => sfx.setSfxVol(v), () => sfx.play("gem2", { vol: 0.8 }));
-  c.add(button(scene, W / 2 - 78, py + 352, 146, 38, "BACK UP PROGRESS", () => openBackup(), "purple", 12));
-  c.add(button(scene, W / 2 + 78, py + 352, 146, 38, "RESTORE PROGRESS", () => openRestore(), "purple", 12));
-  c.add(button(scene, W / 2, py + 400, 190, 40, "CREDITS", () => openCredits(scene, W, H, o), "purple", 16));
-  c.add(button(scene, W / 2, py + 448, 190, 40, "DONE", () => m.close(o.onClose), "gold", 17));
+  // v0.9.0: Beta Mode Unlimited Lives toggle so Derek is never blocked while playtesting
+  lab("Beta: Unlimited Lives", py + 344);
+  const betaBtn = button(scene, px + pw - 62, py + 344, 72, 28, save.betaUnlimitedLives ? "ON" : "OFF", () => {
+    save.betaUnlimitedLives = !save.betaUnlimitedLives;
+    persist();
+    (betaBtn.list[3] as Phaser.GameObjects.Text).setText(save.betaUnlimitedLives ? "ON" : "OFF");
+  }, save.betaUnlimitedLives ? "gold" : "purple", 12);
+  c.add(betaBtn);
+
+  c.add(button(scene, W / 2 - 76, py + 394, 144, 36, "BACK UP PROGRESS", () => openBackup(), "purple", 11.5));
+  c.add(button(scene, W / 2 + 76, py + 394, 144, 36, "RESTORE PROGRESS", () => openRestore(), "purple", 11.5));
+  c.add(button(scene, W / 2, py + 442, 190, 38, "CREDITS", () => openCredits(scene, W, H, o), "purple", 15));
+  c.add(button(scene, W / 2, py + 488, 190, 40, "DONE", () => m.close(o.onClose), "gold", 16));
   // tiny display diagnostics (helps check full-screen sizing on a real phone)
   const lm = lastMeasure, cv = scene.game.canvas.getBoundingClientRect(), sa = getComputedStyle(document.getElementById("safe")!);
-  const diag = (lm ? "screen " + lm.screen.join("x") + " | view " + window.innerWidth + "x" + window.innerHeight + " | game " + Math.round(cv.width) + "x" + Math.round(cv.height) : "") + " | inset " + (parseFloat(sa.paddingTop) || 0) + "/" + (parseFloat(sa.paddingBottom) || 0) + (lm?.standalone ? " | app" : " | tab") + " | v0.7.4";
+  const diag = (lm ? "screen " + lm.screen.join("x") + " | view " + window.innerWidth + "x" + window.innerHeight + " | game " + Math.round(cv.width) + "x" + Math.round(cv.height) : "") + " | inset " + (parseFloat(sa.paddingTop) || 0) + "/" + (parseFloat(sa.paddingBottom) || 0) + (lm?.standalone ? " | app" : " | tab") + " | v0.9.0";
   c.add(text(scene, W / 2, py + ph - 14, diag, 8, { color: "#7d70a0", fontStyle: "400", fontFamily: "Georgia, serif" }));
   return m;
 }
