@@ -4,7 +4,7 @@ import { LevelDef } from "../src/engine/types";
 import { playFull } from "./bot";
 import fs from "node:fs";
 const chArg = Number(process.argv[2] || 0), runs = Number(process.argv[3] || 30), only = Number(process.argv[4] || 0);
-const chapters = chArg ? [chArg] : [1, 2, 3, 4, 5];
+const chapters = chArg ? [chArg] : [1, 2, 3, 4, 5, 6, 7, 8];
 for (const ch of chapters) {
   const data = JSON.parse(fs.readFileSync(new URL("../src/data/chapter" + ch + ".json", import.meta.url), "utf8"));
   for (const def of data.levels as LevelDef[]) {

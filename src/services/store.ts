@@ -59,7 +59,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
   {
     id: "com.hexbound.arcanematch.arcane_pass",
     title: "Arcane Pass",
-    subtitle: "Unlock Premium Track (24 Tiers of Rewards)",
+    subtitle: "Unlock Premium Track\n24 tiers of rewards",
     price: "$4.99",
     badge: "SEASON",
     kind: "season_pass",
@@ -69,7 +69,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
   {
     id: "com.hexbound.arcanematch.chapter_bundle",
     title: "Chapter Bundle",
-    subtitle: "1,200 Gold · 3x Hammer/Swap/Shuffle · 3h Lives",
+    subtitle: "1,200 Gold · 3x Boosters\n3h Unlimited Lives",
     price: "$2.99",
     badge: "POPULAR",
     kind: "consumable",
@@ -82,7 +82,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
   {
     id: "com.hexbound.arcanematch.unlimited_lives_24h",
     title: "24h Unlimited Lives",
-    subtitle: "Play nonstop for 24 full hours!",
+    subtitle: "Play nonstop for 24 hours!",
     price: "$1.99",
     badge: "NO WAIT",
     kind: "consumable",

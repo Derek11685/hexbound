@@ -17,6 +17,8 @@ import { openPassModal } from "../ui/passModal";
 /** Passed from a won level (v0.7.1) so the map can celebrate without a popup. */
 export interface WinReturn { id: number; stars: number; score: number; gold: number; xp: number; booster?: string; rankUp: number; boss: boolean; daily: boolean; chapterDone: boolean; allDone: boolean; relic?: string; hero?: string; }
 
+type AmbP = { img: Phaser.GameObjects.Image; kind: "drift" | "twinkle" | "mist" | "glint" | "lamp" | "spin"; x0: number; y0: number; vx: number; vy: number; ax: number; ay: number; ph: number; sp: number; a0: number; a1: number; s0: number; rot: number; wrapX: number; span: number };
+
 export class MapScene extends Phaser.Scene {
   private v!: View;
   private WH = 1600;
@@ -196,8 +198,13 @@ export class MapScene extends Phaser.Scene {
       const ring = this.add.image(0, 0, "iconbtn").setDisplaySize(44, 44);
       const face = this.add.image(0, 0, circleTexture(this, "hero_lumi")).setDisplaySize(31, 31);
       const pin = this.add.graphics(); pin.fillStyle(0x000000, 0.35).fillTriangle(-6, 18, 6, 18, 0, 30); pin.fillStyle(GOLD, 1).fillTriangle(-6, 17, 6, 17, 0, 28);
-      marker.add([pin, ring, face]);
+      // v0.9.5: lively hero marker - breathing golden halo + a slowly turning sparkle ring behind the portrait
+      const halo = this.add.image(0, 0, "glow").setDisplaySize(78, 78).setTint(0xffd36b).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.45);
+      const spark = this.add.image(0, 0, "ring").setDisplaySize(60, 60).setTint(0xffe9a8).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5);
+      marker.add([halo, spark, pin, ring, face]);
       this.tweens.add({ targets: marker, y: marker.y - 6, duration: 700, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+      this.tweens.add({ targets: halo, alpha: 0.8, scale: halo.scale * 1.18, duration: 900, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+      this.tweens.add({ targets: spark, angle: 360, duration: 6000, repeat: -1 });
     }
 
     // header (pinned to the camera)
@@ -355,7 +362,7 @@ export class MapScene extends Phaser.Scene {
     if (auto) { const d = levelById(auto); if (d && d.id <= save.unlocked) this.time.delayedCall(350, () => this.openPopup(d)); }
   }
 
-  update() { settleCam(this); }
+  update(time: number, delta: number) { settleCam(this); this.updateAmbience(time, delta); }
 
   private arrowBtn(x: number, y: number, w: number, label: string, cb: () => void) {
     return button(this, x, y, w, 32, label, cb, "purple", 13);
@@ -750,104 +757,223 @@ export class MapScene extends Phaser.Scene {
     }
   }
 
-  /** v0.9: Rich chapter-specific ambient map animations (drifting mist/clouds + embers/snow/spores/sand/bubbles/lightning). */
-  private addChapterAmbience(chId: number, W: number, WH: number, motes: number[]) {
-    // 1) Soft procedural mist cloud texture (created once)
-    if (!this.textures.exists("map_mist")) {
-      const cv = this.textures.createCanvas("map_mist", 256, 96);
-      if (cv) {
-        const ctx = cv.getContext();
-        const g = ctx.createRadialGradient(128, 48, 8, 128, 48, 118);
-        g.addColorStop(0, "rgba(255,255,255,0.22)");
-        g.addColorStop(0.55, "rgba(230,235,255,0.10)");
-        g.addColorStop(1, "rgba(255,255,255,0)");
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, 256, 96);
-        cv.refresh();
-      }
-    }
-    const mistTint: Record<number, number> = {
-      1: 0xffe4b8, 2: 0xdaf2ff, 3: 0xc9b0ff, 4: 0xffcfa0,
-      5: 0xb8ffaa, 6: 0xffe3a6, 7: 0x9ef4ff, 8: 0xb8cbff,
+  /**
+   * v0.9.5: rich, GPU-light chapter ambience.
+   * Everything is a pooled sprite moved by closed-form math in updateAmbience() (no per-frame Graphics redraws,
+   * no allocations, no tweens per particle). Sprites outside the camera viewport are hidden and skipped, so the
+   * cost per frame is bounded by what is on screen regardless of map height.
+   */
+  private amb: AmbP[] = [];
+  private ambBolts: Phaser.GameObjects.Image[] = [];
+  private ambNextBolt = 0;
+  private ambChapter = 1;
+  private ensureAmbTextures() {
+    const mk = (key: string, w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) => {
+      if (this.textures.exists(key)) return;
+      const cv = this.textures.createCanvas(key, w, h); if (!cv) return;
+      draw(cv.getContext()); cv.refresh();
     };
-    const mistCount = Math.min(8, Math.max(4, Math.floor(WH / 520)));
-    for (let i = 0; i < mistCount; i++) {
-      const my = (WH / (mistCount + 1)) * (i + 1) + ((i % 2) * 80 - 40);
-      const mist = this.add.image(W * ((i * 0.37) % 1), my, "map_mist")
-        .setDisplaySize(W * 0.95, 110)
-        .setTint(mistTint[chId] ?? 0xffffff)
-        .setAlpha(chId === 8 ? 0.34 : 0.22)
-        .setBlendMode(Phaser.BlendModes.SCREEN);
-      const dir = i % 2 === 0 ? 1 : -1;
-      this.tweens.add({
-        targets: mist,
-        x: mist.x + dir * 90,
-        alpha: { from: mist.alpha * 0.65, to: mist.alpha * 1.25 },
-        duration: 9000 + i * 1400,
-        yoyo: true,
-        repeat: -1,
-        ease: "Sine.inOut",
-      });
+    mk("map_mist", 256, 96, (ctx) => {
+      const g = ctx.createRadialGradient(128, 48, 8, 128, 48, 118);
+      g.addColorStop(0, "rgba(255,255,255,0.22)"); g.addColorStop(0.55, "rgba(230,235,255,0.10)"); g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 96);
+    });
+    mk("amb_leaf", 32, 32, (ctx) => {
+      ctx.translate(16, 16); ctx.rotate(-0.6);
+      const g = ctx.createLinearGradient(-12, 0, 12, 0); g.addColorStop(0, "#ffcf5a"); g.addColorStop(0.5, "#f08a2a"); g.addColorStop(1, "#b8421a");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, -14); ctx.quadraticCurveTo(11, -4, 0, 14); ctx.quadraticCurveTo(-11, -4, 0, -14); ctx.fill();
+      ctx.strokeStyle = "rgba(90,40,10,0.7)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(0, 12); ctx.stroke();
+    });
+    mk("amb_flake", 24, 24, (ctx) => {
+      const g = ctx.createRadialGradient(12, 12, 0, 12, 12, 12); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.45, "rgba(235,248,255,0.8)"); g.addColorStop(1, "rgba(220,240,255,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(12, 12, 12, 0, Math.PI * 2); ctx.fill();
+    });
+    mk("amb_bubble", 32, 32, (ctx) => {
+      ctx.lineWidth = 2.2; ctx.strokeStyle = "rgba(220,250,255,0.9)"; ctx.beginPath(); ctx.arc(16, 16, 12, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "rgba(180,240,255,0.14)"; ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.95)"; ctx.beginPath(); ctx.ellipse(11.5, 11, 3.4, 2.2, -0.7, 0, Math.PI * 2); ctx.fill();
+    });
+    mk("amb_silk", 96, 24, (ctx) => {
+      ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 1.6; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(2, 14); ctx.bezierCurveTo(26, 2, 60, 24, 94, 8); ctx.stroke();
+      ctx.strokeStyle = "rgba(220,200,255,0.45)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(8, 20); ctx.bezierCurveTo(36, 10, 64, 22, 90, 16); ctx.stroke();
+    });
+    mk("amb_bolt", 64, 256, (ctx) => {
+      let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+      const pts: [number, number][] = []; let x = 34;
+      for (let y = 0; y <= 256; y += 22) { pts.push([x, y]); x += (rnd() - 0.5) * 26; }
+      for (const [lw, col, blur] of [[9, "rgba(120,150,255,0.45)", 18], [4, "rgba(190,210,255,0.9)", 10], [1.8, "#ffffff", 0]] as const) {
+        ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.shadowColor = "#9fb8ff"; ctx.shadowBlur = blur; ctx.lineJoin = "round";
+        ctx.beginPath(); pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py))); ctx.stroke();
+      }
+    });
+    mk("amb_caustic", 128, 128, (ctx) => {
+      ctx.strokeStyle = "rgba(200,250,255,0.55)"; ctx.lineWidth = 2.2; ctx.shadowColor = "#aef"; ctx.shadowBlur = 6;
+      for (let k = 0; k < 7; k++) { ctx.beginPath(); const y = 12 + k * 17; ctx.moveTo(0, y); for (let x = 0; x <= 128; x += 16) ctx.quadraticCurveTo(x + 8, y + ((x / 16 + k) % 2 ? 7 : -7), x + 16, y); ctx.stroke(); }
+    });
+  }
+
+  private addChapterAmbience(chId: number, W: number, WH: number, motes: number[]) {
+    this.ambChapter = chId;
+    this.amb = []; this.ambBolts = [];
+    this.ensureAmbTextures();
+    const depth = 6; // above the painted strips and vignette, below nodes/dots/HUD
+    let seed = 1234 + chId * 77; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const add = (p: Partial<AmbP> & { img: Phaser.GameObjects.Image }) => {
+      const full: AmbP = { kind: "drift", x0: p.img.x, y0: p.img.y, vx: 0, vy: 0, ax: 0, ay: 0, ph: rnd() * 6.28, sp: 1, a0: p.img.alpha, a1: p.img.alpha, s0: p.img.scaleX, rot: 0, wrapX: 0, span: 0, ...p } as AmbP;
+      full.img.setDepth(depth);
+      this.amb.push(full);
+    };
+
+    // 1) Drifting translucent mist / cloud wisps spread down the whole map
+    const mistTint: Record<number, number> = { 1: 0xffe4b8, 2: 0xdaf2ff, 3: 0xc9b0ff, 4: 0xffcfa0, 5: 0xb8ffaa, 6: 0xffe3a6, 7: 0x9ef4ff, 8: 0xb8cbff };
+    const mistN = Math.max(6, Math.floor(WH / 380));
+    for (let i = 0; i < mistN; i++) {
+      const my = (WH / mistN) * (i + 0.5) + (rnd() - 0.5) * 120;
+      const img = this.add.image(rnd() * W, my, "map_mist").setDisplaySize(W * (0.7 + rnd() * 0.5), 90 + rnd() * 50)
+        .setTint(mistTint[chId] ?? 0xffffff).setAlpha(chId === 5 ? 0.3 : 0.2).setBlendMode(Phaser.BlendModes.SCREEN);
+      add({ img, kind: "mist", vx: (i % 2 ? -1 : 1) * (6 + rnd() * 8), ax: 0, sp: 0.25 + rnd() * 0.2, a0: img.alpha * 0.55, a1: img.alpha * 1.3, wrapX: W + 300 });
     }
 
-    // 2) Chapter-specific ambient particles
-    if (chId === 2) {
-      // Frostfang Peaks: drifting snow
-      this.add.particles(0, 0, "spark", {
-        x: { min: 0, max: W }, y: { min: 0, max: WH }, lifespan: 5200,
-        speedY: { min: 18, max: 42 }, speedX: { min: -14, max: 10 },
-        scale: { start: 0.34, end: 0.08 }, alpha: { start: 0.9, end: 0 },
-        tint: [0xffffff, 0xcff2ff, 0xa8e0ff], blendMode: "ADD", frequency: 55,
-      });
-    } else if (chId === 4) {
-      // Clockwork Foundry: rising forge embers
-      this.add.particles(0, 0, "spark", {
-        x: { min: 0, max: W }, y: { min: 0, max: WH }, lifespan: 3600,
-        speedY: { min: -38, max: -16 }, speedX: { min: -12, max: 12 },
-        scale: { start: 0.36, end: 0 }, alpha: { start: 0.95, end: 0 },
-        tint: [0xffa030, 0xffe08a, 0xff5a2a], blendMode: "ADD", frequency: 65,
-      });
-    } else if (chId === 6) {
-      // Sunscorch Dunes: drifting golden sand motes
-      this.add.particles(0, 0, "spark", {
-        x: { min: 0, max: W }, y: { min: 0, max: WH }, lifespan: 4000,
-        speedX: { min: 22, max: 48 }, speedY: { min: -8, max: 8 },
-        scale: { start: 0.28, end: 0.04 }, alpha: { start: 0.78, end: 0 },
-        tint: [0xffe08a, 0xffc75a, 0xfff1c0], blendMode: "ADD", frequency: 65,
-      });
-    } else if (chId === 7) {
-      // Sunken Tides: rising sea bubbles & bioluminescent glints
-      this.add.particles(0, 0, "spark", {
-        x: { min: 0, max: W }, y: { min: 0, max: WH }, lifespan: 4800,
-        speedY: { min: -32, max: -14 }, speedX: { min: -8, max: 8 },
-        scale: { start: 0.32, end: 0.12 }, alpha: { start: 0.85, end: 0 },
-        tint: [0x88f4ff, 0x7fffe0, 0xffffff], blendMode: "ADD", frequency: 70,
-      });
-    } else if (chId === 8) {
-      // Stormspire Citadel: arcane sparks + subtle periodic sky lightning flash
-      this.add.particles(0, 0, "spark", {
-        x: { min: 0, max: W }, y: { min: 0, max: WH }, lifespan: 3000,
-        speedY: { min: -24, max: 24 }, speedX: { min: -20, max: 20 },
-        scale: { start: 0.36, end: 0 }, alpha: { start: 0.95, end: 0 },
-        tint: [0xbfd8ff, 0x8fb0ff, 0xffffff], blendMode: "ADD", frequency: 60,
-      });
-      const flash = this.add.rectangle(W / 2, WH / 2, W * 1.1, WH, 0xd8ecff, 0).setBlendMode(Phaser.BlendModes.ADD);
-      this.time.addEvent({
-        delay: 4800,
-        loop: true,
-        callback: () => {
-          if (!flash.active) return;
-          this.tweens.add({ targets: flash, alpha: { from: 0.22, to: 0 }, duration: 240, ease: "Quad.out" });
-        },
-      });
-    } else {
-      // Ch1 (Emberwood fireflies), Ch3 (Webwood wisps), Ch5 (Mirefen marsh glow)
-      this.add.particles(0, 0, "spark", {
-        x: { min: 0, max: W }, y: { min: 0, max: WH }, lifespan: 4400,
-        speedY: { min: -16, max: 8 }, speedX: { min: -12, max: 12 },
-        scale: { start: 0.34, end: 0 }, alpha: { start: 0.92, end: 0 },
-        tint: motes, blendMode: "ADD", frequency: 70,
-      });
+    // 2) Chapter-specific ambient particles (world-anchored, wrap vertically within a band around their start)
+    type Spec = { tex: string; n: number; size: [number, number]; vx: [number, number]; vy: [number, number]; tint?: number[]; add?: boolean; alpha: number; sway: number; rot?: number; kind?: AmbP["kind"] };
+    const specs: Record<number, Spec[]> = {
+      1: [
+        { tex: "spark", n: 34, size: [7, 13], vx: [-6, 6], vy: [-7, 3], tint: [0xfff1a8, 0xd8ff9a, 0xffe08a], add: true, alpha: 0.95, sway: 10, kind: "twinkle" },
+        { tex: "amb_leaf", n: 12, size: [12, 20], vx: [6, 18], vy: [16, 30], alpha: 0.9, sway: 22, rot: 1.2 },
+      ],
+      2: [
+        { tex: "amb_flake", n: 46, size: [4, 10], vx: [-10, 4], vy: [18, 40], alpha: 0.9, sway: 14 },
+        { tex: "spark", n: 16, size: [5, 9], vx: [-3, 3], vy: [-2, 2], tint: [0xcff2ff, 0xffffff], add: true, alpha: 0.9, sway: 4, kind: "twinkle" },
+      ],
+      3: [
+        { tex: "spark", n: 30, size: [6, 12], vx: [-5, 5], vy: [-9, -2], tint: [0xb89aff, 0x8affd8, 0xd8c8ff], add: true, alpha: 0.9, sway: 9, kind: "twinkle" },
+        { tex: "amb_silk", n: 9, size: [40, 70], vx: [4, 12], vy: [3, 8], alpha: 0.45, sway: 16, rot: 0.3 },
+      ],
+      4: [
+        { tex: "spark", n: 40, size: [5, 11], vx: [-8, 8], vy: [-40, -16], tint: [0xffa030, 0xffe08a, 0xff5a2a], add: true, alpha: 0.95, sway: 8, kind: "twinkle" },
+      ],
+      5: [
+        { tex: "spark", n: 26, size: [8, 16], vx: [-5, 5], vy: [-6, 2], tint: [0xb6ff6a, 0xe8ffb0, 0x9dffea], add: true, alpha: 0.8, sway: 12, kind: "twinkle" },
+      ],
+      6: [
+        { tex: "spark", n: 40, size: [3, 7], vx: [22, 48], vy: [-6, 6], tint: [0xffe08a, 0xffc75a, 0xfff1c0], add: true, alpha: 0.8, sway: 6 },
+        { tex: "star4", n: 8, size: [8, 14], vx: [0, 0], vy: [0, 0], tint: [0xfff6c8], add: true, alpha: 0.8, sway: 0, kind: "twinkle", rot: 0.4 },
+      ],
+      7: [
+        { tex: "amb_bubble", n: 26, size: [6, 16], vx: [-4, 4], vy: [-30, -12], alpha: 0.8, sway: 9 },
+        { tex: "spark", n: 14, size: [5, 10], vx: [-3, 3], vy: [-6, 0], tint: [0x88f4ff, 0x7fffe0], add: true, alpha: 0.85, sway: 5, kind: "twinkle" },
+      ],
+      8: [
+        { tex: "spark", n: 34, size: [5, 11], vx: [-14, 14], vy: [-18, 18], tint: [0xbfd8ff, 0x8fb0ff, 0xffffff], add: true, alpha: 0.95, sway: 7, kind: "twinkle" },
+      ],
+    };
+    for (const sp of specs[chId] ?? specs[1]) {
+      for (let i = 0; i < sp.n; i++) {
+        const size = sp.size[0] + rnd() * (sp.size[1] - sp.size[0]);
+        const img = this.add.image(rnd() * W, rnd() * WH, sp.tex).setAlpha(sp.alpha);
+        const src = this.textures.get(sp.tex).getSourceImage();
+        img.setDisplaySize(size, size * (src.height / src.width));
+        if (sp.tint) img.setTint(sp.tint[Math.floor(rnd() * sp.tint.length)]);
+        if (sp.add) img.setBlendMode(Phaser.BlendModes.ADD);
+        add({ img, kind: sp.kind ?? "drift", vx: sp.vx[0] + rnd() * (sp.vx[1] - sp.vx[0]), vy: sp.vy[0] + rnd() * (sp.vy[1] - sp.vy[0]), ax: sp.sway, ay: sp.sway * 0.4, sp: 0.6 + rnd() * 1.2, rot: (sp.rot ?? 0) * (rnd() < 0.5 ? -1 : 1), a0: sp.alpha * 0.25, a1: sp.alpha, wrapX: W + 40, span: 520 });
+      }
+    }
+
+    // 3) Shimmering glints: water/crystal (2, 7), lava/forge heat (4), sun glints on sand (6), arcane glints (8), river glints (1, 3, 5)
+    const glintTint: Record<number, number> = { 1: 0xbfe8ff, 2: 0xdff6ff, 3: 0xc8ffe8, 4: 0xffb060, 5: 0xc8ffb0, 6: 0xfff1c0, 7: 0xa8f4ff, 8: 0xc8d8ff };
+    const glints = Math.max(8, Math.floor(WH / 420));
+    for (let i = 0; i < glints; i++) {
+      const img = this.add.image(20 + rnd() * (W - 40), rnd() * WH, "star4").setTint(glintTint[chId] ?? 0xffffff).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+      img.setDisplaySize(10 + rnd() * 8, 10 + rnd() * 8);
+      add({ img, kind: "glint", sp: 0.5 + rnd() * 0.8, a0: 0, a1: 0.85, rot: 0.2 });
+    }
+    if (chId === 7) {
+      for (let i = 0; i < Math.floor(WH / 520); i++) {
+        const img = this.add.image(rnd() * W, (WH / Math.floor(WH / 520)) * (i + 0.5), "amb_caustic").setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.12).setDisplaySize(W * 0.9, 160);
+        add({ img, kind: "mist", vx: 5, sp: 0.35, a0: 0.05, a1: 0.16, wrapX: W + 500 });
+      }
+    }
+
+    // 4) Warm pulsing lantern / torch glows placed just off the road, alternating sides
+    if (this.roadAt && this.nodeLen.length > 2) {
+      const lampTint: Record<number, number> = { 1: 0xffb85a, 2: 0x9fd8ff, 3: 0xc8a0ff, 4: 0xff8a3a, 5: 0xa8ff7a, 6: 0xffc85a, 7: 0x7fffe0, 8: 0x9fb8ff };
+      const L0 = this.nodeLen[0], L1 = this.nodeLen[this.nodeLen.length - 1];
+      const count = 14;
+      for (let i = 0; i < count; i++) {
+        const L = L0 + ((L1 - L0) * (i + 0.5)) / count;
+        const p = this.roadAt(L), q = this.roadAt(Math.min(L1, L + 6));
+        let tx = q.x - p.x, ty = q.y - p.y; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
+        const side = i % 2 ? 1 : -1;
+        const lx = p.x + -ty * side * 46, ly = p.y + tx * side * 46;
+        if (lx < 8 || lx > W - 8) continue;
+        const img = this.add.image(lx, ly, "glow").setTint(lampTint[chId] ?? 0xffb85a).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.3).setDisplaySize(54, 54);
+        add({ img, kind: "lamp", sp: 1.6 + rnd() * 1.4, a0: 0.16, a1: 0.42, s0: img.scaleX });
+      }
+    }
+
+    // 5) Animated boss aura: rotating rune ring + breathing glow behind the top (boss) node
+    const bossNode = this.nodes[this.nodes.length - 1];
+    if (bossNode) {
+      const accent = (CHAPTER_STYLE[chId] ?? CHAPTER_STYLE[1]).accent;
+      const halo = this.add.image(bossNode.x, bossNode.y, "glow").setTint(accent).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.35).setDisplaySize(190, 190);
+      add({ img: halo, kind: "lamp", sp: 1.3, a0: 0.2, a1: 0.5, s0: halo.scaleX });
+      const ring = this.add.image(bossNode.x, bossNode.y, "ring").setTint(accent).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.55).setDisplaySize(132, 132);
+      add({ img: ring, kind: "spin", rot: 0.35, a0: 0.35, a1: 0.7, sp: 0.9 });
+      const ring2 = this.add.image(bossNode.x, bossNode.y, "ring").setTint(0xffffff).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.25).setDisplaySize(160, 160);
+      add({ img: ring2, kind: "spin", rot: -0.22, a0: 0.12, a1: 0.32, sp: 0.7 });
+    }
+
+    // 6) Ch8 crackling storm lightning bolts (pooled, repositioned within the viewport when re-struck)
+    if (chId === 8) {
+      for (let i = 0; i < 2; i++) this.ambBolts.push(this.add.image(0, 0, "amb_bolt").setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setDepth(depth + 1).setDisplaySize(70, 300));
+      this.ambNextBolt = 2500;
+    }
+    void motes;
+  }
+
+  /** Per-frame ambience: closed-form motion, viewport culling, zero allocations. */
+  private updateAmbience(time: number, delta: number) {
+    const t = time / 1000;
+    const top = this.scrollY - 80, bot = this.scrollY + this.v.H + 80;
+    const H = this.v.H;
+    for (let i = 0; i < this.amb.length; i++) {
+      const p = this.amb[i], img = p.img;
+      let x = p.x0, y = p.y0;
+      if (p.kind === "mist") {
+        x = p.x0 + p.vx * t;
+        if (p.wrapX) { x = ((x + p.wrapX / 2) % p.wrapX + p.wrapX) % p.wrapX - p.wrapX / 2; }
+        y = p.y0 + Math.sin(t * p.sp + p.ph) * 6;
+      } else if (p.kind === "drift" || p.kind === "twinkle") {
+        x = p.x0 + p.vx * t + Math.sin(t * p.sp + p.ph) * p.ax;
+        y = p.y0 + p.vy * t + Math.cos(t * p.sp * 0.8 + p.ph) * p.ay;
+        if (p.wrapX) x = ((x % p.wrapX) + p.wrapX) % p.wrapX - 20;
+        if (p.span) {
+          // wrap within a vertical band centred on the spawn point so particles stay spread along the map
+          const lo = p.y0 - p.span / 2;
+          y = lo + ((((y - lo) % p.span) + p.span) % p.span);
+        } else {
+          const span = this.WH + 60;
+          y = ((y % span) + span) % span - 30;
+        }
+      }
+      // cull anything outside the visible viewport
+      if (y < top - 120 || y > bot + 120) { if (img.visible) img.setVisible(false); continue; }
+      if (!img.visible) img.setVisible(true);
+      img.x = x; img.y = y;
+      const w = Math.sin(t * p.sp + p.ph) * 0.5 + 0.5;
+      if (p.kind === "twinkle" || p.kind === "glint" || p.kind === "lamp" || p.kind === "mist" || p.kind === "spin") img.alpha = p.a0 + (p.a1 - p.a0) * (p.kind === "glint" ? w * w * w : w);
+      if (p.kind === "lamp") img.setScale(p.s0 * (0.92 + 0.12 * w));
+      if (p.rot) img.rotation += p.rot * (delta / 1000);
+    }
+    if (this.ambBolts.length) {
+      this.ambNextBolt -= delta;
+      for (const b of this.ambBolts) if (b.alpha > 0) b.alpha = Math.max(0, b.alpha - delta / 220);
+      if (this.ambNextBolt <= 0) {
+        this.ambNextBolt = 3200 + Math.random() * 3800;
+        const b = this.ambBolts[Math.floor(Math.random() * this.ambBolts.length)];
+        b.setPosition(30 + Math.random() * (this.v.W - 60), this.scrollY + 120 + Math.random() * (H * 0.35)).setAlpha(0.95);
+      }
     }
   }
 }

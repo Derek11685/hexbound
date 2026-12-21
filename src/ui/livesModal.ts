@@ -43,11 +43,11 @@ export function openLivesModal(scene: Phaser.Scene, W: number, H: number, o: Opt
       : st.count >= st.max
         ? "All 5 lives are full!"
         : `Next life in ${formatTimer(st.nextInMs)} (30m regen)`;
-  const subTxt = text(scene, W / 2, py + 123, subStr, 11.5, { color: "#e7d3a3", stroke: "#000", strokeThickness: 2 });
+  const subTxt = text(scene, W / 2, py + 123, subStr, 12.5, { color: "#e7d3a3", stroke: "#000", strokeThickness: 2 });
   if (subTxt.width > heartBoxW - 20) subTxt.setScale((heartBoxW - 20) / subTxt.width);
   c.add(subTxt);
 
-  const msg = text(scene, W / 2, py + 158, "", 11.5, { fontStyle: "900", color: "#9dffb0", stroke: "#000", strokeThickness: 2 });
+  const msg = text(scene, W / 2, py + 158, "", 12.5, { fontStyle: "900", color: "#9dffb0", stroke: "#000", strokeThickness: 2 });
   c.add(msg);
 
   const bw = pw - 56;

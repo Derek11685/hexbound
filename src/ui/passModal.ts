@@ -38,15 +38,15 @@ export function openPassModal(scene: Phaser.Scene, W: number, H: number, o: Opts
   const xpLabel = curTier >= PASS_TIERS.length
     ? `MAX TIER ${PASS_TIERS.length} / ${PASS_TIERS.length}`
     : `TIER ${curTier} / ${PASS_TIERS.length}  ·  ${inTierXp}/${PASS_XP_PER_TIER} XP`;
-  c.add(text(scene, W / 2, by + 12, xpLabel, 11, { fontStyle: "900", color: "#fff5dc", stroke: "#000", strokeThickness: 2.5 }));
+  c.add(text(scene, W / 2, by + 12, xpLabel, 12, { fontStyle: "900", color: "#fff5dc", stroke: "#000", strokeThickness: 2.5 }));
 
   // Column headers: FREE vs PREMIUM
   const colW = Math.floor((pw - 76) / 2);
   const freeCx = W / 2 - colW / 2 - 20;
   const premCx = W / 2 + colW / 2 + 20;
   const hdrY = py + 102;
-  c.add(text(scene, freeCx, hdrY, "FREE TRACK", 11, { fontStyle: "900", color: "#c9e2ff", stroke: "#000", strokeThickness: 2 }));
-  c.add(text(scene, premCx, hdrY, prem ? "PREMIUM (ACTIVE)" : "PREMIUM ($4.99)", 11, { fontStyle: "900", color: "#ffe08a", stroke: "#000", strokeThickness: 2 }));
+  c.add(text(scene, freeCx, hdrY, "FREE TRACK", 12, { fontStyle: "900", color: "#c9e2ff", stroke: "#000", strokeThickness: 2 }));
+  c.add(text(scene, premCx, hdrY, prem ? "PREMIUM (ACTIVE)" : "PREMIUM ($4.99)", 12, { fontStyle: "900", color: "#ffe08a", stroke: "#000", strokeThickness: 2 }));
 
   // 4 tier rows for current page
   const listTop = py + 118;
@@ -79,13 +79,13 @@ export function openPassModal(scene: Phaser.Scene, W: number, H: number, o: Opts
       g.lineStyle(claimable ? 2.2 : 1.4, borderCol, locked ? 0.55 : 0.95).strokeRoundedRect(cx - colW / 2, ry, colW, rowH, 10);
       c.add(g);
 
-      const lt = text(scene, cx, ry + rowH * 0.34, label, 11, { fontStyle: "900", color: claimed ? "#8d82a8" : "#fff2d6", stroke: "#000", strokeThickness: 2 });
+      const lt = text(scene, cx, ry + rowH * 0.34, label, 12, { fontStyle: "900", color: claimed ? "#8d82a8" : "#fff2d6", stroke: "#000", strokeThickness: 2 });
       if (lt.width > colW - 14) lt.setScale((colW - 14) / lt.width);
       c.add(lt);
 
       const stateLabel = claimed ? "CLAIMED" : claimable ? "CLAIM" : locked ? "LOCKED" : "TIER " + t.tier;
       const stateCol = claimed ? "#8d82a8" : claimable ? "#7effa8" : locked ? "#ffd08a" : "#9c8ec0";
-      c.add(text(scene, cx, ry + rowH * 0.72, stateLabel, 10, { fontStyle: "900", color: stateCol, stroke: "#000", strokeThickness: 2 }));
+      c.add(text(scene, cx, ry + rowH * 0.72, stateLabel, 11, { fontStyle: "900", color: stateCol, stroke: "#000", strokeThickness: 2 }));
 
       if (claimable) {
         const hit = scene.add.zone(cx, ry + rowH / 2, colW, rowH).setInteractive({ useHandCursor: true });

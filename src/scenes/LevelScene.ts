@@ -251,8 +251,18 @@ export class LevelScene extends Phaser.Scene {
         }
         // thin glowing channel lines framing the rune band
         c2.lineWidth = pass.w * 0.3; c2.globalAlpha = 0.55;
-        c2.strokeRect(inset - 16, inset - 16, cw - 2 * (inset - 16), chh - 2 * (inset - 16));
-        c2.strokeRect(inset + 16, inset + 16, cw - 2 * (inset + 16), chh - 2 * (inset + 16));
+        // v0.9.5: chamfered channel lines that follow the tablet's cut corners (the old strokeRects drew a sharp
+        // rectangular hairline outside the chamfered silhouette, which read as a clipped border at the top-left)
+        const chamferStroke = (d: number) => {
+          const k = 56 + d * 0.42; // corner cut grows as the line moves inward
+          c2.beginPath();
+          c2.moveTo(k, d); c2.lineTo(cw - k, d);
+          c2.lineTo(cw - d, k); c2.lineTo(cw - d, chh - k);
+          c2.lineTo(cw - k, chh - d); c2.lineTo(k, chh - d);
+          c2.lineTo(d, chh - k); c2.lineTo(d, k);
+          c2.closePath(); c2.stroke();
+        };
+        chamferStroke(inset + 16);
         c2.globalAlpha = 1;
       }
       rt.refresh();
@@ -346,7 +356,7 @@ export class LevelScene extends Phaser.Scene {
   }
   private makeWeb(x: number, y: number) {
     const cs = this.cellSize();
-    const img = this.add.image(x, y, "web").setDisplaySize(cs.w * 1.04, cs.h * 1.04).setAlpha(0.95);
+    const img = this.add.image(x, y, "web").setDisplaySize(cs.w * 0.97, cs.h * 0.97).setAlpha(0.95);
     this.lOver.add(img); return img;
   }
   private makeCocoon(x: number, y: number) {
@@ -442,7 +452,7 @@ export class LevelScene extends Phaser.Scene {
     this.tweens.killTweensOf(v.img);
     v.img.setScale(1).setAngle(0);
     const tex = gem.special === Special.Prism ? "gem_prism" : gem.special === Special.Line ? "line" + gem.color : gem.special === Special.Bomb ? "bomb" + gem.color : "gem" + gem.color;
-    v.img.setTexture(tex).setDisplaySize(S * 1.7, S * 1.7).setRotation(gem.special === Special.Line ? axisAngle(gem.axis) : 0);
+    v.img.setTexture(tex).setDisplaySize(S * 1.56, S * 1.56).setRotation(gem.special === Special.Line ? axisAngle(gem.axis) : 0);
     if (v.glow) { this.tweens.killTweensOf(v.glow); v.glow.destroy(); v.glow = undefined; }
     if (gem.special !== Special.None) {
       const col = gem.special === Special.Prism ? 0xffffff : GEM_PAL[gem.color].hex;
@@ -535,6 +545,36 @@ export class LevelScene extends Phaser.Scene {
   }
 
   // ================= enemy =================
+  /** v0.9.5: high-resolution ornate gold nameplate (canvas drawn at 4x design units, so it stays crisp on 3x retina). */
+  private makeNameplate(x: number, y: number, w: number, h: number) {
+    const key = "nameplate_" + Math.round(w) + "x" + Math.round(h);
+    if (!this.textures.exists(key)) {
+      const R = 4, cw = Math.round(w * R), ch = Math.round(h * R);
+      const tex = this.textures.createCanvas(key, cw, ch)!;
+      const c = tex.getContext();
+      c.scale(R, R);
+      const rr = (x0: number, y0: number, w0: number, h0: number, r0: number) => { c.beginPath(); c.roundRect(x0, y0, w0, h0, r0); };
+      c.fillStyle = "rgba(0,0,0,0.45)"; rr(1.5, 2.5, w - 2, h - 2.5, 5); c.fill();
+      c.fillStyle = "#1a0e05"; rr(0, 0, w - 1.5, h - 2.5, 5); c.fill();
+      const g = c.createLinearGradient(0, 0.8, 0, h - 3);
+      g.addColorStop(0, "#fff0b0"); g.addColorStop(0.18, "#e8bb55"); g.addColorStop(0.5, "#b9852c"); g.addColorStop(0.82, "#8a5a16"); g.addColorStop(1, "#5a380a");
+      c.fillStyle = g; rr(0.9, 0.9, w - 3.3, h - 4.3, 4.4); c.fill();
+      c.fillStyle = "#2a1706"; rr(3.2, 3.2, w - 7.9, h - 8.9, 3); c.fill();
+      const ig = c.createLinearGradient(0, 4.4, 0, h - 6.5);
+      ig.addColorStop(0, "#2a1a3e"); ig.addColorStop(0.5, "#170e28"); ig.addColorStop(1, "#0c0718");
+      c.fillStyle = ig; rr(4.4, 4.4, w - 10.3, h - 11.3, 2.4); c.fill();
+      c.lineWidth = 0.7; c.strokeStyle = "rgba(255,214,120,0.75)"; rr(4.6, 4.6, w - 10.7, h - 11.7, 2.2); c.stroke();
+      c.lineWidth = 0.8; c.strokeStyle = "rgba(255,248,214,0.8)"; c.beginPath(); c.moveTo(6, 1.8); c.lineTo(w - 7.5, 1.8); c.stroke();
+      const dia = (dx: number, dy: number, s: number) => { c.beginPath(); c.moveTo(dx, dy - s); c.lineTo(dx + s * 0.75, dy); c.lineTo(dx, dy + s); c.lineTo(dx - s * 0.75, dy); c.closePath(); };
+      for (const [dx, dy] of [[8.2, h / 2 - 1.2], [w - 9.7, h / 2 - 1.2]] as const) {
+        dia(dx, dy, 3.2); c.fillStyle = "#5b2a8c"; c.fill(); c.lineWidth = 0.8; c.strokeStyle = "#ffe6a0"; c.stroke();
+        dia(dx - 0.4, dy - 0.5, 1.3); c.fillStyle = "rgba(255,255,255,0.55)"; c.fill();
+      }
+      tex.refresh();
+    }
+    return this.add.image(x, y, key).setOrigin(0, 0).setDisplaySize(w, h);
+  }
+
   private buildEnemy(y0: number, _boardTop: number) {
     const { W } = this.v;
     const M = 8;
@@ -564,8 +604,10 @@ export class LevelScene extends Phaser.Scene {
     const NW = 164, PH = 24;
     // v0.7.3: ornate carved-gold nameplate with a shield-framed weakness emblem
     const NPH = 32;
-    const plate = ornateFrame(this, M - 2, by - NPH / 2, NW + 4, NPH, "bar");
-    const name = text(this, M + 14, by + 0.5, "", 12, { fontStyle: "900", color: "#ffe7a6", stroke: "#000", strokeThickness: 3 }).setOrigin(0, 0.5);
+    // v0.9.5: crisp vector-drawn gold nameplate rendered at device resolution (the 240x64 ui_bar nine-slice
+    // was upscaled ~1.6x on retina iPhones and its corner ornaments looked pixelated/stretched)
+    const plate = this.makeNameplate(M - 2, by - NPH / 2, NW + 4, NPH);
+    const name = text(this, M + 25, by + 0.5, "", 12, { fontStyle: "900", color: "#ffe7a6", stroke: "#000", strokeThickness: 3 }).setOrigin(0, 0.5);
     const weakShield = this.add.image(M + NW - 17, by + 0.5, "ui_shield").setDisplaySize(27, 31);
     const weakIcon = this.add.image(M + NW - 17, by - 1, "gem" + this.g.weak).setDisplaySize(17, 17);
     const weakLbl = text(this, M + NW - 17, by - NPH / 2 - 2, "WEAK", 7, { fontStyle: "900", color: "#ffcf9a", stroke: "#000", strokeThickness: 2.5 });
@@ -613,7 +655,7 @@ export class LevelScene extends Phaser.Scene {
     e.hpText.setText(Math.max(0, hp) + " / " + max);
     const nm = this.isBoss ? this.def.boss!.name.replace(/ of the .*| the .*/i, "").replace(/^the /i, "") : (ENEMIES[g.enemyId]?.name ?? "Enemy") + (g.kills ? " ×" + (g.kills + 1) : "");
     e.name.setText(nm.toUpperCase()).setScale(1);
-    if (e.name.width > 112) e.name.setScale(112 / e.name.width);
+    if (e.name.width > 100) e.name.setScale(100 / e.name.width);
     if (this.isBoss && hp > 0) {
       const parts: string[] = [];
       const ph = g.phaseDef; if (ph && g.phases.length > 1) parts.push("Phase " + (g.phase + 1) + ": " + ph.name);

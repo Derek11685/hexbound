@@ -9,7 +9,7 @@ import { sfx } from "../audio/sfx";
 interface Opts { yOff?: number; depth?: number; tab?: "bundles" | "gold" | "boosters"; onClose?: () => void; onChanged?: () => void; }
 
 export function openShopModal(scene: Phaser.Scene, W: number, H: number, o: Opts = {}) {
-  const pw = Math.min(352, W - 20), ph = Math.min(540, H - 48);
+  const pw = Math.min(360, W - 16), ph = Math.min(640, H - 36);
   const m = modal(scene, W, H, pw, ph);
   const { c, px, py } = m;
   c.y = o.yOff ?? 0;
@@ -18,14 +18,14 @@ export function openShopModal(scene: Phaser.Scene, W: number, H: number, o: Opts
 
   const tab: "bundles" | "gold" | "boosters" = o.tab ?? "bundles";
 
-  c.add(goldText(text(scene, W / 2, py + 38, "Arcane Shop", 24, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 })));
+  c.add(goldText(text(scene, W / 2, py + 56, "Arcane Shop", 25, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 })));
 
   // Gold balance pill centered under title
   const gp = scene.add.graphics();
-  gp.fillStyle(0x140a24, 0.92).fillRoundedRect(W / 2 - 66, py + 56, 132, 26, 13);
-  gp.lineStyle(1.5, GOLD, 0.9).strokeRoundedRect(W / 2 - 66, py + 56, 132, 26, 13);
-  const coin = scene.add.image(W / 2 - 48, py + 69, "coin_ui").setDisplaySize(18, 18);
-  const goldTxt = text(scene, W / 2 + 6, py + 69, save.gold.toLocaleString() + " GOLD", 12, { fontStyle: "900", color: "#ffe08a", stroke: "#000", strokeThickness: 2 });
+  gp.fillStyle(0x140a24, 0.92).fillRoundedRect(W / 2 - 70, py + 76, 140, 28, 14);
+  gp.lineStyle(1.5, GOLD, 0.9).strokeRoundedRect(W / 2 - 70, py + 76, 140, 28, 14);
+  const coin = scene.add.image(W / 2 - 50, py + 90, "coin_ui").setDisplaySize(19, 19);
+  const goldTxt = text(scene, W / 2 + 7, py + 90, save.gold.toLocaleString() + " GOLD" , 13.5, { fontStyle: "900", color: "#ffe08a", stroke: "#000", strokeThickness: 2 });
   if (goldTxt.width > 94) goldTxt.setScale(94 / goldTxt.width);
   c.add([gp, coin, goldTxt]);
 
@@ -36,14 +36,14 @@ export function openShopModal(scene: Phaser.Scene, W: number, H: number, o: Opts
     { id: "boosters", label: "BOOSTERS" },
   ];
   const tw = Math.floor((pw - 44) / 3);
-  const tabY = py + 106;
+  const tabY = py + 130;
   tabs.forEach((t, i) => {
     const tx = W / 2 + (i - 1) * (tw + 6);
     const active = tab === t.id;
-    const tb = button(scene, tx, tabY, tw, 34, t.label, () => {
+    const tb = button(scene, tx, tabY, tw, 36, t.label, () => {
       if (tab === t.id) return;
       m.close(() => openShopModal(scene, W, H, { ...o, tab: t.id }));
-    }, active ? "gold" : "purple", 12);
+    }, active ? "gold" : "purple", 13.5);
     if (!active) tb.setAlpha(0.75);
     c.add(tb);
   });
@@ -52,11 +52,11 @@ export function openShopModal(scene: Phaser.Scene, W: number, H: number, o: Opts
   const statusTxt = text(scene, W / 2, py + ph - 78, "", 11, { fontStyle: "900", color: "#9dffb0", stroke: "#000", strokeThickness: 2 });
   c.add(statusTxt);
 
-  const cardW = pw - 36;
-  const listTop = py + 134;
-  const listBottom = py + ph - 94;
-  const cardH = Math.min(72, Math.floor((listBottom - listTop - 18) / 4));
-  const gap = 8;
+  const cardW = pw - 32;
+  const listTop = py + 162;
+  const listBottom = py + ph - 100;
+  const gap = 18;
+  const cardH = Math.min(100, Math.floor((listBottom - listTop - 3 * gap) / 4));
 
   const drawRow = (idx: number, title: string, sub: string, btnLabel: string, badge: string | undefined, owned: boolean, kind: "gold" | "purple", onBuy: () => void) => {
     const ry = listTop + idx * (cardH + gap);
@@ -65,27 +65,34 @@ export function openShopModal(scene: Phaser.Scene, W: number, H: number, o: Opts
     g.lineStyle(1.6, badge ? 0xffe08a : GOLD, 0.9).strokeRoundedRect(W / 2 - cardW / 2, ry, cardW, cardH, 12);
     c.add(g);
 
-    const leftX = W / 2 - cardW / 2 + 12;
-    const btnW = 92;
-    const textMaxW = cardW - btnW - 30;
+    const leftX = W / 2 - cardW / 2 + 14;
+    const btnW = 88;
+    const textMaxW = cardW - btnW - 26;
 
     if (badge) {
-      const bw = 72;
+      const bt0 = text(scene, 0, 0, badge, 10.5, { fontStyle: "900", color: "#ffffff", stroke: "#2a0610", strokeThickness: 2 });
+      const bw = Math.max(78, bt0.width + 22), bhh = 20;
+      bt0.destroy();
       const bg = scene.add.graphics();
-      bg.fillStyle(0xd93b5b, 1).fillRoundedRect(leftX, ry - 8, bw, 16, 8);
-      bg.lineStyle(1, 0xffe08a, 1).strokeRoundedRect(leftX, ry - 8, bw, 16, 8);
-      const bt = text(scene, leftX + bw / 2, ry, badge, 8.5, { fontStyle: "900", color: "#ffffff", stroke: "#2a0610", strokeThickness: 2 });
-      if (bt.width > bw - 8) bt.setScale((bw - 8) / bt.width);
+      bg.fillStyle(0xd93b5b, 1).fillRoundedRect(leftX - 2, ry - bhh / 2 + 2, bw, bhh, bhh / 2);
+      bg.lineStyle(1.2, 0xffe08a, 1).strokeRoundedRect(leftX - 2, ry - bhh / 2 + 2, bw, bhh, bhh / 2);
+      const bt = text(scene, leftX - 2 + bw / 2, ry + 2.5, badge, 10.5, { fontStyle: "900", color: "#ffffff", stroke: "#2a0610", strokeThickness: 2 });
       c.add([bg, bt]);
     }
 
-    const tt = goldText(text(scene, leftX, ry + cardH * 0.36, title, 14, { fontStyle: "900", stroke: "#1a0b04", strokeThickness: 3 }).setOrigin(0, 0.5));
+    const tt = goldText(text(scene, leftX, 0, title, 16, { fontStyle: "900", stroke: "#1a0b04", strokeThickness: 3 }).setOrigin(0, 0.5));
     if (tt.width > textMaxW) tt.setScale(textMaxW / tt.width);
-    const st = text(scene, leftX, ry + cardH * 0.72, sub, 10.5, { color: "#dcd0f0", stroke: "#000", strokeThickness: 2 }).setOrigin(0, 0.5);
-    if (st.width > textMaxW) st.setScale(textMaxW / st.width);
+    const st = text(scene, leftX, 0, sub, 12.5, { fontStyle: "700", color: "#e4dcf4", stroke: "#000", strokeThickness: 2, wordWrap: { width: textMaxW }, lineSpacing: 2 }).setOrigin(0, 0.5);
+    const blockH = tt.height + 5 + st.height;
+    let top0 = ry + cardH / 2 - blockH / 2 + (badge ? 5 : 0);
+    if (badge) top0 = Math.max(top0, ry + 15);
+    top0 = Math.min(top0, ry + cardH - 5 - blockH);
+    top0 = Math.max(top0, ry + (badge ? 15 : 4));
+    tt.setY(top0 + tt.height / 2);
+    st.setY(top0 + tt.height + 5 + st.height / 2);
     c.add([tt, st]);
 
-    const buyBtn = button(scene, W / 2 + cardW / 2 - btnW / 2 - 10, ry + cardH / 2, btnW, 36, owned ? "OWNED" : btnLabel, () => {
+    const buyBtn = button(scene, W / 2 + cardW / 2 - btnW / 2 - 10, ry + cardH / 2 + (badge ? 3 : 0), btnW, 38, owned ? "OWNED" : btnLabel, () => {
       if (owned) return;
       onBuy();
     }, owned ? "purple" : kind, 12.5);

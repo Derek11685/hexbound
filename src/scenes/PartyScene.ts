@@ -29,7 +29,7 @@ export class PartyScene extends Phaser.Scene {
     const top = this.v.top + 4;
     panel(this, 52, top, W - 104, 64, "topbar");
     goldText(text(this, W / 2, top + 24, "Choose Your Party", 20, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 }));
-    const sub = text(this, W / 2, top + 55, "", 11, { color: "#e7d3a3" });
+    const sub = text(this, W / 2, top + 55, "", 12.5, { color: "#e7d3a3" });
     iconButton(this, 28, top + 32, 17, drawBack, () => this.leave());
     // 2x2 grid of hero cards (v0.9: reserve 154px at bottom so "YOUR PARTY" never overlaps row 2 on iPhone SE)
     const gy0 = top + 78, bottomY = H - this.v.bottom - 10;
@@ -76,14 +76,14 @@ export class PartyScene extends Phaser.Scene {
       const ny = -chh / 2 + 12 + ps + 16;
       const lineStep = chh < 195 ? 15 : 17;
       const nm = goldText(text(this, 0, ny, hero.name, 13.5, { fontStyle: "900", stroke: "#1a0b04", strokeThickness: 3 })); if (nm.width > cw - 16) nm.setScale((cw - 16) / nm.width);
-      const tl = text(this, 0, ny + lineStep, hero.title, 10, { color: "#e7d3a3" }); if (tl.width > cw - 16) tl.setScale((cw - 16) / tl.width);
-      const el = text(this, 0, ny + lineStep * 2, hero.element + " · " + hero.spell, 10, { fontStyle: "900", color: "#" + hero.tint.toString(16).padStart(6, "0"), stroke: "#000", strokeThickness: 2 }); if (el.width > cw - 16) el.setScale((cw - 16) / el.width);
+      const tl = text(this, 0, ny + lineStep, hero.title, 11, { color: "#e7d3a3" }); if (tl.width > cw - 16) tl.setScale((cw - 16) / tl.width);
+      const el = text(this, 0, ny + lineStep * 2, hero.element + " · " + hero.spell, 11, { fontStyle: "900", color: "#" + hero.tint.toString(16).padStart(6, "0"), stroke: "#000", strokeThickness: 2 }); if (el.width > cw - 16) el.setScale((cw - 16) / el.width);
       c.add([nm, tl, el]);
-      if (unlocked) c.add(text(this, 0, ny + lineStep * 3, "Level " + (save.heroLevels[i] ?? 1), 10, { color: "#ffffff" }));
+      if (unlocked) c.add(text(this, 0, ny + lineStep * 3, "Level " + (save.heroLevels[i] ?? 1), 11.5, { color: "#ffffff" }));
       if (!unlocked) {
         face.setTint(0x1c1628); glow.setAlpha(0.08);
         const lk = this.add.image(0, -chh / 2 + 14 + ps / 2, "lock").setDisplaySize(40, 40);
-        const lt = text(this, 0, ny + lineStep * 3, "Defeat Morwenna to recruit", 9.5, { color: "#ffb98a" }); if (lt.width > cw - 14) lt.setScale((cw - 14) / lt.width);
+        const lt = text(this, 0, ny + lineStep * 3, "Defeat Morwenna to recruit", 10.5, { color: "#ffb98a" }); if (lt.width > cw - 14) lt.setScale((cw - 14) / lt.width);
         c.add([lk, lt]);
       }
       const badge = this.add.container(cw / 2 - 20, -chh / 2 + 20);
@@ -102,7 +102,7 @@ export class PartyScene extends Phaser.Scene {
       c.setAlpha(0).setScale(0.9);
       this.tweens.add({ targets: c, alpha: 1, scale: 1, delay: 80 + i * 70, duration: 320, ease: "Back.out" });
     });
-    text(this, W / 2, sy - 40, "YOUR PARTY", 11, { fontStyle: "900", color: "#e7d3a3", stroke: "#000", strokeThickness: 2 });
+    text(this, W / 2, sy - 40, "YOUR PARTY", 12.5, { fontStyle: "900", color: "#e7d3a3", stroke: "#000", strokeThickness: 2 });
     refresh();
     this.cameras.main.fadeIn(300, 5, 3, 12);
   }

@@ -791,7 +791,7 @@
       "id": 222,
       "chapter": 6,
       "name": "Sun Dial",
-      "moves": 17,
+      "moves": 20,
       "colors": 6,
       "stars": [
         29000,
@@ -934,7 +934,7 @@
       "id": 226,
       "chapter": 6,
       "name": "Obelisk Avenue",
-      "moves": 18,
+      "moves": 23,
       "colors": 6,
       "stars": [
         15500,
@@ -1473,7 +1473,7 @@
       "id": 240,
       "chapter": 6,
       "name": "The Sand Sphinx",
-      "moves": 42,
+      "moves": 45,
       "colors": 6,
       "stars": [
         75500,

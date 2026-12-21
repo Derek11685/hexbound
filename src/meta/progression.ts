@@ -3,7 +3,7 @@ import { relicMods } from "./relics";
 import { save, persist, totalStars } from "./save";
 import { economy, BoosterId } from "./economy";
 import { LevelDef, GoalDef } from "../engine/types";
-import roadsV090 from "../data/roads_v090.json";
+import roadsV090 from "../data/roads_v095.json";
 const ROADS_V090 = roadsV090 as Record<string, { roadPoints: number[][]; nodePoints: number[][] }>;
 import ch1 from "../data/chapter1.json";
 import ch2 from "../data/chapter2.json";
@@ -24,7 +24,7 @@ export const CHAPTERS = [
   { id: 7, name: "Sunken Tides", map: "mapw7a", bg: "tides_bg", levels: ch7.levels as unknown as LevelDef[] },
   { id: 8, name: "Stormspire Citadel", map: "mapw8a", bg: "storm_bg", levels: ch8.levels as unknown as LevelDef[] },
 ] as const;
-/** v0.9.0: the painted road centerline of each new 40-level chapter world (bottom start -> top boss), normalized [x, y] over the full 768x9216 stitched map. From roads_v090.json. */
+/** v0.9.0: the painted road centerline of each new 40-level chapter world (bottom start -> top boss), normalized [x, y] over the full 768x9216 stitched map. From roads_v095.json. */
 export const CHAPTER_ROADS: Record<number, [number, number][]> = Object.fromEntries(
   Object.entries(ROADS_V090).map(([c, r]) => [Number(c), r.roadPoints as [number, number][]]),
 );

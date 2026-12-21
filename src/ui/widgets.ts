@@ -13,9 +13,9 @@ export function drawPanel(g: Phaser.GameObjects.Graphics, x: number, y: number, 
 }
 
 /** Painted ornate gold + leather frame (nine-slice), x/y = top-left. */
-export function panel(scene: Phaser.Scene, x: number, y: number, w: number, h: number, kind: "panel" | "topbar" | "card" = "panel") {
+export function panel(scene: Phaser.Scene, x: number, y: number, w: number, h: number, kind: "panel" | "topbar" | "card" = "panel", maxScale?: number) {
   const spec = kind === "panel" ? { k: "ui_panel", s: 0.34, l: 110, r: 110, t: 110, b: 110 } : kind === "topbar" ? { k: "ui_topbar", s: 0.3, l: 120, r: 120, t: 100, b: 100 } : { k: "ui_card", s: 0.3, l: 70, r: 70, t: 80, b: 120 };
-  const s = Math.min(spec.s, w / (spec.l + spec.r + 4), h / (spec.t + spec.b + 4));
+  const s = Math.min(maxScale ?? spec.s, w / (spec.l + spec.r + 4), h / (spec.t + spec.b + 4));
   const n = scene.add.nineslice(x + w / 2, y + h / 2, spec.k, undefined, w / s, h / s, spec.l, spec.r, spec.t, spec.b).setScale(s);
   return n;
 }

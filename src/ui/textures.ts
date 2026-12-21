@@ -217,46 +217,62 @@ export function makeTextures(scene: Phaser.Scene) {
   canvasTex(scene, "smoke", 64, 64, (ctx) => { const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(255,255,255,0.55)"); g.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(32, 32, 32, 0, Math.PI * 2); ctx.fill(); });
 
   // ---- v0.8 ----
-  // Spider silk web: radial spokes + sagging spiral threads, bright white with a soft sheen (reads over every gem colour)
+  // v0.9.5: Spider silk web: crisp bright-white silk strands radiating from the hex corners, joined by two
+  // sagging outer rings, with a wide open centre window so the trapped gem stays unmistakably readable.
   canvasTex(scene, "web", 360, 312, (ctx) => {
-    const cx = 180 + 6, cy = 156 - 4, R = 176;
+    const cx = 180, cy = 156;
     ctx.save();
-    path(ctx, hexPts(180, 156, 180)); ctx.clip();
-    // faint milky veil so the web separates from the gem underneath
-    const veil = ctx.createRadialGradient(cx, cy, 10, cx, cy, R); veil.addColorStop(0, "rgba(255,255,255,0.28)"); veil.addColorStop(0.7, "rgba(240,244,255,0.16)"); veil.addColorStop(1, "rgba(230,236,255,0.05)");
-    ctx.fillStyle = veil; ctx.fillRect(0, 0, 360, 312);
-    const N = 14; const ang: number[] = [];
-    for (let i = 0; i < N; i++) ang.push((i / N) * Math.PI * 2 + Math.sin(i * 1.7) * 0.09);
-    const pass = (lw: number, col: string, blur: number) => {
-      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.shadowColor = "rgba(255,255,255,0.9)"; ctx.shadowBlur = blur; ctx.lineCap = "round"; ctx.lineJoin = "round";
-      // spokes
-      for (const a of ang) { ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * R * 1.1, cy + Math.sin(a) * R * 1.1); ctx.stroke(); }
-      // spiral: each ring sags toward the hub between spokes
-      for (let k = 0; k < 11; k++) {
-        const r0 = 16 + k * 15.5 + (k > 6 ? (k - 6) * 3 : 0);
-        ctx.beginPath();
-        for (let i = 0; i <= N; i++) {
-          const a = ang[i % N], a2 = ang[(i + 1) % N] + (i + 1 === N ? Math.PI * 2 : 0);
-          const r = r0 + (i / N) * 15.5 * 0.9;
-          const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
-          if (i === 0) ctx.moveTo(x, y);
-          if (i < N) { const am = (a + (i + 1 === N ? a2 : ang[i + 1])) / 2; const rn = r0 + ((i + 1) / N) * 15.5 * 0.9; const sag = 0.86; ctx.quadraticCurveTo(cx + Math.cos(am) * (r + rn) / 2 * sag, cy + Math.sin(am) * (r + rn) / 2 * sag, cx + Math.cos(i + 1 === N ? a2 : ang[i + 1]) * rn, cy + Math.sin(i + 1 === N ? a2 : ang[i + 1]) * rn); }
-        }
-        ctx.stroke();
+    path(ctx, hexPts(cx, cy, 180)); ctx.clip();
+    const corner = (i: number, r: number) => { const a = (i / 6) * Math.PI * 2; return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r }; };
+    const RC = 180;
+    // spokes: 6 corner spokes + 6 edge-midpoint spokes, each fading out before the open centre
+    const spokes: { p: { x: number; y: number }; inner: number }[] = [];
+    for (let i = 0; i < 6; i++) {
+      spokes.push({ p: corner(i, RC), inner: 0.42 });
+      const a = corner(i, RC), b2 = corner((i + 1) % 6, RC);
+      spokes.push({ p: { x: (a.x + b2.x) / 2, y: (a.y + b2.y) / 2 }, inner: 0.5 });
+    }
+    const ringPts = (f: number) => spokes.map((s) => ({ x: s.p.x + (cx - s.p.x) * f, y: s.p.y + (cy - s.p.y) * f }));
+    const ring = (f: number, sag: number) => {
+      const pts = ringPts(f);
+      const n = pts.length;
+      ctx.beginPath();
+      for (let i = 0; i < n; i++) {
+        const a = pts[i], b2 = pts[(i + 1) % n];
+        if (i === 0) ctx.moveTo(a.x, a.y);
+        const mx = (a.x + b2.x) / 2, my = (a.y + b2.y) / 2;
+        ctx.quadraticCurveTo(mx + (cx - mx) * sag, my + (cy - my) * sag, b2.x, b2.y);
       }
-      // a few stray anchor threads
-      ctx.beginPath(); ctx.moveTo(10, 60); ctx.quadraticCurveTo(cx - 40, cy - 30, 300, 20); ctx.moveTo(40, 290); ctx.quadraticCurveTo(cx, cy + 50, 350, 230); ctx.stroke();
+      ctx.closePath(); ctx.stroke();
     };
-    pass(5.5, "rgba(120,130,170,0.35)", 0);     // soft dark under-stroke for contrast on bright gems
-    pass(3.2, "rgba(255,255,255,0.95)", 10);    // bright silk
-    pass(1.2, "rgba(255,255,255,1)", 0);        // crisp core
-    // sheen: a diagonal glint across the threads
-    ctx.globalCompositeOperation = "source-atop";
-    const sh = ctx.createLinearGradient(40, 40, 320, 280); sh.addColorStop(0.25, "rgba(255,255,255,0)"); sh.addColorStop(0.42, "rgba(220,235,255,0.55)"); sh.addColorStop(0.5, "rgba(255,255,255,0.0)"); sh.addColorStop(0.62, "rgba(255,240,250,0.35)"); sh.addColorStop(0.75, "rgba(255,255,255,0)");
-    ctx.fillStyle = sh; ctx.fillRect(0, 0, 360, 312);
-    ctx.globalCompositeOperation = "source-over";
-    // dew drops
-    for (let i = 0; i < 18; i++) { const a = ang[(i * 5) % N], r = 30 + ((i * 37) % 140); const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r; ctx.fillStyle = "rgba(255,255,255,0.95)"; ctx.shadowBlur = 6; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, Math.PI * 2); ctx.fill(); }
+    const draw = (lw: number, col: string, blur: number, shadow: string) => {
+      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.shadowColor = shadow; ctx.shadowBlur = blur; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      for (const s of spokes) {
+        const dx = cx - s.p.x, dy = cy - s.p.y;
+        ctx.beginPath(); ctx.moveTo(s.p.x, s.p.y); ctx.lineTo(s.p.x + dx * (1 - s.inner), s.p.y + dy * (1 - s.inner)); ctx.stroke();
+      }
+      ring(0.2, 0.1);
+      ring(0.4, 0.12);
+      // delicate inner tips: tiny sagging arcs linking spoke ends around the open window
+      const tips = spokes.map((s) => ({ x: s.p.x + (cx - s.p.x) * (1 - s.inner), y: s.p.y + (cy - s.p.y) * (1 - s.inner) }));
+      ctx.beginPath();
+      for (let i = 0; i < tips.length; i++) {
+        const a = tips[i], b2 = tips[(i + 1) % tips.length];
+        if (i === 0) ctx.moveTo(a.x, a.y);
+        const mx = (a.x + b2.x) / 2, my = (a.y + b2.y) / 2;
+        ctx.quadraticCurveTo(mx + (cx - mx) * 0.08, my + (cy - my) * 0.08, b2.x, b2.y);
+      }
+      ctx.closePath(); ctx.stroke();
+    };
+    draw(5.0, "rgba(16,12,30,0.5)", 0, "rgba(0,0,0,0)");
+    draw(2.8, "rgba(255,255,255,0.97)", 6, "rgba(235,240,255,0.9)");
+    draw(1.1, "#ffffff", 0, "rgba(0,0,0,0)");
+    // dew drops where rings cross the corner spokes
+    ctx.shadowColor = "rgba(255,255,255,0.9)"; ctx.shadowBlur = 5;
+    for (const f of [0.2, 0.4]) for (let i = 0; i < 6; i++) {
+      const c0 = corner(i, RC); const x = c0.x + (cx - c0.x) * f, y = c0.y + (cy - c0.y) * f;
+      ctx.fillStyle = "rgba(255,255,255,0.95)"; ctx.beginPath(); ctx.arc(x, y, 2.8, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.restore();
   });
   canvasTex(scene, "arrowhead", 64, 64, (ctx) => { ctx.beginPath(); ctx.moveTo(12, 10); ctx.lineTo(54, 32); ctx.lineTo(12, 54); ctx.lineTo(24, 32); ctx.closePath(); ctx.lineJoin = "round"; ctx.lineWidth = 7; ctx.strokeStyle = "#052a36"; ctx.stroke(); const g = ctx.createLinearGradient(12, 10, 12, 54); g.addColorStop(0, "#e8fffb"); g.addColorStop(1, "#4fe6ff"); ctx.fillStyle = g; ctx.fill(); });

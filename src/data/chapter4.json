@@ -831,7 +831,7 @@
       "id": 146,
       "chapter": 4,
       "name": "Pressure Gauge",
-      "moves": 16,
+      "moves": 18,
       "colors": 6,
       "stars": [
         11500,
@@ -1316,7 +1316,7 @@
       "id": 160,
       "chapter": 4,
       "name": "The Clockwork Golem",
-      "moves": 26,
+      "moves": 29,
       "colors": 6,
       "stars": [
         57000,
