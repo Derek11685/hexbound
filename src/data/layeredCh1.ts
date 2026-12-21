@@ -66,11 +66,13 @@ const ROAD_PTS = spline.roadPoints as [number, number][];
 const NODE_PTS = spline.nodePoints as [number, number][];
 const RIVER_PTS = spline.riverPoints as [number, number][];
 const STREAM_PTS = spline.streamPoints as [number, number][];
+/** v0.9.6 upper-stream course, kept only for forest-scatter avoidance so the tree layout stays deterministic */
+const STREAM_AVOID: [number, number][] = [[0.79, 0.314], [0.79752, 0.3156], [0.80776, 0.31784], [0.82024, 0.32048], [0.83448, 0.32328], [0.85, 0.326], [0.86696, 0.32867], [0.88568, 0.33146], [0.90592, 0.3343], [0.92744, 0.33717], [0.95, 0.34], [0.97616, 0.34302], [1.00608, 0.34627], [1.03592, 0.34941], [1.06184, 0.3521], [1.08, 0.354]];
 
 /** Hero landmarks placed carefully in the dramatic open pockets of Chapter 1's sweeping road */
 const HERO_PROPS: LayeredPropDef[] = [
   // Zone 1: Village Entrance & Harvest Meadows
-  { key: "archway",   nx: 0.31, ny: 0.968, w: 235, layer: "landmark", shadow: true, oy: 0.82 },
+  { key: "archway",   nx: 0.115, ny: 0.960, w: 180, layer: "landmark", shadow: true, oy: 0.82 },
   { key: "cottage1",  nx: 0.25, ny: 0.892, w: 260, layer: "landmark", shadow: true, oy: 0.80 },
   { key: "pumpkins",  nx: 0.49, ny: 0.884, w: 145, layer: "landmark", shadow: true, oy: 0.78 },
   { key: "cottage2",  nx: 0.23, ny: 0.836, w: 230, layer: "landmark", shadow: true, oy: 0.80 },
@@ -79,9 +81,9 @@ const HERO_PROPS: LayeredPropDef[] = [
   // Zone 2: River Crossing & Spinning Watermill
   // Stone Arched Bridge sits cleanly over the river crossing!
   { key: "bridge",    nx: spline.bridgePose.nx, ny: spline.bridgePose.ny, w: 205, angle: spline.bridgePose.angleDeg + 180, layer: "underRoad", shadow: false, oy: 0.50 },
-  { key: "watermill", nx: 0.20, ny: 0.766, w: 255, layer: "landmark", shadow: true, oy: 0.78 },
+  { key: "watermill", nx: 0.1780, ny: 0.7677, w: 255, layer: "landmark", shadow: true, oy: 0.78 },
   // Live spinning waterwheel mounted right on the mill's river-facing side!
-  { key: "waterwheel", nx: 0.262, ny: 0.761, w: 82, layer: "landmark", shadow: false, spinDegPerSec: 28, oy: 0.50 },
+  { key: "waterwheel", nx: 0.240, ny: 0.7627, w: 82, layer: "landmark", shadow: false, spinDegPerSec: 28, oy: 0.50 },
   { key: "boulders",  nx: 0.77, ny: 0.744, w: 125, layer: "landmark", shadow: true, oy: 0.75 },
   { key: "boulders",  nx: 0.11, ny: 0.822, w: 110, flipX: true, layer: "landmark", shadow: true, oy: 0.75 },
 
@@ -99,13 +101,13 @@ const HERO_PROPS: LayeredPropDef[] = [
   { key: "lantern",   nx: 0.70, ny: 0.464, w: 54,  flipX: true, layer: "landmark", shadow: true, oy: 0.90 },
 
   // Zone 5: Cascading Autumn Waterfall & Dramatic Cliffside Switchback
-  { key: "waterfall", nx: 0.87, ny: 0.290, w: 235, layer: "landmark", shadow: true, oy: 0.78 },
+  { key: "waterfall", nx: 0.6120, ny: 0.3581, w: 215, layer: "landmark", shadow: true, oy: 0.78 },
   { key: "cliff",     nx: 0.14, ny: 0.314, w: 235, layer: "landmark", shadow: true, oy: 0.76 },
-  { key: "cliff",     nx: 0.87, ny: 0.376, w: 225, flipX: true, layer: "landmark", shadow: true, oy: 0.76 },
+  { key: "cliff",     nx: 0.875, ny: 0.306, w: 170, flipX: true, layer: "landmark", shadow: true, oy: 0.76 },
   { key: "boulders",  nx: 0.44, ny: 0.368, w: 120, layer: "landmark", shadow: true, oy: 0.75 },
 
   // Zone 6: Vine-Draped Gothic Abbey Ruins
-  { key: "abbey",     nx: 0.69, ny: 0.198, w: 320, layer: "landmark", shadow: true, oy: 0.78 },
+  { key: "abbey",     nx: 0.565, ny: 0.198, w: 320, layer: "landmark", shadow: true, oy: 0.78 },
   { key: "tree_fairy", nx: 0.85, ny: 0.146, w: 205, flipX: true, layer: "landmark", shadow: true, sway: true, oy: 0.82 },
   { key: "tree_fairy", nx: 0.11, ny: 0.236, w: 195, layer: "landmark", shadow: true, sway: true, oy: 0.82 },
   { key: "boulders",  nx: 0.46, ny: 0.190, w: 112, flipX: true, layer: "landmark", shadow: true, oy: 0.75 },
@@ -118,6 +120,17 @@ const HERO_PROPS: LayeredPropDef[] = [
   { key: "lantern",   nx: 0.64, ny: 0.122, w: 56,  flipX: true, layer: "landmark", shadow: true, oy: 0.90 },
   { key: "lantern",   nx: 0.36, ny: 0.100, w: 56,  layer: "landmark", shadow: true, oy: 0.90 },
   { key: "lantern",   nx: 0.64, ny: 0.100, w: 56,  flipX: true, layer: "landmark", shadow: true, oy: 0.90 },
+];
+
+/** v0.9.6 hero anchor positions used only for forest-scatter avoidance (keeps tree layout deterministic) */
+const HERO_AVOID: { nx: number; ny: number; w: number }[] = [
+  { nx: 0.31, ny: 0.968, w: 235 }, { nx: 0.25, ny: 0.892, w: 260 }, { nx: 0.49, ny: 0.884, w: 145 }, { nx: 0.23, ny: 0.836, w: 230 }, { nx: 0.62, ny: 0.916, w: 86 },
+  { nx: 0.20, ny: 0.766, w: 255 }, { nx: 0.77, ny: 0.744, w: 125 }, { nx: 0.11, ny: 0.822, w: 110 },
+  { nx: 0.59, ny: 0.642, w: 315 }, { nx: 0.85, ny: 0.618, w: 210 }, { nx: 0.45, ny: 0.692, w: 118 },
+  { nx: 0.44, ny: 0.502, w: 235 }, { nx: 0.36, ny: 0.456, w: 215 }, { nx: 0.14, ny: 0.484, w: 220 }, { nx: 0.61, ny: 0.478, w: 84 }, { nx: 0.69, ny: 0.516, w: 54 }, { nx: 0.70, ny: 0.464, w: 54 },
+  { nx: 0.87, ny: 0.290, w: 235 }, { nx: 0.14, ny: 0.314, w: 235 }, { nx: 0.87, ny: 0.376, w: 225 }, { nx: 0.44, ny: 0.368, w: 120 },
+  { nx: 0.69, ny: 0.198, w: 320 }, { nx: 0.85, ny: 0.146, w: 205 }, { nx: 0.11, ny: 0.236, w: 195 }, { nx: 0.46, ny: 0.190, w: 112 },
+  { nx: 0.10, ny: 0.068, w: 245 }, { nx: 0.90, ny: 0.068, w: 245 }, { nx: 0.50, ny: 0.062, w: 490 },
 ];
 
 /**
@@ -149,10 +162,10 @@ function buildForestProps(): LayeredPropDef[] {
       if (minDistTo(ROAD_PTS, nx, jny) < 126) continue;
       // Keep clear of river & upper stream
       if (minDistTo(RIVER_PTS, nx, jny) < 92) continue;
-      if (minDistTo(STREAM_PTS, nx, jny) < 62) continue;
-      // Keep clear of hero landmarks
+      if (minDistTo(STREAM_AVOID, nx, jny) < 62) continue;
+      // Keep clear of hero landmarks (v0.9.6 anchor list keeps the forest layout stable)
       let hitHero = false;
-      for (const hp of HERO_PROPS) {
+      for (const hp of HERO_AVOID) {
         const dx = (hp.nx - nx) * W;
         const dy = (hp.ny - jny) * H;
         const clear = hp.w * 0.56 + 44;
@@ -191,6 +204,17 @@ function buildForestProps(): LayeredPropDef[] {
         oy: 0.84,
       });
     }
+  }
+  // v0.9.7: explicit nudges so every scattered tree keeps clear breathing room from the road curb
+  const OVERRIDES: Record<string, [number, number]> = {
+    "0.5914,0.3397": [0.6064, 0.3421],
+    "0.6201,0.4548": [0.6003, 0.4568],
+    "0.8432,0.5403": [0.8661, 0.5422],
+    "0.4136,0.6106": [0.4385, 0.6122],
+  };
+  for (const p of out) {
+    const o = OVERRIDES[`${p.nx},${p.ny}`];
+    if (o) { p.nx = o[0]; p.ny = o[1]; }
   }
   return out;
 }
@@ -233,7 +257,7 @@ export const LAYERED_CH1: LayeredChapterDef = {
   streamPoints: STREAM_PTS,
   props: [...HERO_PROPS, ...buildForestProps()],
   glows: GLOWS,
-  waterfalls: [{ nx: 0.872, ny: 0.285, h: 105, w: 28 }],
+  waterfalls: [{ nx: 0.6120, ny: 0.3520, h: 100, w: 26 }],
   bossAura: { nx: 0.50, ny: 0.060, r: 380, tint: 0xff6e2e },
 };
 
