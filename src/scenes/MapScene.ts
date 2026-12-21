@@ -5,7 +5,7 @@ import { openSettings } from "../ui/settings";
 import { save, totalStars, persist } from "../meta/save";
 import { sfx } from "../audio/sfx";
 import { economy, BoosterId } from "../meta/economy";
-import { CHAPTERS, CHESTS, chestState, openChest, BOOSTERS, PRE_BOOSTERS, dailyAvailable, DAILY_ID, levelById, maxChapter, CHAPTER_STYLE, CHAPTER_ROADS, CHAPTER_WORLD } from "../meta/progression";
+import { CHAPTERS, CHESTS, chestState, openChest, BOOSTERS, PRE_BOOSTERS, dailyAvailable, DAILY_ID, levelById, maxChapter, CHAPTER_STYLE, CHAPTER_ROADS, CHAPTER_NODES, CHAPTER_WORLD } from "../meta/progression";
 import { LevelDef, COLORS } from "../engine/types";
 import { ownedRelics, unclaimedRelics } from "../meta/relics";
 import { getLives, canStartLevel, formatTimer } from "../meta/lives";
@@ -110,19 +110,8 @@ export class MapScene extends Phaser.Scene {
       dx = Phaser.Math.Clamp(dx, W - (W / 2 + half), 0 - (W / 2 - half));
       if (dx) { bg.x += dx; parts.forEach((im) => (im.x += dx)); roadPts.forEach((p) => (p.x += dx)); }
     }
-    const painted = new Phaser.Curves.Spline(roadPts);
-    const plen = painted.getLength();
-    // arc-length position of the road's end (boss destination)
-    const dense = painted.getSpacedPoints(1200);
-    // v0.7.1: the boss portrait is much bigger than a level node, so the last stretch of road (level before the
-    // boss -> boss) gets extra length; otherwise the portrait covered that level's node and stars.
-    const topY = this.v.top + 235; // keep the boss portrait (and its marker) clear of the header
-    const bossGap = 175;
-    // find arc fraction where the road reaches topY (boss sits at topY; if the painted destination is lower, use it)
-    let endIdx = dense.length - 1;
-    for (let i = 0; i < dense.length; i++) if (dense[i].y <= topY) { endIdx = i; break; }
-    const startIdx = 0;
-    const seg = dense.slice(startIdx, endIdx + 1);
+    // v0.9.0: follow the traced road centerline as a polyline (no spline smoothing, so dots never cut corners off the painted road)
+    const seg = roadPts;
     const cum = [0];
     for (let i = 1; i < seg.length; i++) cum.push(cum[i - 1] + Phaser.Math.Distance.Between(seg[i - 1].x, seg[i - 1].y, seg[i].x, seg[i].y));
     const total = cum[cum.length - 1];
@@ -132,19 +121,34 @@ export class MapScene extends Phaser.Scene {
       const t = (L - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]);
       return new Phaser.Math.Vector2(Phaser.Math.Linear(seg[i - 1].x, seg[i].x, t), Phaser.Math.Linear(seg[i - 1].y, seg[i].y, t));
     };
-    // the level before the boss sits bossGap (in arc length, at least) below the boss; if the vertical gap is too
-    // small because the road runs sideways there, walk further back along the road
-    const bossP = atLen(total);
-    let prevLen = total - bossGap;
-    while (prevLen > 0 && atLen(prevLen).y - bossP.y < bossGap * 0.85) prevLen -= 4;
-    for (let i = 0; i < n - 1; i++) pts.push(atLen(prevLen * i / (n - 2)));
-    pts.push(bossP.clone());
-    void plen;
+    // arc length of the road point nearest to q (projects q onto the traced centerline)
+    const lenOf = (q: Phaser.Math.Vector2) => {
+      let best = { d: Infinity, L: 0 };
+      for (let i = 1; i < seg.length; i++) {
+        const ax = seg[i - 1].x, ay = seg[i - 1].y, dx = seg[i].x - ax, dy = seg[i].y - ay;
+        const l2 = dx * dx + dy * dy;
+        const t = l2 ? Phaser.Math.Clamp(((q.x - ax) * dx + (q.y - ay) * dy) / l2, 0, 1) : 0;
+        const d = Math.hypot(q.x - (ax + t * dx), q.y - (ay + t * dy));
+        if (d < best.d) best = { d, L: cum[i - 1] + t * Math.sqrt(l2) };
+      }
+      return best;
+    };
+    // v0.9.0: the 40 level nodes sit at the exact nodePoints from roads_v090.json, snapped onto the traced centerline
+    // so every node is dead-centre on the painted road (the supplied points are within a few px of it).
+    const nodeSrc = CHAPTER_NODES[ch.id];
+    this.nodeLen = [];
+    if (nodeSrc && nodeSrc.length === n) {
+      for (const np of nodeSrc) {
+        const q = toWorld(np); // bg.x already includes the sideways shift
+        const pr = lenOf(q);
+        this.nodeLen.push(pr.L);
+        pts.push(atLen(pr.L));
+      }
+    } else {
+      for (let i = 0; i < n; i++) { const L = (total * i) / (n - 1); this.nodeLen.push(L); pts.push(atLen(L)); }
+    }
     // v0.7.4: remember the road so the marker can walk along it (not a straight/arced shortcut) between nodes
     this.roadAt = atLen;
-    this.nodeLen = [];
-    for (let i = 0; i < n - 1; i++) this.nodeLen.push(prevLen * i / (n - 2));
-    this.nodeLen.push(total);
     // v0.8: no glow line any more - a dotted trail along the painted road; dots up to the current level glow gold
     this.ensureDot();
     const unlockedUpTo = save.unlocked;

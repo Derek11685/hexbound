@@ -45,7 +45,7 @@ export function button(scene: Phaser.Scene, x: number, y: number, w: number, h: 
   const bg = scene.add.nineslice(0, 0, key, undefined, w / s, th, 46, 46, 0, 0).setScale(s);
   if (kind === "red") bg.setTint(0xff8a80);
   const shine = scene.add.nineslice(0, 0, key, undefined, w / s, th, 46, 46, 0, 0).setScale(s).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
-  const t = text(scene, 0, 1, label, size, { color: kind === "gold" ? "#3a2104" : "#fff4e0", stroke: kind === "gold" ? "#ffe9b0" : "#1a0b2e", strokeThickness: 2.5 });
+  const t = text(scene, 0, -1, label, size, { color: kind === "gold" ? "#3a2104" : "#fff4e0", stroke: kind === "gold" ? "#ffe9b0" : "#1a0b2e", strokeThickness: 2.5 });
   if (t.width > w - 30) t.setScale((w - 30) / t.width);
   c.add([shadow, bg, shine, t]);
   c.setSize(w, h);

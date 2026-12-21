@@ -29,7 +29,7 @@ export class PartyScene extends Phaser.Scene {
     const top = this.v.top + 4;
     panel(this, 52, top, W - 104, 64, "topbar");
     goldText(text(this, W / 2, top + 24, "Choose Your Party", 20, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 }));
-    const sub = text(this, W / 2, top + 47, "", 11, { color: "#e7d3a3" });
+    const sub = text(this, W / 2, top + 55, "", 11, { color: "#e7d3a3" });
     iconButton(this, 28, top + 32, 17, drawBack, () => this.leave());
     // 2x2 grid of hero cards (v0.9: reserve 154px at bottom so "YOUR PARTY" never overlaps row 2 on iPhone SE)
     const gy0 = top + 78, bottomY = H - this.v.bottom - 10;
