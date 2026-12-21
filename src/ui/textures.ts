@@ -132,16 +132,95 @@ export function makeTextures(scene: Phaser.Scene) {
     hex(ctx, 2); ctx.lineWidth = 3; ctx.strokeStyle = "rgba(217,169,74,0.35)"; ctx.stroke();
     hex(ctx, 9); ctx.lineWidth = 2; ctx.strokeStyle = "rgba(120,90,200,0.18)"; ctx.stroke();
   });
-  for (const layers of [1, 2]) canvasTex(scene, "ice" + layers, HW, HH, (ctx) => {
-    hex(ctx, 3); const g = ctx.createLinearGradient(0, 0, HW, HH);
-    g.addColorStop(0, layers === 2 ? "rgba(225,248,255,0.85)" : "rgba(200,240,255,0.55)"); g.addColorStop(1, layers === 2 ? "rgba(90,170,230,0.8)" : "rgba(80,160,220,0.45)");
-    ctx.fillStyle = g; ctx.fill();
-    hex(ctx, 3); ctx.lineWidth = 4; ctx.strokeStyle = "rgba(235,252,255,0.95)"; ctx.stroke();
-    if (layers === 2) { hex(ctx, 12); ctx.lineWidth = 3; ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.stroke(); }
-    ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(30, 20); ctx.lineTo(52, 48); ctx.lineTo(44, 70); ctx.moveTo(52, 48); ctx.lineTo(80, 44); ctx.moveTo(90, 70); ctx.lineTo(100, 86); ctx.stroke();
-    ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.beginPath(); ctx.ellipse(40, 24, 18, 6, -0.5, 0, Math.PI * 2); ctx.fill();
-  });
+  // gameplay-redesign: crystal-clear ice that COVERS the whole hex gem like a glossy block of glass, but stays
+  // very transparent (~18-24% cool-cyan tint) so the gem's colour and symbol shine through unmistakably.
+  // Crisp frosty-white bevelled rim, glassy diagonal specular streaks and delicate corner frost crystals.
+  // Drawn at 3x (384px wide) so it stays razor sharp on Retina DPR 2-3 iPhones.
+  {
+    const IW = 384, IH = Math.round(384 * Math.sqrt(3) / 2), K = IW / 128;
+    for (const layers of [1, 2]) canvasTex(scene, "ice" + layers, IW, IH, (ctx) => {
+      ctx.scale(K, K);
+      const cx = 64, cy = 55.426, two = layers === 2;
+      const hexPath = (inset: number) => path(ctx, hexPts(cx, cy, 64 - inset));
+      // 1) clear glass body
+      ctx.save(); hexPath(2.5); ctx.clip();
+      const g = ctx.createLinearGradient(0, 0, 128, 111);
+      g.addColorStop(0, two ? "rgba(214,246,255,0.24)" : "rgba(206,244,255,0.17)");
+      g.addColorStop(0.5, two ? "rgba(150,220,255,0.20)" : "rgba(140,214,255,0.15)");
+      g.addColorStop(1, two ? "rgba(96,186,240,0.26)" : "rgba(92,184,238,0.20)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 111);
+      // soft inner frost thickening toward the rim (keeps the centre the clearest part)
+      const rim = ctx.createRadialGradient(cx, cy, 30, cx, cy, 66);
+      rim.addColorStop(0, "rgba(220,248,255,0)"); rim.addColorStop(0.75, two ? "rgba(220,248,255,0.08)" : "rgba(220,248,255,0.04)"); rim.addColorStop(1, two ? "rgba(232,250,255,0.30)" : "rgba(232,250,255,0.20)");
+      ctx.fillStyle = rim; ctx.fillRect(0, 0, 128, 111);
+      // 2) glassy diagonal specular streaks (sharp, bright, thin parallelograms)
+      const streak = (x0: number, y0: number, len: number, wdt: number, a: number) => {
+        ctx.save(); ctx.translate(x0, y0); ctx.rotate(-Math.PI / 4);
+        const sg = ctx.createLinearGradient(0, 0, len, 0);
+        sg.addColorStop(0, "rgba(255,255,255,0)"); sg.addColorStop(0.25, `rgba(255,255,255,${a})`); sg.addColorStop(0.75, `rgba(255,255,255,${a})`); sg.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = sg; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(wdt * 0.8, -wdt); ctx.lineTo(len, -wdt); ctx.lineTo(len - wdt * 0.8, 0); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      };
+      streak(22, 70, 44, 5.5, two ? 0.5 : 0.42);
+      streak(34, 76, 30, 2.4, 0.5);
+      streak(78, 40, 26, 3.2, 0.45);
+      // 3) interior facet lines (2-layer only): thin crisp lines that never cross the symbol centre
+      if (two) {
+        ctx.lineWidth = 1.1; ctx.strokeStyle = "rgba(240,253,255,0.62)"; ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(16, 50); ctx.lineTo(30, 36); ctx.lineTo(46, 30);
+        ctx.moveTo(112, 60); ctx.lineTo(99, 76); ctx.lineTo(84, 84);
+        ctx.moveTo(60, 8); ctx.lineTo(70, 20);
+        ctx.moveTo(58, 103); ctx.lineTo(68, 92);
+        ctx.stroke();
+      }
+      ctx.restore();
+      // 4) bevelled frosty rim: outer dark-cyan edge for contrast, bright white bevel, inner pale line
+      hexPath(2.5); ctx.lineWidth = 1.6; ctx.strokeStyle = "rgba(40,110,160,0.55)"; ctx.stroke();
+      hexPath(3.6); ctx.lineWidth = two ? 2.8 : 2.2; ctx.strokeStyle = "rgba(236,250,255,0.82)"; ctx.stroke();
+      hexPath(two ? 9 : 7.6); ctx.lineWidth = 1.1; ctx.strokeStyle = two ? "rgba(200,238,255,0.85)" : "rgba(206,240,255,0.7)"; ctx.stroke();
+
+      // top-left bevel highlight (light from upper left)
+      ctx.lineWidth = 1.6; ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineCap = "round";
+      const P = hexPts(cx, cy, 64 - 4.2);
+      ctx.beginPath(); ctx.moveTo(P[3].x + 6, P[3].y + 1); ctx.lineTo(P[4].x, P[4].y); ctx.lineTo(P[5].x - 2, P[5].y + 4); ctx.stroke();
+      // 5) delicate crisp frost crystals on the six corners
+      const corners = hexPts(cx, cy, 64 - 9);
+      corners.forEach((c, i) => {
+        ctx.save(); ctx.translate(c.x, c.y);
+        const sz = two ? 7.5 : 6;
+        ctx.lineCap = "round";
+        for (const pass of [0, 1]) {
+          ctx.strokeStyle = pass ? "rgba(255,255,255,0.98)" : "rgba(30,90,140,0.45)";
+          ctx.lineWidth = pass ? 1.1 : 2.0;
+          for (let k = 0; k < 6; k++) {
+            ctx.save(); ctx.rotate((k * Math.PI) / 3 + i * 0.3);
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -sz);
+            if (two || k % 2 === 0) { ctx.moveTo(0, -sz * 0.55); ctx.lineTo(sz * 0.22, -sz * 0.78); ctx.moveTo(0, -sz * 0.55); ctx.lineTo(-sz * 0.22, -sz * 0.78); }
+            ctx.stroke(); ctx.restore();
+          }
+        }
+        ctx.restore();
+      });
+      // 2-layer: extra short frost needles growing inward from the edge midpoints
+      if (two) {
+        ctx.lineCap = "round";
+        for (let i = 0; i < 6; i++) {
+          const a = corners[i], b = corners[(i + 1) % 6];
+          const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+          const dx = cx - mx, dy = cy - my, d = Math.hypot(dx, dy);
+          for (const pass of [0, 1]) {
+            ctx.strokeStyle = pass ? "rgba(255,255,255,0.92)" : "rgba(30,90,140,0.4)"; ctx.lineWidth = pass ? 1.3 : 2.6;
+            ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + dx / d * 9, my + dy / d * 9);
+            ctx.moveTo(mx + dx / d * 4, my + dy / d * 4); ctx.lineTo(mx + dx / d * 6 - dy / d * 3, my + dy / d * 6 + dx / d * 3);
+            ctx.moveTo(mx + dx / d * 4, my + dy / d * 4); ctx.lineTo(mx + dx / d * 6 + dy / d * 3, my + dy / d * 6 - dx / d * 3);
+            ctx.stroke();
+          }
+        }
+      }
+    });
+  }
+
   for (const hp of [1, 2]) canvasTex(scene, "stone" + hp, HW, HH, (ctx) => {
     ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.7)"; ctx.shadowBlur = 8; hex(ctx, 3);
     const g = ctx.createLinearGradient(0, 0, HW * 0.6, HH);
@@ -217,25 +296,26 @@ export function makeTextures(scene: Phaser.Scene) {
   canvasTex(scene, "smoke", 64, 64, (ctx) => { const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(255,255,255,0.55)"); g.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(32, 32, 32, 0, Math.PI * 2); ctx.fill(); });
 
   // ---- v0.8 ----
-  // v0.9.5: Spider silk web: crisp bright-white silk strands radiating from the hex corners, joined by two
-  // sagging outer rings, with a wide open centre window so the trapped gem stays unmistakably readable.
-  canvasTex(scene, "web", 360, 312, (ctx) => {
+  // gameplay-redesign: spiderweb that genuinely SPANS the whole gem so it looks truly trapped, drawn with fine,
+  // crisp bright-white/silver silk: 12 radial spokes running from the centre hub out to the hex edge and three
+  // sagging concentric rings, thin strokes with wide open gaps so every gem colour and symbol stays easy to read.
+  canvasTex(scene, "web", 540, 468, (ctx) => {
+    const K = 540 / 360; ctx.scale(K, K);
     const cx = 180, cy = 156;
     ctx.save();
     path(ctx, hexPts(cx, cy, 180)); ctx.clip();
     const corner = (i: number, r: number) => { const a = (i / 6) * Math.PI * 2; return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r }; };
     const RC = 180;
-    // spokes: 6 corner spokes + 6 edge-midpoint spokes, each fading out before the open centre
-    const spokes: { p: { x: number; y: number }; inner: number }[] = [];
+    // 12 spokes: to each corner and each edge midpoint, all the way from the hub
+    const ends: { x: number; y: number }[] = [];
     for (let i = 0; i < 6; i++) {
-      spokes.push({ p: corner(i, RC), inner: 0.42 });
+      ends.push(corner(i, RC));
       const a = corner(i, RC), b2 = corner((i + 1) % 6, RC);
-      spokes.push({ p: { x: (a.x + b2.x) / 2, y: (a.y + b2.y) / 2 }, inner: 0.5 });
+      ends.push({ x: (a.x + b2.x) / 2, y: (a.y + b2.y) / 2 });
     }
-    const ringPts = (f: number) => spokes.map((s) => ({ x: s.p.x + (cx - s.p.x) * f, y: s.p.y + (cy - s.p.y) * f }));
+    const ringPts = (f: number) => ends.map((p) => ({ x: cx + (p.x - cx) * f, y: cy + (p.y - cy) * f }));
     const ring = (f: number, sag: number) => {
-      const pts = ringPts(f);
-      const n = pts.length;
+      const pts = ringPts(f); const n = pts.length;
       ctx.beginPath();
       for (let i = 0; i < n; i++) {
         const a = pts[i], b2 = pts[(i + 1) % n];
@@ -247,34 +327,27 @@ export function makeTextures(scene: Phaser.Scene) {
     };
     const draw = (lw: number, col: string, blur: number, shadow: string) => {
       ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.shadowColor = shadow; ctx.shadowBlur = blur; ctx.lineCap = "round"; ctx.lineJoin = "round";
-      for (const s of spokes) {
-        const dx = cx - s.p.x, dy = cy - s.p.y;
-        ctx.beginPath(); ctx.moveTo(s.p.x, s.p.y); ctx.lineTo(s.p.x + dx * (1 - s.inner), s.p.y + dy * (1 - s.inner)); ctx.stroke();
-      }
-      ring(0.2, 0.1);
-      ring(0.4, 0.12);
-      // delicate inner tips: tiny sagging arcs linking spoke ends around the open window
-      const tips = spokes.map((s) => ({ x: s.p.x + (cx - s.p.x) * (1 - s.inner), y: s.p.y + (cy - s.p.y) * (1 - s.inner) }));
-      ctx.beginPath();
-      for (let i = 0; i < tips.length; i++) {
-        const a = tips[i], b2 = tips[(i + 1) % tips.length];
-        if (i === 0) ctx.moveTo(a.x, a.y);
-        const mx = (a.x + b2.x) / 2, my = (a.y + b2.y) / 2;
-        ctx.quadraticCurveTo(mx + (cx - mx) * 0.08, my + (cy - my) * 0.08, b2.x, b2.y);
-      }
-      ctx.closePath(); ctx.stroke();
+      for (const p of ends) { ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(p.x, p.y); ctx.stroke(); }
+      // anchor threads along the hex rim, tying the web to the gem's edges
+      ctx.beginPath(); path(ctx, hexPts(cx, cy, RC - 3)); ctx.stroke();
+      ring(0.34, 0.16);
+      ring(0.60, 0.13);
+      ring(0.84, 0.10);
+      // small hub spiral
+      ctx.beginPath(); ctx.arc(cx, cy, 11, 0, Math.PI * 2); ctx.stroke();
     };
-    draw(5.0, "rgba(16,12,30,0.5)", 0, "rgba(0,0,0,0)");
-    draw(2.8, "rgba(255,255,255,0.97)", 6, "rgba(235,240,255,0.9)");
-    draw(1.1, "#ffffff", 0, "rgba(0,0,0,0)");
-    // dew drops where rings cross the corner spokes
-    ctx.shadowColor = "rgba(255,255,255,0.9)"; ctx.shadowBlur = 5;
-    for (const f of [0.2, 0.4]) for (let i = 0; i < 6; i++) {
-      const c0 = corner(i, RC); const x = c0.x + (cx - c0.x) * f, y = c0.y + (cy - c0.y) * f;
-      ctx.fillStyle = "rgba(255,255,255,0.95)"; ctx.beginPath(); ctx.arc(x, y, 2.8, 0, Math.PI * 2); ctx.fill();
+    draw(4.2, "rgba(12,8,26,0.55)", 0, "rgba(0,0,0,0)");
+    draw(2.2, "rgba(236,242,255,0.97)", 4, "rgba(220,230,255,0.85)");
+    draw(1.0, "#ffffff", 0, "rgba(0,0,0,0)");
+    // dew drops where the rings cross the corner spokes
+    ctx.shadowColor = "rgba(255,255,255,0.9)"; ctx.shadowBlur = 4;
+    for (const f of [0.34, 0.6, 0.84]) for (let i = 0; i < 6; i++) {
+      const c0 = corner(i, RC); const x = cx + (c0.x - cx) * f, y = cy + (c0.y - cy) * f;
+      ctx.fillStyle = "rgba(255,255,255,0.95)"; ctx.beginPath(); ctx.arc(x, y, 2.4, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
   });
+
   canvasTex(scene, "arrowhead", 64, 64, (ctx) => { ctx.beginPath(); ctx.moveTo(12, 10); ctx.lineTo(54, 32); ctx.lineTo(12, 54); ctx.lineTo(24, 32); ctx.closePath(); ctx.lineJoin = "round"; ctx.lineWidth = 7; ctx.strokeStyle = "#052a36"; ctx.stroke(); const g = ctx.createLinearGradient(12, 10, 12, 54); g.addColorStop(0, "#e8fffb"); g.addColorStop(1, "#4fe6ff"); ctx.fillStyle = g; ctx.fill(); });
   canvasTex(scene, "coin", 64, 64, (ctx) => {
     const g = ctx.createRadialGradient(26, 22, 4, 32, 32, 30); g.addColorStop(0, "#fff7c8"); g.addColorStop(0.45, "#ffcc33"); g.addColorStop(1, "#a8650a");
