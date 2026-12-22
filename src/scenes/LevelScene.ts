@@ -138,28 +138,37 @@ export class LevelScene extends Phaser.Scene {
     const barH = 58;
     const compact = H < 720;
     const tall = H >= 800;
-    // gameplay-redesign-v3: hero cards with colored mana bar along the bottom edge
-    const heroH = compact ? 96 : tall ? 108 : 104;
+    // gameplay-polish-v10: bigger hero cards (Derek: "bigger hero cards")
+    const heroH = compact ? 112 : tall ? 128 : 122;
     // hero cards sit fully above the home indicator (safeArea() trims 10 off the real inset; add it back here)
     const bottomY = H - (this.v.bottom > 0 ? this.v.bottom + 10 : 10) - 4;
     const heroTop = bottomY - heroH;
-    // gameplay-redesign-v3: spacious grounded scenic clearing (~43-45% upper arena on Pro Max) + compact 7-row board (~46%-84%)
-    const arenaH = compact
-      ? (this.isBoss ? 192 : 186)
-      : tall
-        ? (this.isBoss ? 296 : 288)
-        : (this.isBoss ? 250 : 242);
     const statusH = compact ? 32 : 34;
-    const boardTop = top + barH + arenaH + statusH;
     const rim = 13;
     const b = this.g.board;
-    const availH = heroTop - boardTop - 2 * rim - 8;
-    const S = Math.min(25.2, (W - 2 * rim - 14) / (1.5 * (b.cols - 1) + 2), availH / (SQ3 * (b.rows + 0.5)));
+    const span = 1.5 * (b.cols - 1) + 2;
+    // gameplay-polish-v10: the 7-row board is sized by WIDTH so the carved stone frame fills ~94% of the
+    // viewport width (Derek: "the gems and board fill up the whole area below"). The monster clearing above
+    // takes whatever vertical room is left, so it becomes slightly more compact instead of the board shrinking.
+    const framePad = 2 * rim + 12; // stone frame + breathing room added around the gem area
+    const sFill = (W * 0.94 - framePad) / span;
+    const sWidth = (W - 2 * rim - 10) / span; // never let the frame touch the screen edges
+    // keep a minimum grounded clearing for the monster on short screens
+    const minArena = compact ? 100 : tall ? 132 : 120;
+    const minBoardTop = top + barH + minArena + statusH;
+    const gapBelow = 6; // gap between the board frame bottom and the hero cards
+    const maxFrameH = heroTop - gapBelow - minBoardTop;
+    const sHeight = (maxFrameH - framePad) / (SQ3 * (b.rows + 0.5));
+    const S = Math.max(12, Math.min(32, sFill, sWidth, sHeight));
     this.S = S;
-    const bw = S * (1.5 * (b.cols - 1) + 2), bh = S * SQ3 * (b.rows + 0.5);
+    const bw = S * span, bh = S * SQ3 * (b.rows + 0.5);
+    const frameH = bh + framePad;
+    // anchor the board frame just above the hero cards
+    const frameTop = heroTop - gapBelow - frameH;
     this.ox = (W - bw) / 2 + S;
-    this.oy = boardTop + rim + 4 + (availH - bh) / 2 + (SQ3 / 2) * S;
-    this.boardRect = { x: (W - bw) / 2 - rim - 6, y: this.oy - (SQ3 / 2) * S - rim - 6, w: bw + 2 * rim + 12, h: bh + 2 * rim + 12 };
+    this.oy = frameTop + rim + 6 + (SQ3 / 2) * S;
+    this.boardRect = { x: (W - bw) / 2 - rim - 6, y: frameTop, w: bw + framePad, h: frameH };
+    const boardTop = frameTop;
 
     this.buildBackground(ch.bg);
     this.buildEnemy(top + barH, boardTop);
@@ -956,6 +965,13 @@ export class LevelScene extends Phaser.Scene {
       // Heroic presence in the clearing while keeping staff/limbs clear of LEVEL title (left) and boosters (right)
       const maxW = this.v.H >= 800 ? W * 0.56 : W * 0.50;
       if (img.displayWidth > maxW) { img.setScale(maxW / img.width); h = img.displayHeight; }
+      // v0.10.0: on compact (iPhone SE) screens keep clear breathing space between the monster's head and the MOVES medallion.
+      // The sprite's top ~26% is ears / staff crystal that rise beside the medallion, so size by the hood/forehead line instead.
+      if (this.v.H < 720) {
+        const shrink = 0.86;
+        img.setScale(img.scaleX * shrink, img.scaleY * shrink);
+        h = img.displayHeight;
+      }
       y = feetY;
       img.setY(y);
       shadow = this.add.image(x, y - 1, "glow").setDisplaySize(Math.max(104, img.displayWidth * 0.92), 26).setTint(0x000000).setAlpha(isAerial ? 0.42 : 0.78);
@@ -1241,6 +1257,65 @@ export class LevelScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * gameplay-polish-v10: pre-cropped full-bleed hero card texture. The hero art is cover-fitted (top-anchored so the
+   * head stays framed in the upper-centre) across the entire inner card area, clipped to the card's inner rounded
+   * rectangle; the card's own bottom band (gold nameplate + lower gold rail) is re-drawn on top so the nameplate
+   * and mana bar stay crisp over the portrait. Rendered at 4x for sharp Retina output.
+   */
+  private makeHeroPortrait(key: string, w: number, h: number) {
+    const cw = Math.round(w), ch = Math.round(h);
+    const out = "herocard_" + key + "_" + cw + "x" + ch;
+    if (!this.textures.exists(out)) {
+      const R = 4;
+      const tex = this.textures.createCanvas(out, cw * R, ch * R)!;
+      const c = tex.getContext();
+      c.scale(R, R);
+      // card nine-slice geometry (widgets.panel kind "card": ui_card 420x631, borders l/r 70, t 80, b 120, scale <= 0.3)
+      const s = Math.min(0.3, w / (70 + 70 + 4), h / (80 + 120 + 4));
+      // inner opening measured on the ui_card art (source px): x 27..393, y 50..612 (bottom is under the nameplate band)
+      const ix0 = 27 * s, ix1 = w - 27 * s, iy0 = 50 * s, iy1 = h - 19 * s;
+      const rad = 16 * s;
+      c.save();
+      c.beginPath();
+      c.roundRect(ix0, iy0, ix1 - ix0, iy1 - iy0, rad);
+      c.clip();
+      c.fillStyle = "#14100c"; c.fillRect(ix0, iy0, ix1 - ix0, iy1 - iy0);
+      const src = this.textures.get(key).getSourceImage() as CanvasImageSource & { width: number; height: number };
+      const iw = ix1 - ix0, ih = iy1 - iy0;
+      // zoom in slightly past cover so the transparent rounded corners of the source art never show inside the card
+      const k = Math.max(iw / src.width, ih / src.height) * 1.07;
+      const dw = src.width * k, dh = src.height * k;
+      // top-anchored: keep the top of the art (heads / hats) just inside the top inner edge
+      const dx = ix0 + (iw - dw) / 2, dy = iy0 - dh * 0.015;
+      c.drawImage(src, dx, dy, dw, dh);
+      // soft shading at the bottom so the portrait melts into the nameplate area
+      const sg = c.createLinearGradient(0, iy1 - 26, 0, iy1);
+      sg.addColorStop(0, "rgba(0,0,0,0)"); sg.addColorStop(1, "rgba(0,0,0,0.35)");
+      c.fillStyle = sg; c.fillRect(ix0, iy1 - 26, iw, 26);
+      c.restore();
+
+      // re-draw the card frame's bottom band (nameplate + bottom rail) over the portrait
+      const card = this.textures.get("ui_card").getSourceImage() as CanvasImageSource & { width: number; height: number };
+      const bandTop = h - 120 * s; // top of the bottom nine-slice border
+      const SW = card.width, SH = card.height;
+      const drawSlice = (sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number) => {
+        if (sw <= 0 || sh <= 0 || dw <= 0 || dh <= 0) return;
+        c.drawImage(card, sx, sy, sw, sh, dx, dy, dw, dh);
+      };
+      const L = 70, Rr = 70, B = 120;
+      const lD = L * s, rD = Rr * s, bD = B * s;
+      // bottom-left corner, bottom edge, bottom-right corner
+      drawSlice(0, SH - B, L, B, 0, bandTop, lD, bD);
+      drawSlice(L, SH - B, SW - L - Rr, B, lD, bandTop, w - lD - rD, bD);
+      drawSlice(SW - Rr, SH - B, Rr, B, w - rD, bandTop, rD, bD);
+      // left / right rails between the inner opening top and the bottom band are covered by the portrait only inside
+      // the opening, so the side gold rails stay untouched (the portrait clip starts at ix0/ix1 inside them).
+      tex.refresh();
+    }
+    return this.add.image(0, 0, out).setDisplaySize(cw, ch);
+  }
+
   private buildHeroes(y: number, h: number) {
     const { W } = this.v;
     const M = 8, gap = 6;
@@ -1250,16 +1325,16 @@ export class LevelScene extends Phaser.Scene {
       const box = this.add.container(x + w / 2, y + h / 2);
       const glow = this.add.image(0, 0, "glow").setDisplaySize(w * 1.6, h * 1.4).setTint(hero.tint).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
       const fr = panel(this, -w / 2, -h / 2, w, h, "card");
-      const ps = Math.min(w - 26, h - 46);
-      const por = this.add.image(0, -h / 2 + 10 + ps / 2, HERO_KEYS[this.party[i]]).setDisplaySize(ps, ps);
-      por.setCrop(0, 0, por.width, por.height * 0.88);
+      // gameplay-polish-v10: full-bleed hero portrait filling the whole inner card (edge-to-edge inside the gold frame)
+      const por = this.makeHeroPortrait(HERO_KEYS[this.party[i]], w, h);
       const aura = this.add.image(0, 0, "glow").setDisplaySize(w * 1.05, h * 1.05).setTint(hero.tint).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
       // hero level: a small medallion tucked inside the portrait's top-left corner
       const lx = -w / 2 + 19, ly = -h / 2 + 19;
       const lvBg = this.add.graphics(); lvBg.fillStyle(0x140a24, 0.95).fillCircle(lx, ly, 10); lvBg.lineStyle(2, GOLD, 1).strokeCircle(lx, ly, 10);
       const lvl = text(this, lx, ly + 0.5, "" + save.heroLevels[this.party[i]], 11, { fontStyle: "900", color: "#ffe7a6" });
       // gameplay-redesign: gold nameplate sits higher to leave room for the mana bar along the bottom edge
-      const nmY = h / 2 - 31;
+      // v0.10.0: nudge the hero name down so it sits vertically centred inside the gold nameplate ribbon
+      const nmY = h / 2 - 31 + 5;
       const nm = text(this, 0, nmY, hero.name, 10.5, { fontStyle: "900", color: "#3a2104", stroke: "#ffe9b0", strokeThickness: 1.5 });
       if (nm.width > w - 20) nm.setScale((w - 20) / nm.width);
       const barW = w - 26, barH2 = 9, barTop = h / 2 - 20;
@@ -1269,7 +1344,7 @@ export class LevelScene extends Phaser.Scene {
       bg.lineStyle(0.8, 0xfff1c0, 0.35).strokeRoundedRect(-barW / 2 - 1.6, barTop - 1.6, barW + 3.2, barH2 + 3.2, barH2 / 2 + 1.6);
       const fill = this.add.rectangle(-barW / 2 + 1.5, barTop + barH2 / 2, 0, barH2 - 3, hero.tint).setOrigin(0, 0.5);
       const fillHi = this.add.rectangle(-barW / 2 + 1.5, barTop + 2.6, 0, 1.8, 0xffffff, 0.45).setOrigin(0, 0.5);
-      const tap = text(this, 0, -h / 2 + 10 + ps / 2, "CAST!", 18, { fontStyle: "900", color: "#ffffff", stroke: "#" + hero.tint.toString(16).padStart(6, "0"), strokeThickness: 5, shadow: { offsetX: 0, offsetY: 2, color: "#000", blur: 6, fill: true, stroke: true } }).setVisible(false);
+      const tap = text(this, 0, -h * 0.06, "CAST!", 22, { fontStyle: "900", color: "#ffffff", stroke: "#" + hero.tint.toString(16).padStart(6, "0"), strokeThickness: 5, shadow: { offsetX: 0, offsetY: 2, color: "#000", blur: 6, fill: true, stroke: true } }).setVisible(false);
       box.add([glow, fr, por, aura, nm, bg, fill, fillHi, lvBg, lvl, tap]);
       box.setSize(w, h);
       box.setInteractive();
