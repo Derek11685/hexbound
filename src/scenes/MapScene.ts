@@ -199,6 +199,8 @@ export class MapScene extends Phaser.Scene {
         for (const q of pts) d = Math.min(d, Math.hypot(q.x - x, q.y - y), Math.hypot(q.x - x, q.y - (y + 36)));
         if (d > best.d) best = { x, y, d };
       }
+      // v0.9.9: Ch1 75-star chest sits on the rocky ledge left of the road beside node 30, not over the waterfall on the right
+      if (cdef.id === "c1c") best = { x: Phaser.Math.Clamp(p.x - 92, 52, W - 52), y: p.y - 8, d: best.d };
       this.makeChest(best.x, best.y, cdef.id, cdef.stars);
     }
 

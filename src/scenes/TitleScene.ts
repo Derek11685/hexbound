@@ -122,7 +122,7 @@ export class TitleScene extends Phaser.Scene {
     }
 
     iconButton(this, W - 30, v.top + 30, 17, drawGear, () => openSettings(this, W, H));
-    text(this, W / 2, H - v.bottom - 14, "v0.9.8 · Hexbound: Arcane Match", 11.5, { color: "#b3a4d0" });
+    text(this, W / 2, H - v.bottom - 14, "v0.9.9 · Hexbound: Arcane Match", 11.5, { color: "#b3a4d0" });
     this.cameras.main.fadeIn(600, 5, 3, 12);
   }
 }
