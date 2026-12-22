@@ -226,93 +226,152 @@ export class LevelScene extends Phaser.Scene {
     this.lBg.add(vig);
   }
 
-  /** Builds the carved tablet from the painted source: corners stay crisp, rims tile, the floor stretches. */
+  /** gameplay-redesign-v4: weathered dark-fantasy carved stone tablet frame (charcoal/slate rock, bevels, grain,
+   *  cracks, recessed engraved pale-slate runes, inset cyan crystal diamonds) replacing the neon-blue rune border. */
   private buildTablet() {
     const r = this.boardRect, PX = 4;
     const cw = Math.round(r.w * PX), chh = Math.round(r.h * PX);
-    const keyT = "tablet_" + cw + "x" + chh;
+    const keyT = "stoneframe_" + cw + "x" + chh;
     if (!this.textures.exists(keyT)) {
-      const src = this.textures.get("tablet").getSourceImage() as HTMLImageElement;
-      const sw = src.width, sh = src.height, C = 108;
       const tex = this.textures.createCanvas(keyT, cw, chh)!;
       const ctx = tex.getContext();
-      ctx.drawImage(src, C, C, sw - 2 * C, sh - 2 * C, C, C, cw - 2 * C, chh - 2 * C);
-      const segW = 90, segH = 160;
-      for (let x = C; x < cw - C; x += segW) { const w = Math.min(segW, cw - C - x); ctx.drawImage(src, C, 0, w, C, x, 0, w, C); ctx.drawImage(src, C, sh - C, w, C, x, chh - C, w, C); }
-      for (let y = C; y < chh - C; y += segH) { const h = Math.min(segH, chh - C - y); ctx.drawImage(src, 0, C + 20, C, h, 0, y, C, h); ctx.drawImage(src, sw - C, C + 20, C, h, cw - C, y, C, h); }
-      ctx.drawImage(src, 0, 0, C, C, 0, 0, C, C); ctx.drawImage(src, sw - C, 0, C, C, cw - C, 0, C, C);
-      ctx.drawImage(src, 0, sh - C, C, C, 0, chh - C, C, C); ctx.drawImage(src, sw - C, sh - C, C, C, cw - C, chh - C, C, C);
-      // darker carved floor with an inset shadow along the rim
-      const IN = 60;
-      ctx.fillStyle = "rgba(3,5,12,0.42)"; ctx.fillRect(IN, IN, cw - 2 * IN, chh - 2 * IN);
-      const sd = 46;
-      const edge = (x0: number, y0: number, x1: number, y1: number, rx: number, ry: number, rw: number, rh: number) => { const gr = ctx.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, "rgba(0,0,0,0.75)"); gr.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = gr; ctx.fillRect(rx, ry, rw, rh); };
-      edge(0, IN, 0, IN + sd, IN, IN, cw - 2 * IN, sd);
-      edge(0, chh - IN, 0, chh - IN - sd, IN, chh - IN - sd, cw - 2 * IN, sd);
-      edge(IN, 0, IN + sd, 0, IN, IN, sd, chh - 2 * IN);
-      edge(cw - IN, 0, cw - IN - sd, 0, cw - IN - sd, IN, sd, chh - 2 * IN);
-      tex.refresh();
-    }
-    // glowing rune engravings along the rim (separate additive layer so they can pulse)
-    const keyR = "runes_" + cw + "x" + chh;
-    if (!this.textures.exists(keyR)) {
-      const rt = this.textures.createCanvas(keyR, cw, chh)!;
-      const c2 = rt.getContext();
-      const C = 104, inset = 33, step = 34, gh = 9;
-      let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-      const glyph = (x: number, y: number, rot: number) => {
-        c2.save(); c2.translate(x, y); c2.rotate(rot);
-        c2.beginPath();
-        const k = Math.floor(rnd() * 7);
-        if (k === 0) { c2.moveTo(-gh * 0.5, -gh); c2.lineTo(0, gh); c2.lineTo(gh * 0.5, -gh); }
-        else if (k === 1) { c2.moveTo(0, -gh); c2.lineTo(0, gh); c2.moveTo(0, -gh * 0.3); c2.lineTo(gh * 0.6, -gh); c2.moveTo(0, gh * 0.2); c2.lineTo(gh * 0.6, -gh * 0.4); }
-        else if (k === 2) { c2.moveTo(-gh * 0.6, -gh * 0.6); c2.lineTo(gh * 0.6, gh * 0.6); c2.moveTo(gh * 0.6, -gh * 0.6); c2.lineTo(-gh * 0.6, gh * 0.6); }
-        else if (k === 3) { c2.moveTo(0, -gh); c2.lineTo(gh * 0.7, 0); c2.lineTo(0, gh); c2.lineTo(-gh * 0.7, 0); c2.closePath(); }
-        else if (k === 4) { c2.moveTo(-gh * 0.5, gh); c2.lineTo(-gh * 0.5, -gh); c2.lineTo(gh * 0.5, -gh * 0.3); c2.lineTo(-gh * 0.5, gh * 0.2); }
-        else if (k === 5) { c2.moveTo(-gh * 0.7, gh * 0.6); c2.lineTo(0, -gh * 0.6); c2.lineTo(gh * 0.7, gh * 0.6); c2.moveTo(0, -gh); c2.lineTo(0, gh); }
-        else { c2.moveTo(-gh * 0.6, -gh); c2.lineTo(gh * 0.6, -gh); c2.moveTo(0, -gh); c2.lineTo(0, gh); c2.moveTo(-gh * 0.4, gh); c2.lineTo(gh * 0.4, gh); }
-        c2.stroke(); c2.restore();
+      ctx.scale(PX, PX);
+      const W = cw / PX, H = chh / PX;
+      let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+      const CH = 16;      // outer chamfer
+      const FI = 15;      // inner floor inset (frame thickness)
+      const FI_CH = 7;
+      const outer = (inset: number) => {
+        const k = Math.max(2, CH - inset * 0.6), x0 = inset, y0 = inset, x1 = W - inset, y1 = H - inset;
+        ctx.beginPath();
+        ctx.moveTo(x0 + k, y0); ctx.lineTo(x1 - k, y0); ctx.lineTo(x1, y0 + k); ctx.lineTo(x1, y1 - k);
+        ctx.lineTo(x1 - k, y1); ctx.lineTo(x0 + k, y1); ctx.lineTo(x0, y1 - k); ctx.lineTo(x0, y0 + k); ctx.closePath();
       };
-      c2.lineCap = "round"; c2.lineJoin = "round";
-      for (const pass of [{ w: 7, col: "rgba(40,140,255,0.35)", blur: 14 }, { w: 3, col: "#7fd4ff", blur: 8 }, { w: 1.2, col: "#e8f8ff", blur: 0 }]) {
-        seed = 7; c2.lineWidth = pass.w; c2.strokeStyle = pass.col; c2.shadowColor = "#3aa0ff"; c2.shadowBlur = pass.blur;
-        for (let x = C; x < cw - C; x += step) { if (Math.abs(x - cw / 2) < 40) { rnd(); rnd(); continue; } glyph(x, inset, 0); glyph(x, chh - inset, Math.PI); }
-        for (let y = C; y < chh - C; y += step) { glyph(inset, y, -Math.PI / 2); glyph(cw - inset, y, Math.PI / 2); }
-        // chamfered corners
-        for (const [cx, cy, dx, dy] of [[0, 0, 1, 1], [cw, 0, -1, 1], [0, chh, 1, -1], [cw, chh, -1, -1]] as const) {
-          for (let t = 0; t < 3; t++) { const ox = cx + dx * (inset + 18 + t * 24), oy = cy + dy * (C - t * 24 - 6); if (t === 0) glyph(ox, oy, 0); else glyph(ox, oy, 0); }
-        }
-        // thin glowing channel lines framing the rune band
-        c2.lineWidth = pass.w * 0.3; c2.globalAlpha = 0.55;
-        // v0.9.5: chamfered channel lines that follow the tablet's cut corners (the old strokeRects drew a sharp
-        // rectangular hairline outside the chamfered silhouette, which read as a clipped border at the top-left)
-        const chamferStroke = (d: number) => {
-          const k = 56 + d * 0.42; // corner cut grows as the line moves inward
-          c2.beginPath();
-          c2.moveTo(k, d); c2.lineTo(cw - k, d);
-          c2.lineTo(cw - d, k); c2.lineTo(cw - d, chh - k);
-          c2.lineTo(cw - k, chh - d); c2.lineTo(k, chh - d);
-          c2.lineTo(d, chh - k); c2.lineTo(d, k);
-          c2.closePath(); c2.stroke();
-        };
-        chamferStroke(inset + 16);
-        c2.globalAlpha = 1;
+      const inner = (inset: number) => {
+        const k = FI_CH, x0 = FI - inset, y0 = FI - inset, x1 = W - FI + inset, y1 = H - FI + inset;
+        ctx.moveTo(x0 + k, y0); ctx.lineTo(x1 - k, y0); ctx.lineTo(x1, y0 + k); ctx.lineTo(x1, y1 - k);
+        ctx.lineTo(x1 - k, y1); ctx.lineTo(x0 + k, y1); ctx.lineTo(x0, y1 - k); ctx.lineTo(x0, y0 + k); ctx.closePath();
+      };
+      // 1) stone body (ring between outer silhouette and inner floor)
+      ctx.save();
+      outer(0); inner(0);
+      ctx.clip("evenodd");
+      const base = ctx.createLinearGradient(0, 0, W, H);
+      base.addColorStop(0, "#5f6572"); base.addColorStop(0.45, "#4c515d"); base.addColorStop(1, "#3a3e48");
+      ctx.fillStyle = base; ctx.fillRect(0, 0, W, H);
+      // stone grain speckles
+      for (let i = 0; i < 2600; i++) {
+        const x = rnd() * W, y = rnd() * H, s = 0.5 + rnd() * 1.4;
+        ctx.fillStyle = rnd() < 0.5 ? `rgba(255,255,255,${0.025 + rnd() * 0.05})` : `rgba(0,0,0,${0.06 + rnd() * 0.12})`;
+        ctx.fillRect(x, y, s, s * (0.6 + rnd() * 0.8));
       }
-      rt.refresh();
+      // mottled weathering blotches
+      for (let i = 0; i < 90; i++) {
+        const x = rnd() * W, y = rnd() * H, rr = 3 + rnd() * 9;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, rr);
+        const dark = rnd() < 0.55;
+        g.addColorStop(0, dark ? "rgba(8,9,14,0.28)" : "rgba(150,155,165,0.10)"); g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.fill();
+      }
+      // block joints: short seams across the frame at intervals
+      ctx.lineWidth = 0.9;
+      const joint = (x1: number, y1: number, x2: number, y2: number) => {
+        ctx.strokeStyle = "rgba(0,0,0,0.55)"; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.strokeStyle = "rgba(190,195,205,0.16)"; ctx.beginPath(); ctx.moveTo(x1 + 0.8, y1 + 0.8); ctx.lineTo(x2 + 0.8, y2 + 0.8); ctx.stroke();
+      };
+      for (let x = 34; x < W - 30; x += 46 + rnd() * 14) { if (Math.abs(x - W / 2) < 16) continue; joint(x, 0.5, x + (rnd() - 0.5) * 3, FI - 0.5); joint(x + 20, H - FI + 0.5, x + 20 + (rnd() - 0.5) * 3, H - 0.5); }
+      for (let y = 34; y < H - 30; y += 48 + rnd() * 14) { if (Math.abs(y - H / 2) < 16) continue; joint(0.5, y, FI - 0.5, y + (rnd() - 0.5) * 3); joint(W - FI + 0.5, y + 18, W - 0.5, y + 18 + (rnd() - 0.5) * 3); }
+      // hairline cracks
+      ctx.lineCap = "round"; ctx.lineWidth = 0.7;
+      for (let i = 0; i < 16; i++) {
+        const side = Math.floor(rnd() * 4); let x: number, y: number;
+        if (side === 0) { x = 20 + rnd() * (W - 40); y = 1 + rnd() * (FI - 3); }
+        else if (side === 1) { x = 20 + rnd() * (W - 40); y = H - FI + 1 + rnd() * (FI - 3); }
+        else if (side === 2) { x = 1 + rnd() * (FI - 3); y = 20 + rnd() * (H - 40); }
+        else { x = W - FI + 1 + rnd() * (FI - 3); y = 20 + rnd() * (H - 40); }
+        ctx.strokeStyle = "rgba(0,0,0,0.6)";
+        ctx.beginPath(); ctx.moveTo(x, y);
+        let cx = x, cy = y;
+        for (let s = 0; s < 3; s++) { cx += (rnd() - 0.5) * 7; cy += (rnd() - 0.5) * 7; ctx.lineTo(cx, cy); }
+        ctx.stroke();
+      }
+      // 2) recessed engraved runes: dark carved groove with a pale lower-right lip, muted slate fill
+      const gh = 3.9, step = 12;
+      const glyph = (x: number, y: number, rot: number, col: string, dx: number, dy: number) => {
+        ctx.save(); ctx.translate(x + dx, y + dy); ctx.rotate(rot);
+        ctx.beginPath();
+        const k = Math.floor(rnd() * 7);
+        if (k === 0) { ctx.moveTo(-gh * 0.5, -gh); ctx.lineTo(0, gh); ctx.lineTo(gh * 0.5, -gh); }
+        else if (k === 1) { ctx.moveTo(0, -gh); ctx.lineTo(0, gh); ctx.moveTo(0, -gh * 0.3); ctx.lineTo(gh * 0.6, -gh); ctx.moveTo(0, gh * 0.2); ctx.lineTo(gh * 0.6, -gh * 0.4); }
+        else if (k === 2) { ctx.moveTo(-gh * 0.6, -gh * 0.6); ctx.lineTo(gh * 0.6, gh * 0.6); ctx.moveTo(gh * 0.6, -gh * 0.6); ctx.lineTo(-gh * 0.6, gh * 0.6); }
+        else if (k === 3) { ctx.moveTo(0, -gh); ctx.lineTo(gh * 0.7, 0); ctx.lineTo(0, gh); ctx.lineTo(-gh * 0.7, 0); ctx.closePath(); }
+        else if (k === 4) { ctx.moveTo(-gh * 0.5, gh); ctx.lineTo(-gh * 0.5, -gh); ctx.lineTo(gh * 0.5, -gh * 0.3); ctx.lineTo(-gh * 0.5, gh * 0.2); }
+        else if (k === 5) { ctx.moveTo(-gh * 0.7, gh * 0.6); ctx.lineTo(0, -gh * 0.6); ctx.lineTo(gh * 0.7, gh * 0.6); ctx.moveTo(0, -gh); ctx.lineTo(0, gh); }
+        else { ctx.moveTo(-gh * 0.6, -gh); ctx.lineTo(gh * 0.6, -gh); ctx.moveTo(0, -gh); ctx.lineTo(0, gh); ctx.moveTo(-gh * 0.4, gh); ctx.lineTo(gh * 0.4, gh); }
+        ctx.strokeStyle = col; ctx.stroke(); ctx.restore();
+      };
+      const RI = 7.6; // rune band centre inset from the outer edge
+      const spots: [number, number, number][] = [];
+      for (let x = CH + 10; x < W - CH - 10; x += step) { if (Math.abs(x - W / 2) < 15) continue; spots.push([x, RI, 0], [x, H - RI, Math.PI]); }
+      for (let y = CH + 10; y < H - CH - 10; y += step) { if (Math.abs(y - H / 2) < 15) continue; spots.push([RI, y, -Math.PI / 2], [W - RI, y, Math.PI / 2]); }
+      // corner runes on the chamfers
+      for (const [cx0, cy0, rot] of [[CH * 0.55, CH * 0.55, -Math.PI / 4], [W - CH * 0.55, CH * 0.55, Math.PI / 4], [CH * 0.55, H - CH * 0.55, Math.PI / 4], [W - CH * 0.55, H - CH * 0.55, -Math.PI / 4]] as const) spots.push([cx0, cy0, rot]);
+      ctx.lineWidth = 0.95; ctx.lineJoin = "round";
+      seed = 5; for (const [x, y, rot] of spots) glyph(x, y, rot, "rgba(222,228,236,0.45)", 0.6, 0.65);
+      seed = 5; for (const [x, y, rot] of spots) glyph(x, y, rot, "rgba(6,7,11,0.78)", 0, 0);
+      seed = 5; for (const [x, y, rot] of spots) glyph(x, y, rot, "rgba(176,188,202,0.78)", 0.12, 0.12);
+      ctx.restore();
+
+      // 3) bevels: outer lip highlight top/left, shadow bottom/right; inner lip the reverse (recessed floor)
+      ctx.save();
+      outer(0); inner(0); ctx.clip("evenodd");
+      outer(0.9); ctx.lineWidth = 1.6; ctx.strokeStyle = "rgba(205,210,220,0.6)"; ctx.stroke();
+      outer(2.6); ctx.lineWidth = 0.8; ctx.strokeStyle = "rgba(205,210,218,0.20)"; ctx.stroke();
+      // dark outer rim line
+      outer(0.4); ctx.lineWidth = 1.0; ctx.strokeStyle = "rgba(4,5,9,0.9)"; ctx.stroke();
+      // inner recess shadow on the frame side of the floor edge
+      ctx.beginPath(); inner(0.6); ctx.lineWidth = 1.4; ctx.strokeStyle = "rgba(0,0,0,0.7)"; ctx.stroke();
+      ctx.beginPath(); inner(2.2); ctx.lineWidth = 0.7; ctx.strokeStyle = "rgba(160,168,180,0.18)"; ctx.stroke();
+      ctx.restore();
+
+      // 4) dark carved floor with inset shadow along the rim
+      ctx.save(); ctx.beginPath(); inner(0); ctx.clip();
+      ctx.fillStyle = "#12141b"; ctx.fillRect(0, 0, W, H);
+      const fg = ctx.createRadialGradient(W / 2, H * 0.45, H * 0.1, W / 2, H / 2, H * 0.7);
+      fg.addColorStop(0, "rgba(40,42,54,0.55)"); fg.addColorStop(1, "rgba(6,7,12,0.6)");
+      ctx.fillStyle = fg; ctx.fillRect(0, 0, W, H);
+      const sd = 12;
+      const shade = (x0: number, y0: number, x1: number, y1: number, rx: number, ry: number, rw: number, rh: number) => { const gr = ctx.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, "rgba(0,0,0,0.7)"); gr.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = gr; ctx.fillRect(rx, ry, rw, rh); };
+      shade(0, FI, 0, FI + sd, FI, FI, W - 2 * FI, sd);
+      shade(0, H - FI, 0, H - FI - sd, FI, H - FI - sd, W - 2 * FI, sd);
+      shade(FI, 0, FI + sd, 0, FI, FI, sd, H - 2 * FI);
+      shade(W - FI, 0, W - FI - sd, 0, W - FI - sd, FI, sd, H - 2 * FI);
+      ctx.restore();
+      tex.refresh();
     }
     const sh = this.add.image(r.x + r.w / 2 + 2, r.y + r.h / 2 + 12, keyT).setDisplaySize(r.w + 10, r.h + 8).setTintFill(0x000000).setAlpha(0.65);
     const sh2 = this.add.image(r.x + r.w / 2, r.y + r.h / 2 + 4, "glow").setDisplaySize(r.w * 1.5, r.h * 1.25).setTint(0x000000).setAlpha(0.55);
     const t = this.add.image(r.x + r.w / 2, r.y + r.h / 2, keyT).setDisplaySize(r.w, r.h);
-    const runes = this.add.image(r.x + r.w / 2, r.y + r.h / 2, keyR).setDisplaySize(r.w, r.h).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.75);
-    this.tweens.add({ targets: runes, alpha: 1, duration: 1600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
-    const runeGlow = this.add.image(r.x + r.w / 2, r.y + r.h / 2, keyR).setDisplaySize(r.w, r.h).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setTint(0x66ccff);
-    this.tweens.add({ targets: runeGlow, alpha: 0.6, duration: 2300, yoyo: true, repeat: -1, ease: "Sine.inOut", delay: 400 });
-    const glow = this.add.image(r.x + r.w / 2, r.y + r.h / 2, keyR).setDisplaySize(r.w, r.h).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
-    const g1 = this.add.image(r.x + r.w / 2, r.y + 6, "tablet_gem").setDisplaySize(26, 22);
-    const g2 = this.add.image(r.x + r.w / 2, r.y + r.h - 6, "tablet_gem").setDisplaySize(26, 22);
-    const g3 = this.add.image(r.x + 6, r.y + r.h / 2, "tablet_gem").setDisplaySize(22, 20).setAngle(90);
-    const g4 = this.add.image(r.x + r.w - 6, r.y + r.h / 2, "tablet_gem").setDisplaySize(22, 20).setAngle(90);
-    this.lSlots.add([sh2, sh, t, runes, runeGlow, glow, g1, g2, g3, g4]);
+    // cascade flash layer (kept for the existing combo glow hook), pale and quiet
+    const glow = this.add.image(r.x + r.w / 2, r.y + r.h / 2, keyT).setDisplaySize(r.w, r.h).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setTint(0x9fb4c8);
+    // inset cyan crystal diamonds at the 4 cardinal midpoints, seated in small carved stone sockets
+    const dia = (x: number, y: number, w: number, h: number, ang = 0) => {
+      const sock = this.add.graphics();
+      sock.fillStyle(0x0b0c11, 0.85); sock.lineStyle(1, 0x6a6f7a, 0.55);
+      sock.beginPath();
+      const pts = ang ? [[x - h / 2 - 2, y], [x, y - w / 2 - 2], [x + h / 2 + 2, y], [x, y + w / 2 + 2]] : [[x, y - h / 2 - 2], [x + w / 2 + 2, y], [x, y + h / 2 + 2], [x - w / 2 - 2, y]];
+      pts.forEach(([px, py], i) => (i ? sock.lineTo(px, py) : sock.moveTo(px, py)));
+      sock.closePath(); sock.fillPath(); sock.strokePath();
+      const img = this.add.image(x, y, "tablet_gem").setDisplaySize(w, h).setAngle(ang);
+      return [sock, img];
+    };
+    const gems = [
+      ...dia(r.x + r.w / 2, r.y + 7.6, 15, 13),
+      ...dia(r.x + r.w / 2, r.y + r.h - 7.6, 15, 13),
+      ...dia(r.x + 7.6, r.y + r.h / 2, 15, 13, 90),
+      ...dia(r.x + r.w - 7.6, r.y + r.h / 2, 15, 13, 90),
+    ];
+    this.lSlots.add([sh2, sh, t, glow, ...gems]);
     this.hud.tabletGlow = glow;
     // gameplay-redesign-v2: themed board-frame accents — frosted ice + icicles on ice levels, corner cobwebs on web levels
     const cells = this.g.board.all();
@@ -696,34 +755,173 @@ export class LevelScene extends Phaser.Scene {
   }
 
   // ================= enemy =================
-  /** v0.9.5: high-resolution ornate gold nameplate (canvas drawn at 4x design units, so it stays crisp on 3x retina). */
-  private makeNameplate(x: number, y: number, w: number, h: number) {
-    const key = "nameplate_" + Math.round(w) + "x" + Math.round(h);
+  /** gameplay-redesign-v4: metallic antique-gold gradient (top-lit) for fantasy trim. */
+  private goldGrad(c: CanvasRenderingContext2D, y0: number, y1: number) {
+    const g = c.createLinearGradient(0, y0, 0, y1);
+    g.addColorStop(0, "#fff3c4"); g.addColorStop(0.16, "#f0c866"); g.addColorStop(0.42, "#c9942f");
+    g.addColorStop(0.62, "#8f6118"); g.addColorStop(0.82, "#d9a743"); g.addColorStop(1, "#6a4510");
+    return g;
+  }
+
+  /** gameplay-redesign-v4: sculpted antique-gold & twilight-slate fantasy banner for GOAL / SCORE.
+   *  Gold filigree frame, notched outer corners, corner flourishes + studs, and a curved concave inner edge
+   *  that wraps around the circular MOVES medallion. side = which edge faces the medallion. */
+  private makeHudBanner(x: number, y: number, w: number, h: number, side: "left" | "right") {
+    const key = "hudbanner_" + Math.round(w) + "x" + Math.round(h) + "_" + side;
     if (!this.textures.exists(key)) {
-      const R = 4, cw = Math.round(w * R), ch = Math.round(h * R);
-      const tex = this.textures.createCanvas(key, cw, ch)!;
+      const R = 4, PAD = 5; // pad so the inner flourish can overhang toward the medallion
+      const tex = this.textures.createCanvas(key, Math.round((w + PAD * 2) * R), Math.round((h + PAD * 2) * R))!;
       const c = tex.getContext();
-      c.scale(R, R);
-      const rr = (x0: number, y0: number, w0: number, h0: number, r0: number) => { c.beginPath(); c.roundRect(x0, y0, w0, h0, r0); };
-      c.fillStyle = "rgba(0,0,0,0.45)"; rr(1.5, 2.5, w - 2, h - 2.5, 5); c.fill();
-      c.fillStyle = "#1a0e05"; rr(0, 0, w - 1.5, h - 2.5, 5); c.fill();
-      const g = c.createLinearGradient(0, 0.8, 0, h - 3);
-      g.addColorStop(0, "#fff0b0"); g.addColorStop(0.18, "#e8bb55"); g.addColorStop(0.5, "#b9852c"); g.addColorStop(0.82, "#8a5a16"); g.addColorStop(1, "#5a380a");
-      c.fillStyle = g; rr(0.9, 0.9, w - 3.3, h - 4.3, 4.4); c.fill();
-      c.fillStyle = "#2a1706"; rr(3.2, 3.2, w - 7.9, h - 8.9, 3); c.fill();
-      const ig = c.createLinearGradient(0, 4.4, 0, h - 6.5);
-      ig.addColorStop(0, "#2a1a3e"); ig.addColorStop(0.5, "#170e28"); ig.addColorStop(1, "#0c0718");
-      c.fillStyle = ig; rr(4.4, 4.4, w - 10.3, h - 11.3, 2.4); c.fill();
-      c.lineWidth = 0.7; c.strokeStyle = "rgba(255,214,120,0.75)"; rr(4.6, 4.6, w - 10.7, h - 11.7, 2.2); c.stroke();
-      c.lineWidth = 0.8; c.strokeStyle = "rgba(255,248,214,0.8)"; c.beginPath(); c.moveTo(6, 1.8); c.lineTo(w - 7.5, 1.8); c.stroke();
-      const dia = (dx: number, dy: number, s: number) => { c.beginPath(); c.moveTo(dx, dy - s); c.lineTo(dx + s * 0.75, dy); c.lineTo(dx, dy + s); c.lineTo(dx - s * 0.75, dy); c.closePath(); };
-      for (const [dx, dy] of [[8.2, h / 2 - 1.2], [w - 9.7, h / 2 - 1.2]] as const) {
-        dia(dx, dy, 3.2); c.fillStyle = "#5b2a8c"; c.fill(); c.lineWidth = 0.8; c.strokeStyle = "#ffe6a0"; c.stroke();
-        dia(dx - 0.4, dy - 0.5, 1.3); c.fillStyle = "rgba(255,255,255,0.55)"; c.fill();
-      }
+      c.scale(R, R); c.translate(PAD, PAD);
+      if (side === "right") { c.translate(w, 0); c.scale(-1, 1); } // draw as "left" banner, mirrored for the right
+      const notch = 7, lip = 9;
+      // outline: outer edge left, notched corners; inner (right) edge curves inward around the medallion
+      const shape = (i: number) => {
+        const x0 = i, y0 = i, x1 = w - i, y1 = h - i, n = Math.max(2, notch - i * 0.5);
+        c.beginPath();
+        c.moveTo(x0 + n, y0);
+        c.lineTo(x1 - lip, y0);
+        c.quadraticCurveTo(x1 - lip + 1, h * 0.5, x1 - lip, y1);   // concave inner edge bulging toward centre
+        c.lineTo(x0 + n, y1); c.lineTo(x0, y1 - n);
+        c.lineTo(x0, y0 + n); c.closePath();
+      };
+      // drop shadow
+      c.save(); c.translate(0, 2.5); shape(0); c.fillStyle = "rgba(0,0,0,0.55)"; c.fill(); c.restore();
+      // dark outer contour
+      shape(0); c.fillStyle = "#1a0f04"; c.fill();
+      // gold frame
+      shape(0.8); c.fillStyle = this.goldGrad(c, 0, h); c.fill();
+      // engraved dark groove + inner gold line
+      shape(3.2); c.fillStyle = "#2a1806"; c.fill();
+      shape(4.0); c.fillStyle = this.goldGrad(c, 3, h - 3); c.fill();
+      // twilight-slate inner face
+      shape(5.4);
+      const ig = c.createRadialGradient(w * 0.45, h * 0.35, 4, w * 0.45, h * 0.5, w * 0.75);
+      ig.addColorStop(0, "#3a2a5e"); ig.addColorStop(0.55, "#221840"); ig.addColorStop(1, "#100b22");
+      c.fillStyle = ig; c.fill();
+      // warm inner shading along the bottom
+      c.save(); shape(5.4); c.clip();
+      const wg = c.createLinearGradient(0, h * 0.55, 0, h);
+      wg.addColorStop(0, "rgba(120,70,20,0)"); wg.addColorStop(1, "rgba(150,90,30,0.22)");
+      c.fillStyle = wg; c.fillRect(0, 0, w, h);
+      // subtle top sheen
+      const tg = c.createLinearGradient(0, 4, 0, h * 0.4);
+      tg.addColorStop(0, "rgba(200,180,255,0.10)"); tg.addColorStop(1, "rgba(200,180,255,0)");
+      c.fillStyle = tg; c.fillRect(0, 0, w, h);
+      c.restore();
+      // fine inner gold hairline
+      shape(6.2); c.lineWidth = 0.6; c.strokeStyle = "rgba(255,222,140,0.55)"; c.stroke();
+      // crisp top highlight on the outer gold rail
+      c.lineWidth = 0.8; c.strokeStyle = "rgba(255,250,225,0.8)";
+      c.beginPath(); c.moveTo(notch + 2, 1.6); c.lineTo(w - lip - 3, 1.6); c.stroke();
+
+      // corner flourishes (outer corners) + gold studs
+      const flourish = (cx: number, cy: number, sx: number, sy: number) => {
+        c.save(); c.translate(cx, cy); c.scale(sx, sy);
+        c.lineWidth = 1.1; c.strokeStyle = "#ffe6a0"; c.lineCap = "round";
+        c.beginPath(); c.moveTo(2.5, 9); c.quadraticCurveTo(3, 3, 9, 2.5); c.stroke();
+        c.beginPath(); c.moveTo(5, 7.5); c.quadraticCurveTo(7, 5.2, 9.5, 5.6); c.quadraticCurveTo(7.6, 6.6, 7.2, 8.4); c.stroke();
+        c.restore();
+      };
+      flourish(0, 0, 1, 1); flourish(0, h, 1, -1);
+      const stud = (sx: number, sy: number) => {
+        const g = c.createRadialGradient(sx - 0.6, sy - 0.6, 0.2, sx, sy, 2.2);
+        g.addColorStop(0, "#fff6cf"); g.addColorStop(0.6, "#d8a43c"); g.addColorStop(1, "#6a4510");
+        c.fillStyle = g; c.beginPath(); c.arc(sx, sy, 2.0, 0, Math.PI * 2); c.fill();
+        c.lineWidth = 0.5; c.strokeStyle = "#2a1806"; c.stroke();
+      };
+      stud(notch + 1.5, notch - 1.0); stud(notch + 1.5, h - notch + 1.0);
+      // inner-edge gold scroll tips where the banner meets the medallion
+      c.lineWidth = 1.2; c.strokeStyle = "#f3cf78";
+      c.beginPath(); c.moveTo(w - lip - 1, 2.2); c.quadraticCurveTo(w - lip + 4.5, 1.2, w - lip + 4.0, 5.2); c.stroke();
+      c.beginPath(); c.moveTo(w - lip - 1, h - 2.2); c.quadraticCurveTo(w - lip + 4.5, h - 1.2, w - lip + 4.0, h - 5.2); c.stroke();
       tex.refresh();
     }
-    return this.add.image(x, y, key).setOrigin(0, 0).setDisplaySize(w, h);
+    const PAD = 5;
+    return this.add.image(x - PAD, y - PAD, key).setOrigin(0, 0).setDisplaySize(w + PAD * 2, h + PAD * 2);
+  }
+
+  /** gameplay-redesign-v4: sculpted fantasy HP bar frame with pointed gold diamond/chevron endcaps. */
+  private makeHpFrame(x: number, y: number, w: number, h: number) {
+    const key = "hpframe_" + Math.round(w) + "x" + Math.round(h);
+    if (!this.textures.exists(key)) {
+      const R = 4, PAD = 9;
+      const tex = this.textures.createCanvas(key, Math.round((w + PAD * 2) * R), Math.round((h + PAD * 2) * R))!;
+      const c = tex.getContext();
+      c.scale(R, R); c.translate(PAD, PAD);
+      const e = 5; // endcap inset where the pointed caps start
+      const shape = (i: number) => {
+        c.beginPath();
+        c.moveTo(i + 1.5, i); c.lineTo(w - i - 1.5, i); c.lineTo(w - i - 1.5, h - i); c.lineTo(i + 1.5, h - i); c.closePath();
+      };
+      c.save(); c.translate(0, 2); shape(0); c.fillStyle = "rgba(0,0,0,0.5)"; c.fill(); c.restore();
+      shape(0); c.fillStyle = "#1a0f04"; c.fill();
+      shape(0.7); c.fillStyle = this.goldGrad(c, 0, h); c.fill();
+      shape(2.8); c.fillStyle = "#2a1806"; c.fill();
+      shape(3.4); c.fillStyle = this.goldGrad(c, 3, h - 3); c.fill();
+      shape(4.4); c.fillStyle = "#0b0712"; c.fill();
+      // pointed endcaps
+      const cap = (cx: number, dir: number) => {
+        const L = 8.5, hh = h * 0.5 + 3.2;
+        const poly = (k: number) => { c.beginPath(); c.moveTo(cx + dir * (L - k * 1.6), h / 2); c.lineTo(cx - dir * 1.5, h / 2 - hh + k); c.lineTo(cx - dir * (5 - k), h / 2); c.lineTo(cx - dir * 1.5, h / 2 + hh - k); c.closePath(); };
+        poly(-1); c.fillStyle = "#1a0f04"; c.fill();
+        poly(0); c.fillStyle = this.goldGrad(c, 0, h); c.fill();
+        poly(2.2); c.fillStyle = "#2a1806"; c.fill();
+        poly(3.0); c.fillStyle = this.goldGrad(c, 2, h - 2); c.fill();
+        // small inset gem in the cap
+        const gx = cx - dir * 0.6, s = 2.6;
+        c.beginPath(); c.moveTo(gx, h / 2 - s); c.lineTo(gx + s * 0.7, h / 2); c.lineTo(gx, h / 2 + s); c.lineTo(gx - s * 0.7, h / 2); c.closePath();
+        const gg = c.createLinearGradient(gx, h / 2 - s, gx, h / 2 + s); gg.addColorStop(0, "#ffd0c4"); gg.addColorStop(0.5, "#c8323a"); gg.addColorStop(1, "#5e0c16");
+        c.fillStyle = gg; c.fill(); c.lineWidth = 0.5; c.strokeStyle = "#3a2008"; c.stroke();
+      };
+      cap(-1.5, -1); cap(w + 1.5, 1);
+      void e;
+      // top highlight on the gold rail
+      c.lineWidth = 0.7; c.strokeStyle = "rgba(255,250,225,0.8)"; c.beginPath(); c.moveTo(4, 1.4); c.lineTo(w - 4, 1.4); c.stroke();
+      tex.refresh();
+    }
+    const PAD = 9;
+    return this.add.image(x - PAD, y - PAD, key).setOrigin(0, 0).setDisplaySize(w + PAD * 2, h + PAD * 2);
+  }
+
+  /** gameplay-redesign-v4: sculpted antique-gold fantasy nameplate with pointed chevron endcaps (Reference 1). */
+  private makeNameplate(x: number, y: number, w: number, h: number) {
+    const key = "nameplate4_" + Math.round(w) + "x" + Math.round(h);
+    if (!this.textures.exists(key)) {
+      const R = 4, PAD = 8;
+      const tex = this.textures.createCanvas(key, Math.round((w + PAD * 2) * R), Math.round((h + PAD * 2) * R))!;
+      const c = tex.getContext();
+      c.scale(R, R); c.translate(PAD, PAD);
+      const shape = (i: number) => { c.beginPath(); c.roundRect(i, i, w - 2 * i, h - 2 * i, Math.max(1.5, 3.5 - i * 0.4)); };
+      c.save(); c.translate(0, 2); shape(0); c.fillStyle = "rgba(0,0,0,0.5)"; c.fill(); c.restore();
+      shape(0); c.fillStyle = "#1a0f04"; c.fill();
+      shape(0.7); c.fillStyle = this.goldGrad(c, 0, h); c.fill();
+      shape(2.8); c.fillStyle = "#2a1806"; c.fill();
+      shape(3.4); c.fillStyle = this.goldGrad(c, 3, h - 3); c.fill();
+      shape(4.6);
+      const ig = c.createLinearGradient(0, 4, 0, h - 4);
+      ig.addColorStop(0, "#2e2150"); ig.addColorStop(0.5, "#1a1133"); ig.addColorStop(1, "#0c0819");
+      c.fillStyle = ig; c.fill();
+      shape(5.2); c.lineWidth = 0.6; c.strokeStyle = "rgba(255,222,140,0.5)"; c.stroke();
+      c.lineWidth = 0.7; c.strokeStyle = "rgba(255,250,225,0.8)"; c.beginPath(); c.moveTo(6, 1.4); c.lineTo(w - 6, 1.4); c.stroke();
+      // pointed chevron endcap on the left with an inset cyan diamond
+      const cap = (cx: number, dir: number) => {
+        const L = 8, hh = h * 0.5 + 3;
+        const poly = (k: number) => { c.beginPath(); c.moveTo(cx + dir * (L - k * 1.5), h / 2); c.lineTo(cx - dir * 1.5, h / 2 - hh + k); c.lineTo(cx - dir * (5 - k), h / 2); c.lineTo(cx - dir * 1.5, h / 2 + hh - k); c.closePath(); };
+        poly(-1); c.fillStyle = "#1a0f04"; c.fill();
+        poly(0); c.fillStyle = this.goldGrad(c, 0, h); c.fill();
+        poly(2.2); c.fillStyle = "#2a1806"; c.fill();
+        poly(3.0); c.fillStyle = this.goldGrad(c, 2, h - 2); c.fill();
+        const gx = cx - dir * 0.4, s = 2.6;
+        c.beginPath(); c.moveTo(gx, h / 2 - s); c.lineTo(gx + s * 0.7, h / 2); c.lineTo(gx, h / 2 + s); c.lineTo(gx - s * 0.7, h / 2); c.closePath();
+        const gg = c.createLinearGradient(gx, h / 2 - s, gx, h / 2 + s); gg.addColorStop(0, "#dff6ff"); gg.addColorStop(0.5, "#3aa8e8"); gg.addColorStop(1, "#124a80");
+        c.fillStyle = gg; c.fill(); c.lineWidth = 0.5; c.strokeStyle = "#3a2008"; c.stroke();
+      };
+      cap(-1.5, -1);
+      tex.refresh();
+    }
+    const PAD = 8;
+    return this.add.image(x - PAD, y - PAD, key).setOrigin(0, 0).setDisplaySize(w + PAD * 2, h + PAD * 2);
   }
 
   private buildEnemy(y0: number, _boardTop: number) {
@@ -802,11 +1000,12 @@ export class LevelScene extends Phaser.Scene {
     // v0.7.3: ornate gold-framed HP bar with end caps and a glossy red fill
     const HPH = 24, inset = 6;
     const gsh = this.add.image(bx + bw / 2 + 1, by + 2, "glow").setDisplaySize(bw + 10, HPH + 8).setTint(0x000000).setAlpha(0.45);
-    const g = ornateFrame(this, bx, by - HPH / 2, bw, HPH, "bar");
+    const g = this.makeHpFrame(bx, by - HPH / 2, bw, HPH);
     this.lUi.add([gsh, g]);
-    const bar = this.add.rectangle(bx + inset, by, bw - 2 * inset, 12, 0xc8232f).setOrigin(0, 0.5);
-    const barLo = this.add.rectangle(bx + inset, by + 3.5, bw - 2 * inset, 5, 0x7a0e1c, 0.55).setOrigin(0, 0.5);
-    const barHi = this.add.rectangle(bx + inset, by - 3, bw - 2 * inset, 3.5, 0xffb0a0, 0.7).setOrigin(0, 0.5);
+    // gameplay-redesign-v4: rich shaded crimson-ruby fill
+    const bar = this.add.rectangle(bx + inset, by, bw - 2 * inset, 14, 0xb4162a).setOrigin(0, 0.5);
+    const barLo = this.add.rectangle(bx + inset, by + 4, bw - 2 * inset, 6, 0x5e0814, 0.7).setOrigin(0, 0.5);
+    const barHi = this.add.rectangle(bx + inset, by - 3.6, bw - 2 * inset, 3.6, 0xff8f86, 0.62).setOrigin(0, 0.5);
     this.lUi.add(barLo); this.hud.barLo = barLo;
     this.lUi.add([bar, barHi]); this.hud.barHi = barHi;
     const hpText = text(this, bx + bw / 2, by + 0.5, "", 11, { fontStyle: "900", color: "#ffffff", stroke: "#000", strokeThickness: 3 });
@@ -946,9 +1145,9 @@ export class LevelScene extends Phaser.Scene {
     const sideW = (W - 2 * M - MW - 2 * 6) / 2;
     const y0 = top, ph = barH;
     // goal panel
-    this.lUi.add(ornateFrame(this, M, y0, sideW, ph, "hud"));
+    this.lUi.add(this.makeHudBanner(M, y0, sideW, ph, "left"));
     const goals = this.g.goalProgress();
-    this.lUi.add(text(this, M + sideW / 2, y0 + 11, this.isBoss ? "DEFEAT" : goals.length > 1 ? "GOALS" : "GOAL", 9, { fontStyle: "900", color: "#cbb7e8" }));
+    this.lUi.add(text(this, M + sideW / 2, y0 + 11, this.isBoss ? "DEFEAT" : goals.length > 1 ? "GOALS" : "GOAL:", 10, { fontStyle: "900", color: "#cbb7e8" }));
     this.hud.goals = [];
     const n = Math.max(1, goals.length);
     const cw = (sideW - 12) / n;
@@ -971,8 +1170,8 @@ export class LevelScene extends Phaser.Scene {
     this.movesPos = { x: mx, y: my };
     // score + star meter
     const sx = W - M - sideW;
-    this.lUi.add(ornateFrame(this, sx, y0, sideW, ph, "hud"));
-    this.lUi.add(text(this, sx + sideW / 2, y0 + 11, "SCORE", 9, { fontStyle: "900", color: "#cbb7e8" }));
+    this.lUi.add(this.makeHudBanner(sx, y0, sideW, ph, "right"));
+    this.lUi.add(text(this, sx + sideW / 2, y0 + 11, "SCORE:", 10, { fontStyle: "900", color: "#cbb7e8" }));
     this.hud.score = text(this, sx + sideW / 2, y0 + 27, "0", 17, { fontStyle: "900", color: "#ffe7a6", stroke: "#1a0b04", strokeThickness: 4 });
     this.lUi.add(this.hud.score);
     const sbx = sx + 14, sby = y0 + 46, sbw = sideW - 28;
