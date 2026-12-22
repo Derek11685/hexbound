@@ -26,12 +26,10 @@
         "oooooooo",
         "oooooooo",
         "oooooooo",
-        "oooooooo",
-        "oooooooo",
         "oooooooo"
       ],
       "currents": [
-        5
+        4
       ],
       "tutorial": "current",
       "weak": 4
@@ -57,11 +55,9 @@
         "oooooooo",
         "oooooooo",
         "oooooooo",
-        "oooooooo",
         "soooooos",
         "oooooooo",
-        "osssssso",
-        "oooooooo"
+        "osssssso"
       ],
       "tutorial": "coral",
       "weak": 4
@@ -84,8 +80,6 @@
         }
       ],
       "layout": [
-        "oooooooo",
-        "oooooooo",
         "oooooooo",
         "oooooooo",
         "oooooooo",
@@ -125,14 +119,12 @@
       ],
       "layout": [
         "oooooooo",
-        "oooooooo",
         "ooooooos",
         "oooooooo",
         "oosooooo",
         "oooosooo",
         "oooooooo",
-        "osooooso",
-        "ooossooo"
+        "osooooso"
       ],
       "gemKind": {
         "kind": "lantern",
@@ -141,7 +133,7 @@
         "max": 4
       },
       "currents": [
-        4
+        3
       ],
       "weak": 4
     },
@@ -165,26 +157,16 @@
         }
       ],
       "layout": [
-        "oooooooo",
         "oooiooo.",
         "sooooooo",
         ".ooooooo",
         "ioooooii",
         "ssoooso.",
         "oooooooo",
-        ".siooooi",
-        "oooooooo"
+        ".siooooi"
       ],
       "weak": 0,
       "currents": [
-        0,
-        -1,
-        0,
-        1,
-        0,
-        -1,
-        0,
-        0,
         0
       ],
       "gemKind": {
@@ -217,14 +199,12 @@
       ],
       "layout": [
         "oooooooo",
-        "oooooooo",
         "sooooooo",
         "oosooooo",
         "oooooooo",
         "sooSSooo",
         "SooooooS",
-        "ooSooSoo",
-        "oooooooo"
+        "ooSooSoo"
       ],
       "weak": 5
     },
@@ -249,26 +229,16 @@
         }
       ],
       "layout": [
-        "..oooo..",
         ".oooooo.",
         "oooosooo",
         "oo....os",
         "sooooooo",
         "oosooooo",
         "ooooosso",
-        "oosooooo",
-        ".oooooo."
+        "oosooooo"
       ],
       "weak": 2,
       "currents": [
-        0,
-        -1,
-        0,
-        1,
-        0,
-        -1,
-        0,
-        0,
         0
       ],
       "gemKind": {
@@ -302,8 +272,6 @@
         "oooooooo",
         "oooooooo",
         "oooooooo",
-        "oooooooo",
-        "oooooooo",
         "oooooooo"
       ],
       "gemKind": {
@@ -313,8 +281,8 @@
         "max": 4
       },
       "currents": [
-        3,
-        -6
+        0,
+        2
       ],
       "weak": 4
     },
@@ -338,26 +306,16 @@
         }
       ],
       "layout": [
-        ".oooooo.",
         "oooooooo",
         "oo.oo.oo",
         "oooooooo",
         "oooaoacc",
         "co.oo.ac",
         "oooooooc",
-        "aoooaaoo",
-        ".oooooo."
+        "aoooaaoo"
       ],
       "weak": 4,
       "currents": [
-        0,
-        -1,
-        0,
-        1,
-        0,
-        -1,
-        0,
-        0,
         0
       ],
       "gemKind": {
@@ -388,17 +346,15 @@
       ],
       "layout": [
         "oooooooo",
-        "oooooooo",
         "ooosoooo",
         "ssoooooo",
         "osoososo",
         "ooossooo",
         "oooooooo",
-        "iiiiiiii",
         "iiiiiiii"
       ],
       "currents": [
-        3
+        2
       ],
       "weak": 4,
       "difficulty": "hard"
@@ -426,26 +382,16 @@
         }
       ],
       "layout": [
-        "ooo..ooo",
         "oooooooo",
         "oooooooo",
         ".oooooo.",
         "oooooooo",
         "oooooooo",
         "oooooooo",
-        "ooo..ooo",
-        ".oooooo."
+        "ooo..ooo"
       ],
       "weak": 0,
       "currents": [
-        0,
-        -1,
-        0,
-        1,
-        0,
-        -1,
-        0,
-        0,
         0
       ],
       "gemKind": {
@@ -477,13 +423,11 @@
       "layout": [
         "oooooooo",
         "oooooooo",
-        "oooooooo",
         "ocooooco",
         "oooccooo",
         "oossooos",
         "oooooooo",
-        "SsoooooS",
-        "ooSooSoo"
+        "SsoooooS"
       ],
       "weak": 4
     },
@@ -507,26 +451,16 @@
         }
       ],
       "layout": [
-        "oooooooo",
         "ooiiiooo",
         ".oooooo.",
         ".oossoi.",
         "..oooo..",
         ".iossoo.",
         "oooioooo",
-        "oiooosso",
-        "..oooo.."
+        "oiooosso"
       ],
       "weak": 2,
       "currents": [
-        0,
-        -1,
-        0,
-        1,
-        0,
-        -1,
-        0,
-        0,
         0
       ],
       "gemKind": {
@@ -558,14 +492,12 @@
       ],
       "layout": [
         "oooooooo",
-        "oooooooo",
         "osoooooo",
         "oooooooo",
         "ooooooso",
         "ooooosoo",
         "ooooosoo",
-        "oooooooo",
-        "soossoos"
+        "oooooooo"
       ],
       "gemKind": {
         "kind": "lantern",
@@ -574,7 +506,7 @@
         "max": 4
       },
       "currents": [
-        5
+        4
       ],
       "weak": 4
     },
@@ -600,25 +532,15 @@
       ],
       "layout": [
         "..oooo..",
-        "..oooo..",
         "oooooooo",
         "ooooosoo",
         "sossooos",
         "osooooos",
         "ooooooos",
-        "..oooo..",
         "..oooo.."
       ],
       "weak": 4,
       "currents": [
-        0,
-        -1,
-        0,
-        1,
-        0,
-        -1,
-        0,
-        0,
         0
       ],
       "gemKind": {
@@ -647,13 +569,11 @@
       "layout": [
         "oooooooo",
         "oooooooo",
-        "oooooooo",
         "SosooooS",
         "oso..oso",
         "oSooooSo",
         "oooooooo",
-        "ooSooSoo",
-        "ooooosoo"
+        "ooSooSoo"
       ],
       "weak": 4
     },
@@ -677,26 +597,16 @@
         }
       ],
       "layout": [
-        "oooooooo",
         "cooooooo",
         "oao..ooo",
         "ooc..ooo",
         "aacaoaoo",
         "oooooooo",
         "ooo..ooa",
-        "oaooococ",
-        ".oooooo."
+        "oaooococ"
       ],
       "weak": 0,
       "currents": [
-        0,
-        -1,
-        0,
-        1,
-        0,
-        -1,
-        0,
-        0,
         0
       ],
       "gemKind": {
@@ -731,9 +641,7 @@
       "layout": [
         "oooooooo",
         "oooooooo",
-        "oooooooo",
         "ootootoo",
-        "oooooooo",
         "oooooooo",
         "oooooooo",
         "oooooooo",
@@ -751,7 +659,7 @@
         "max": 2
       },
       "currents": [
-        6
+        5
       ],
       "weak": 4
     },
@@ -778,27 +686,17 @@
         }
       ],
       "layout": [
-        "..oooo..",
         ".oooooo.",
         "oooooooo",
         "oooooooo",
         "oooooooo",
         "oooooooo",
         "oooooooo",
-        ".oooooo.",
-        "..oooo.."
+        ".oooooo."
       ],
       "weak": 2,
       "difficulty": "hard",
       "currents": [
-        0,
-        -1,
-        0,
-        1,
-        0,
-        -1,
-        0,
-        0,
         0
       ],
       "gemKind": {
@@ -829,18 +727,16 @@
       ],
       "layout": [
         "IIIIIIII",
-        "IIIIIIII",
         "osoooooo",
         "oooooooo",
         "soooosoo",
         "oooooooo",
         "ooossooo",
-        "ssooooso",
-        "sooooooo"
+        "ssooooso"
       ],
       "currents": [
-        4,
-        -6
+        0,
+        3
       ],
       "weak": 4
     },
@@ -864,26 +760,16 @@
         }
       ],
       "layout": [
-        "oooooooo",
         "ioioioii",
         ".oooioo.",
         "..oooo..",
         ".siooso.",
         "osooosio",
         "osoosoos",
-        "oooooooo",
-        ".oooooo."
+        "oooooooo"
       ],
       "weak": 4,
       "currents": [
-        0,
-        -1,
-        0,
-        1,
-        0,
-        -1,
-        0,
-        0,
         0
       ],
       "gemKind": {
@@ -913,12 +799,10 @@
       "layout": [
         "oooooooo",
         "oooooooo",
-        "oooooooo",
         "ocooooco",
         "oooooooo",
         "oooooooo",
         "oocoocoo",
-        "oooooooo",
         "oooooooo"
       ],
       "gemKind": {
@@ -950,26 +834,16 @@
         }
       ],
       "layout": [
-        ".oooooo.",
         "oooooooo",
         "ssoosooo",
         "ooooooso",
         "soooosso",
         "oooooooo",
         "ooosoooo",
-        "ooosoooo",
-        ".oooooo."
+        "ooosoooo"
       ],
       "weak": 0,
       "currents": [
-        0,
-        -1,
-        0,
-        1,
-        0,
-        -1,
-        0,
-        0,
         0
       ],
       "gemKind": {
@@ -1003,33 +877,31 @@
       "layout": [
         "oooooooo",
         "oooooooo",
-        "oooooooo",
         "ooooooso",
         "soooosoo",
         "SooooooS",
         "oooooooo",
-        "oooSSoss",
-        "oooooooo"
+        "oooSSoss"
       ],
       "portals": [
         [
           [
             0,
-            1
+            0
           ],
           [
             7,
-            7
+            6
           ]
         ],
         [
           [
             7,
-            1
+            0
           ],
           [
             0,
-            7
+            6
           ]
         ]
       ],
@@ -1055,27 +927,17 @@
         }
       ],
       "layout": [
-        "oooooooo",
         "oocooooo",
         "oooaccca",
         "oooooooo",
         "ooooooao",
         "oooooaoc",
         "aooooooo",
-        "oaaooaoo",
-        "oooooooo"
+        "oaaooaoo"
       ],
       "weak": 2,
       "difficulty": "hard",
       "currents": [
-        0,
-        -1,
-        0,
-        1,
-        0,
-        -1,
-        0,
-        0,
         0
       ],
       "gemKind": {
@@ -1105,18 +967,16 @@
         }
       ],
       "layout": [
-        "oooooooo",
         "oosooooo",
         "oosooooo",
         "cocoococ",
         "oooooooo",
         "osooooso",
         "ooooooso",
-        "ooosoooo",
-        "ooosssoo"
+        "ooosoooo"
       ],
       "currents": [
-        7
+        6
       ],
       "weak": 4
     },
@@ -1143,26 +1003,16 @@
         }
       ],
       "layout": [
-        ".oooooo.",
         "oooooooo",
         "oooooooo",
         "o.oooo.o",
         "oooooooo",
         "o.oooo.o",
         "oooooooo",
-        "oooooooo",
-        "..oooo.."
+        "oooooooo"
       ],
       "weak": 4,
       "currents": [
-        0,
-        -1,
-        0,
-        1,
-        0,
-        -1,
-        0,
-        0,
         0
       ],
       "gemKind": {
@@ -1198,10 +1048,8 @@
         "oooooooo",
         "oooooooo",
         "oooooooo",
-        "oooooooo",
         "iiiiiiii",
-        "iiiiiiii",
-        "oooooooo"
+        "iiiiiiii"
       ],
       "gemKind": {
         "kind": "lantern",
@@ -1210,8 +1058,8 @@
         "max": 4
       },
       "currents": [
-        3,
-        -5
+        0,
+        2
       ],
       "weak": 4
     },
@@ -1235,27 +1083,17 @@
         }
       ],
       "layout": [
-        "oooooooo",
         "oooioio.",
         "oooiooos",
         ".oiooios",
         "oosoooso",
         "oososss.",
         "ooiooooi",
-        ".ooiooio",
-        "oooooooo"
+        ".ooiooio"
       ],
       "weak": 0,
       "difficulty": "super",
       "currents": [
-        0,
-        -1,
-        0,
-        1,
-        0,
-        -1,
-        0,
-        0,
         0
       ],
       "gemKind": {
@@ -1286,14 +1124,12 @@
       ],
       "layout": [
         "oooooooo",
-        "oooooooo",
         "sooooooo",
         "oooooooo",
         "oAooooAo",
         "oooosooo",
         "oooAAsso",
-        "oooosooo",
-        "sosossos"
+        "oooosooo"
       ],
       "weak": 4
     },
@@ -1318,26 +1154,16 @@
         }
       ],
       "layout": [
-        "..oooo..",
         ".oooooo.",
         "ossoooss",
         "so....oo",
         "osoooooo",
         "ooooosoo",
         "oooooooo",
-        "ossoooso",
-        ".oooooo."
+        "ossoooso"
       ],
       "weak": 2,
       "currents": [
-        0,
-        -1,
-        0,
-        1,
-        0,
-        -1,
-        0,
-        0,
         0
       ],
       "gemKind": {
@@ -1368,15 +1194,13 @@
         }
       ],
       "layout": [
-        "oooooooo",
         "oosooooo",
         "ooooooso",
         "oooooooo",
         "oosooooo",
         "oooooooo",
         "sooooooo",
-        "SooooooS",
-        "sosSSooo"
+        "SooooooS"
       ],
       "gemKind": {
         "kind": "lantern",
@@ -1385,7 +1209,7 @@
         "max": 4
       },
       "currents": [
-        5
+        4
       ],
       "weak": 4
     },
@@ -1409,26 +1233,16 @@
         }
       ],
       "layout": [
-        ".oooooo.",
         "oocooooo",
         "oo.ao.oc",
         "oooooooo",
         "ooooaooc",
         "ao.oa.oo",
         "oooaoaao",
-        "acacoooo",
-        ".oooooo."
+        "acacoooo"
       ],
       "weak": 4,
       "currents": [
-        0,
-        -1,
-        0,
-        1,
-        0,
-        -1,
-        0,
-        0,
         0
       ],
       "gemKind": {
@@ -1460,18 +1274,16 @@
         }
       ],
       "layout": [
-        "oooooooo",
         "sosooooo",
         "ooooosoo",
         "oooooooo",
         "soooooos",
         "sooooooo",
         "oSooooSo",
-        "oooooooo",
-        "SoSooSoS"
+        "oooooooo"
       ],
       "currents": [
-        4
+        3
       ],
       "weak": 4,
       "difficulty": "hard"
@@ -1499,26 +1311,16 @@
         }
       ],
       "layout": [
-        "ooo..ooo",
         "oooooooo",
         "oooooooo",
         ".oooooo.",
         "oooooooo",
         "oooooooo",
         "oooooooo",
-        "ooo..ooo",
-        ".oooooo."
+        "ooo..ooo"
       ],
       "weak": 0,
       "currents": [
-        0,
-        -1,
-        0,
-        1,
-        0,
-        -1,
-        0,
-        0,
         0
       ],
       "gemKind": {
@@ -1552,15 +1354,13 @@
         }
       ],
       "layout": [
-        "oooooooo",
         "ooooooss",
         "oosooooo",
         "ocooooco",
         "oooooooo",
         "ooooooso",
         "oossoooo",
-        "ooossooo",
-        "soooooos"
+        "ooossooo"
       ],
       "gemKind": {
         "kind": "lantern",
@@ -1569,7 +1369,7 @@
         "max": 4
       },
       "currents": [
-        5
+        4
       ],
       "weak": 4
     },
@@ -1593,26 +1393,16 @@
         }
       ],
       "layout": [
-        "oooooooo",
         "iooooiii",
         ".oosioo.",
         ".sssios.",
         "..ssoo..",
         ".oooooo.",
         "ooooiooi",
-        "oooosiis",
-        "..oooo.."
+        "oooosiis"
       ],
       "weak": 2,
       "currents": [
-        0,
-        -1,
-        0,
-        1,
-        0,
-        -1,
-        0,
-        0,
         0
       ],
       "gemKind": {
@@ -1642,27 +1432,17 @@
         }
       ],
       "layout": [
-        "oooooooo",
         "ooooooco",
         "aaoooooa",
         "oooooooo",
         "ocaooooo",
         "oaaoaooc",
         "aoooaoco",
-        "ooooocoo",
-        "oooooooo"
+        "ooooocoo"
       ],
       "weak": 3,
       "difficulty": "super",
       "currents": [
-        0,
-        0,
-        1,
-        0,
-        -1,
-        0,
-        1,
-        0,
         0
       ],
       "gemKind": {
@@ -1692,26 +1472,16 @@
         }
       ],
       "layout": [
-        "oooooooo",
         "oooioooo",
         ".oioooo.",
         ".ososoo.",
         "..iooi..",
         ".ososii.",
         "oioioiss",
-        "siossooo",
-        "..oooo.."
+        "siossooo"
       ],
       "weak": 4,
       "currents": [
-        0,
-        -1,
-        0,
-        1,
-        0,
-        -1,
-        0,
-        0,
         0
       ],
       "gemKind": {
@@ -1744,13 +1514,11 @@
         "oooooooo",
         "oooooooo",
         "oooooooo",
-        "oooooooo",
-        "oooooooo",
-        "soossoos"
+        "oooooooo"
       ],
       "tutorial": "kraken",
       "currents": [
-        5
+        4
       ],
       "boss": {
         "name": "The Kraken Queen",

@@ -25,8 +25,6 @@
         "oooooooo",
         "oooooooo",
         "oooooooo",
-        "oooooooo",
-        "oooooooo",
         "xooxxoox"
       ],
       "tutorial": "sand",
@@ -60,9 +58,7 @@
         "oooooooo",
         "oooooooo",
         "oooooooo",
-        "oooooooo",
-        "oxooooxo",
-        "ooxooxoo"
+        "oxooooxo"
       ],
       "weak": 1
     },
@@ -84,8 +80,6 @@
         }
       ],
       "layout": [
-        "oooooooo",
-        "oooooooo",
         "oooooooo",
         "oooooooo",
         "oooooooo",
@@ -130,9 +124,7 @@
         "oooooooo",
         "oooooooo",
         "oooooooo",
-        "oooooooo",
-        "xoooooox",
-        "oooxxooo"
+        "xoooooox"
       ],
       "gemKind": {
         "kind": "golden",
@@ -162,15 +154,13 @@
         }
       ],
       "layout": [
-        "ooo..ooo",
         "oooooooo",
         "oooooooo",
         ".ooxooi.",
         "ooooxioo",
         "ooooxixo",
         "oooooooi",
-        "ioo..ooi",
-        ".oooooo."
+        "ioo..ooi"
       ],
       "weak": 5,
       "gemKind": {
@@ -201,14 +191,12 @@
       ],
       "layout": [
         "oooooooo",
-        "oooooooo",
         "iiiiiiii",
         "iiiiiiii",
         "oooooooo",
         "oooooooo",
         "oooooooo",
-        "oooxxooo",
-        "oxooooxo"
+        "oooxxooo"
       ],
       "weak": 1
     },
@@ -234,14 +222,12 @@
       ],
       "layout": [
         "oooooooo",
-        "oooooooo",
         ".ooxoox.",
         ".ooooox.",
         "..oooo..",
         ".oooooo.",
         "oooooooo",
-        "oooxxxoo",
-        "..oooo.."
+        "oooxxxoo"
       ],
       "weak": 1,
       "gemKind": {
@@ -268,15 +254,13 @@
         }
       ],
       "layout": [
-        ".oooooo.",
         "oooooooo",
         "oooooooo",
         "oooooooo",
         "oooooooo",
         "xoooooox",
         "oooooooo",
-        "ooxooxoo",
-        "oooxxooo"
+        "ooxooxoo"
       ],
       "weak": 5
     },
@@ -301,14 +285,12 @@
       ],
       "layout": [
         "..oooo..",
-        "..oooo..",
         "oooaoooo",
         "ooxoaoox",
         "axaoaoox",
         "oooooooo",
         "oooooooo",
-        "..oaoo..",
-        "..oooo.."
+        "..oaoo.."
       ],
       "weak": 3,
       "gemKind": {
@@ -338,8 +320,6 @@
         }
       ],
       "layout": [
-        "oooooooo",
-        "oooooooo",
         "oooooooo",
         "oooooooo",
         "oossssoo",
@@ -375,14 +355,12 @@
       ],
       "layout": [
         "oooooooo",
-        "oooooooo",
         "ooo..ooo",
         "ooo..ooo",
         "oooooooo",
         "oooooooo",
         "ooo..ooo",
-        "oooooooo",
-        ".oooooo."
+        "oooooooo"
       ],
       "weak": 5,
       "gemKind": {
@@ -417,11 +395,9 @@
       "layout": [
         "oooooooo",
         "oooooooo",
-        "oooooooo",
         "ocooooco",
         "oooooooo",
         "oooccooo",
-        "oooooooo",
         "oooooooo",
         "oooooooo"
       ],
@@ -453,15 +429,13 @@
         }
       ],
       "layout": [
-        "..oooo..",
         ".oooooo.",
         "iooooxoo",
         "ooooooxx",
         "oooxoooi",
         "ooioiooo",
         "iooooxoo",
-        ".oiiooo.",
-        "..oooo.."
+        ".oiiooo."
       ],
       "weak": 1,
       "gemKind": {
@@ -498,30 +472,28 @@
         "oooooooo",
         "oooooooo",
         "oooooooo",
-        "oooooooo",
         "oxooooxo",
-        "oooooooo",
-        "oooxxooo"
+        "oooooooo"
       ],
       "portals": [
         [
           [
             0,
-            2
+            1
           ],
           [
             7,
-            6
+            5
           ]
         ],
         [
           [
             7,
-            2
+            1
           ],
           [
             0,
-            6
+            5
           ]
         ]
       ],
@@ -549,14 +521,12 @@
       ],
       "layout": [
         "oooooooo",
-        "oooooooo",
         ".oooooo.",
         "..xoxo..",
         ".ooxooo.",
         "oooooooo",
         "oxooooxo",
-        "oxxooooo",
-        ".oooooo."
+        "oxxooooo"
       ],
       "weak": 3,
       "gemKind": {
@@ -588,13 +558,11 @@
       "layout": [
         "oooooooo",
         "oooooooo",
-        "oooooooo",
         "ocooooco",
         "oooccooo",
         "oocoocoo",
         "ooooooox",
-        "xoooooox",
-        "ooxooxoo"
+        "xoooooox"
       ],
       "weak": 1
     },
@@ -618,15 +586,13 @@
         }
       ],
       "layout": [
-        ".oooooo.",
         "oooooooo",
         "oooooooo",
         "ooooaoao",
         "ooxoxxoo",
         "oaoooooo",
         "oaoaxooo",
-        "oaooaooo",
-        ".oooooo."
+        "oaooaooo"
       ],
       "weak": 5,
       "gemKind": {
@@ -660,12 +626,10 @@
         "oooooooo",
         "oooooooo",
         "oooooooo",
-        "oooooooo",
         "ooo..ooo",
         "oooooooo",
         "oooooooo",
-        "oooxxoxo",
-        "xoooooox"
+        "oooxxoxo"
       ],
       "gemKind": {
         "kind": "golden",
@@ -698,8 +662,6 @@
         }
       ],
       "layout": [
-        "oooooooo",
-        "oooooooo",
         "oooooooo",
         "oooooooo",
         "oooooooo",
@@ -739,13 +701,11 @@
       "layout": [
         "IIIIIIII",
         "IIIIIIII",
-        "IIIIIIII",
         "oooooooo",
         "oooooooo",
         "oooooxoo",
         "oooxxooo",
-        "oooooooo",
-        "oxooooxo"
+        "oooooooo"
       ],
       "weak": 1
     },
@@ -769,15 +729,13 @@
         }
       ],
       "layout": [
-        ".oooooo.",
         "oooooooo",
         "oiooooox",
         "o.ioix.o",
         "xoooxxoo",
         "o.oooi.o",
         "ooooxiio",
-        "ioooiooi",
-        "..oooo.."
+        "ioooiooi"
       ],
       "weak": 3,
       "gemKind": {
@@ -808,15 +766,13 @@
         }
       ],
       "layout": [
-        "oooooooo",
         "oxoooooo",
         "oooooooo",
         "oooooooo",
         "oooroooo",
         "oooooooo",
         "oooooooo",
-        "oooooooo",
-        "xoooooox"
+        "oooooooo"
       ],
       "weak": 0
     },
@@ -841,15 +797,13 @@
         }
       ],
       "layout": [
-        "oooooooo",
         "ooooooo.",
         "oxoooooo",
         ".oxoxxoo",
         "oooooooo",
         "ooooooo.",
         "oxooooox",
-        ".oooooxx",
-        "oooooooo"
+        ".oooooxx"
       ],
       "weak": 5,
       "gemKind": {
@@ -882,12 +836,10 @@
         "oooooooo",
         "oooooooo",
         "oooooooo",
-        "oooooooo",
         "oAooooAo",
         "oooxoooo",
         "oooAAooo",
-        "oooooooo",
-        "xoxooxox"
+        "oooooooo"
       ],
       "weak": 1
     },
@@ -911,15 +863,13 @@
         }
       ],
       "layout": [
-        "..oooo..",
         ".oooooo.",
         "oooooooo",
         "ao....ao",
         "oooooxoo",
         "aooxaooo",
         "ooaoaoox",
-        "oaaooxoo",
-        ".oooooo."
+        "oaaooxoo"
       ],
       "weak": 1,
       "difficulty": "hard",
@@ -953,13 +903,11 @@
       "layout": [
         "oooooooo",
         "oooooooo",
-        "oooooooo",
         "ootootoo",
         "oooooooo",
         "oooooooo",
         "oooooooo",
-        "oooxxoxo",
-        "oxooooxo"
+        "oooxxoxo"
       ],
       "gemKind": {
         "kind": "golden",
@@ -997,15 +945,13 @@
         }
       ],
       "layout": [
-        ".oooooo.",
         "oooooooo",
         "oo.oo.oo",
         "oooooooo",
         "oooooooo",
         "oo.oo.oo",
         "oooooooo",
-        "oooooooo",
-        ".oooooo."
+        "oooooooo"
       ],
       "weak": 3,
       "gemKind": {
@@ -1036,14 +982,12 @@
       ],
       "layout": [
         "oooooooo",
-        "oooooooo",
         "ooooooox",
         "oooooooo",
         "SooSSooS",
         "oooooooo",
         "oooooooo",
-        "oooooooo",
-        "oxoxxoxo"
+        "oooooooo"
       ],
       "weak": 1
     },
@@ -1067,15 +1011,13 @@
         }
       ],
       "layout": [
-        "ooo..ooo",
         "oooioooo",
         "xooioxoo",
         ".oooixo.",
         "oooooooi",
         "oioxiioo",
         "iooioxox",
-        "ooi..oox",
-        ".oooooo."
+        "ooi..oox"
       ],
       "weak": 5,
       "difficulty": "super",
@@ -1113,10 +1055,8 @@
         "oooooooo",
         "oooooooo",
         "oooooooo",
-        "oooooooo",
         "oxoooxxo",
-        "oooooooo",
-        "xoxooxox"
+        "oooooooo"
       ],
       "weak": 1
     },
@@ -1142,14 +1082,12 @@
       ],
       "layout": [
         "oooooooo",
-        "oooooooo",
         ".ooooox.",
         ".ooxxxx.",
         "..oooo..",
         ".ooooox.",
         "ooooooox",
-        "ooooxxoo",
-        "..oooo.."
+        "ooooxxoo"
       ],
       "weak": 1,
       "gemKind": {
@@ -1185,8 +1123,6 @@
         "oooooooo",
         "oooooooo",
         "oooooooo",
-        "oooooooo",
-        "iiiiiiii",
         "iiiiiiii",
         "iiiiiiii"
       ],
@@ -1219,14 +1155,12 @@
       ],
       "layout": [
         "..oooo..",
-        "..oooo..",
         "ooaooaoo",
         "xoaoooaa",
         "aoxoxaao",
         "oooooooo",
         "ooooxooo",
-        "..aooo..",
-        "..oooo.."
+        "..aooo.."
       ],
       "weak": 3,
       "gemKind": {
@@ -1263,13 +1197,11 @@
       "layout": [
         "oooooooo",
         "oooooooo",
-        "oooooooo",
         "xcoccocx",
         "oooooooo",
         "oooooooo",
         "xoooooox",
-        "oooxxooo",
-        "ooxooxoo"
+        "oooxxooo"
       ],
       "weak": 1,
       "difficulty": "hard"
@@ -1298,14 +1230,12 @@
       ],
       "layout": [
         "oooooooo",
-        "oooooooo",
         "ooo..ooo",
         "ooo..ooo",
         "oooooooo",
         "oooooooo",
         "ooo..ooo",
-        "oooooooo",
-        ".oooooo."
+        "oooooooo"
       ],
       "weak": 5,
       "gemKind": {
@@ -1337,14 +1267,12 @@
       ],
       "layout": [
         ".oooooo.",
-        ".oooooo.",
         "oooooooo",
         "oooooooo",
         "oooooooo",
         "xxoooooo",
         "oooooooo",
-        "oxooooxo",
-        "xooxxoox"
+        "oxooooxo"
       ],
       "gemKind": {
         "kind": "golden",
@@ -1374,15 +1302,13 @@
         }
       ],
       "layout": [
-        "..oooo..",
         ".oioooo.",
         "ooioiooo",
         "oioioxxo",
         "xoooiooo",
         "oxooooxo",
         "ooiiiooi",
-        ".iooxxx.",
-        "..oooo.."
+        ".iooxxx."
       ],
       "weak": 1,
       "gemKind": {
@@ -1412,15 +1338,13 @@
         }
       ],
       "layout": [
-        "..oooo..",
         ".oooooo.",
         "oooooooo",
         "oo....oo",
         "oaaooaoo",
         "ooaooooo",
         "aoaoaxxo",
-        "oaoaxxoo",
-        ".oooooo."
+        "oaoaxxoo"
       ],
       "weak": 2,
       "difficulty": "super",
@@ -1451,15 +1375,13 @@
         }
       ],
       "layout": [
-        "..oooo..",
         ".oooooi.",
         "oiixoiio",
         "oioxiooo",
         "xoxxxoxo",
         "ooxioooi",
         "ooiioooo",
-        ".oooooo.",
-        "..oooo.."
+        ".oooooo."
       ],
       "weak": 3,
       "gemKind": {
@@ -1492,9 +1414,7 @@
         "oooooooo",
         "oooooooo",
         "oooooooo",
-        "oooooooo",
-        "oooooooo",
-        "xoooooox"
+        "oooooooo"
       ],
       "tutorial": "sphinx",
       "gemKind": {

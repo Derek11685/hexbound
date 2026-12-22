@@ -24,10 +24,8 @@
         "oooooooo",
         "oooooooo",
         "oooooooo",
-        "oooooooo",
         "moooooom",
-        "omoooomo",
-        "moooooom"
+        "omoooomo"
       ],
       "tutorial": "swamp",
       "weak": 3
@@ -57,12 +55,10 @@
         "oooooooo",
         "oooooooo",
         "oooooooo",
-        "oooooooo",
         "oommmmoo",
         "oooooooo",
         "oooooooo",
-        "oooooooo",
-        "oooomooo"
+        "oooooooo"
       ],
       "weak": 3
     },
@@ -86,12 +82,10 @@
       "layout": [
         "oooooooo",
         "oooooooo",
-        "oooooooo",
         "ootootoo",
         "oooooooo",
         "oooooooo",
         "otooooto",
-        "oooooooo",
         "oooooooo"
       ],
       "runeBombs": {
@@ -123,14 +117,12 @@
       ],
       "layout": [
         "oooooooo",
-        "oooooooo",
         "iiiiiiii",
         "iiiiiiii",
         "oooooooo",
         "oooooooo",
         "mooooooo",
-        "omoooomo",
-        "ooommooo"
+        "omoooomo"
       ],
       "weak": 1
     },
@@ -155,14 +147,12 @@
       ],
       "layout": [
         "oooooooo",
-        "oooooooo",
         "ooo..ooo",
         "ooo..sss",
         "oooosooo",
         "mmooooso",
         "ooo..ooo",
-        "ooooooom",
-        ".oooooo."
+        "ooooooom"
       ],
       "weak": 4
     },
@@ -184,14 +174,12 @@
       ],
       "layout": [
         "oooooooo",
-        "oooooooo",
         "ootootoo",
         "oooooooo",
         "moomooom",
         "oooooooo",
         "oooooooo",
-        "ooommooo",
-        "oooooooo"
+        "ooommooo"
       ],
       "runeBombs": {
         "every": 18,
@@ -222,15 +210,13 @@
         }
       ],
       "layout": [
-        "..oooo..",
         ".oooooo.",
         "oooooooo",
         "oooomooo",
         "oooooomo",
         "omoooooo",
         "oooomooo",
-        ".oooooo.",
-        "..oooo.."
+        ".oooooo."
       ],
       "weak": 0
     },
@@ -256,35 +242,33 @@
         }
       ],
       "layout": [
-        "oooooooo",
         "omoooooo",
         "oooooooo",
         "oooooooo",
         "oooooooo",
         "oooooooo",
         "oooooooo",
-        "oommmmoo",
-        "oooooooo"
+        "oommmmoo"
       ],
       "portals": [
         [
           [
             0,
-            2
+            1
           ],
           [
             7,
-            6
+            5
           ]
         ],
         [
           [
             7,
-            2
+            1
           ],
           [
             0,
-            6
+            5
           ]
         ]
       ],
@@ -310,15 +294,13 @@
         }
       ],
       "layout": [
-        "oooooooo",
         "oooocooo",
         ".ooaooo.",
         "..oooa..",
         ".ooooao.",
         "ocaoooao",
         "ocoooaoo",
-        "ococoooo",
-        ".oooooo."
+        "ococoooo"
       ],
       "weak": 2
     },
@@ -344,13 +326,11 @@
       "layout": [
         "oooooooo",
         "oooooooo",
-        "oooooooo",
         "oooooomm",
         "osssssso",
         "oooooooo",
         "oooooooo",
-        "oooooooo",
-        "moommoom"
+        "oooooooo"
       ],
       "weak": 3,
       "difficulty": "hard"
@@ -375,15 +355,13 @@
         }
       ],
       "layout": [
-        ".oooooo.",
         "oooooooo",
         "oooooooo",
         "kooooooo",
         "oooookoo",
         "oomookkm",
         "oooooook",
-        "oomooooo",
-        ".oooooo."
+        "oomooooo"
       ],
       "weak": 4
     },
@@ -407,15 +385,13 @@
         }
       ],
       "layout": [
-        "oooooooo",
         "moomoooo",
         "oooooooo",
         "cocoococ",
         "oooooooo",
         "omoccomo",
         "oooooooo",
-        "oomoomoo",
-        "oooooooo"
+        "oomoomoo"
       ],
       "weak": 0
     },
@@ -440,14 +416,12 @@
       ],
       "layout": [
         "oooooooo",
-        "oooooooo",
         "ooooooos",
         "ooosooos",
         "osoooooo",
         "ooooooss",
         "momooomo",
-        "omoooooo",
-        "oooooooo"
+        "omoooooo"
       ],
       "weak": 0
     },
@@ -475,12 +449,10 @@
         }
       ],
       "layout": [
-        ".oooooo.",
         "oooooooo",
         "oooooooo",
         "oooooooo",
         "otooooto",
-        "oooooooo",
         "oooooooo",
         "oooooooo",
         "oooooooo"
@@ -494,11 +466,11 @@
         [
           [
             1,
-            2
+            1
           ],
           [
             6,
-            7
+            6
           ]
         ]
       ],
@@ -526,15 +498,13 @@
         }
       ],
       "layout": [
-        ".oooooo.",
         "oooooooo",
         "oooooooo",
         "o.oooo.o",
         "ooooomoo",
         "o.ommo.o",
         "omooooom",
-        "oooooooo",
-        "..oooo.."
+        "oooooooo"
       ],
       "weak": 2
     },
@@ -556,14 +526,12 @@
       ],
       "layout": [
         "oooooooo",
-        "oooooooo",
         "omoooooo",
         "moooooom",
         "ooommooo",
         "oooooooo",
         "omoooomo",
-        "oooooomo",
-        "ooommooo"
+        "oooooomo"
       ],
       "weak": 3
     },
@@ -587,15 +555,13 @@
         }
       ],
       "layout": [
-        "oooooooo",
         "oocoooo.",
         "oooocaoo",
         ".coaoaao",
         "aooooooo",
         "oooaooo.",
         "oocooooa",
-        ".oooocoo",
-        "oooooooo"
+        ".oooocoo"
       ],
       "weak": 4
     },
@@ -617,12 +583,10 @@
       ],
       "layout": [
         "oooooooo",
-        "oooooooo",
         "ooottooo",
         "IIIIIIII",
         ".IIIIII.",
         "IIIIIIII",
-        "oooooooo",
         "oooooooo",
         "oooooooo"
       ],
@@ -653,15 +617,13 @@
         }
       ],
       "layout": [
-        "..oooo..",
         ".oooooo.",
         "oooookoo",
         "oo....ok",
         "ookooooo",
         "ommomoko",
         "ooookooo",
-        "omoooooo",
-        ".oooooo."
+        "omoooooo"
       ],
       "weak": 0,
       "difficulty": "hard"
@@ -687,14 +649,12 @@
       ],
       "layout": [
         "oooooooo",
-        "oooooooo",
         "ooooooom",
         "ooottooo",
         "oooooooo",
         "oooomooo",
         "ooSSSSoo",
-        "oooooooo",
-        "momoomom"
+        "oooooooo"
       ],
       "runeBombs": {
         "every": 18,
@@ -723,15 +683,13 @@
         }
       ],
       "layout": [
-        ".oooooo.",
         "oooooooo",
         "so.oo.os",
         "ooooooos",
         "somoooso",
         "mm.oo.so",
         "ooooooms",
-        "ooomoooo",
-        ".oooooo."
+        "ooomoooo"
       ],
       "weak": 2
     },
@@ -755,15 +713,13 @@
         }
       ],
       "layout": [
-        "oooooooo",
         "oooooooA",
         "ooomoooA",
         "AAooooAo",
         "oooooooo",
         "oooAooom",
         "oAoAAooo",
-        "moAoomom",
-        "oomoomoo"
+        "moAoomom"
       ],
       "weak": 3
     },
@@ -789,15 +745,13 @@
         }
       ],
       "layout": [
-        "ooo..ooo",
         "oooooooo",
         "oooooooo",
         ".oooooo.",
         "oooooooo",
         "mommoooo",
         "moomoooo",
-        "ooo..moo",
-        ".oooooo."
+        "ooo..moo"
       ],
       "weak": 4
     },
@@ -822,34 +776,32 @@
       ],
       "layout": [
         "iiiiiiii",
-        "iiiiiiii",
         "oomooooo",
         "oooooooo",
         "oooooooo",
         "oomooooo",
         "moommooo",
-        "oooooooo",
-        "oomoomoo"
+        "oooooooo"
       ],
       "portals": [
         [
           [
             0,
-            4
+            3
           ],
           [
             7,
-            4
+            3
           ]
         ],
         [
           [
             3,
-            1
+            0
           ],
           [
             4,
-            7
+            6
           ]
         ]
       ],
@@ -876,14 +828,12 @@
       ],
       "layout": [
         "oooooooo",
-        "oooooooo",
         ".aooooa.",
         ".ocoooo.",
         "..aaao..",
         ".cooaoo.",
         "ooooaooa",
-        "occoocoo",
-        "..oooo.."
+        "occoocoo"
       ],
       "weak": 0,
       "difficulty": "hard"
@@ -910,13 +860,11 @@
       "layout": [
         "oooooooo",
         "oooooooo",
-        "oooooooo",
         "ocmoooco",
         "oooccomo",
         "ootootoo",
         "moooooom",
-        "mooooooo",
-        "ooommooo"
+        "mooooooo"
       ],
       "runeBombs": {
         "every": 18,
@@ -946,14 +894,12 @@
       ],
       "layout": [
         "..oooo..",
-        "..oooo..",
         "oooooooo",
         "ookooooo",
         "ookooooo",
         "oookoooo",
         "okommmkk",
-        "..momo..",
-        "..oooo.."
+        "..momo.."
       ],
       "weak": 2
     },
@@ -979,14 +925,12 @@
       ],
       "layout": [
         "oooooooo",
-        "oooooooo",
         "okooooko",
         "oooooooo",
         "ooommoom",
         "tomoooot",
         "ookookoo",
-        "oooooooo",
-        "oomooooo"
+        "oooooooo"
       ],
       "runeBombs": {
         "every": 18,
@@ -1016,14 +960,12 @@
       ],
       "layout": [
         "oooooooo",
-        "oooooooo",
         "ooo..ooo",
         "ooo..oso",
         "osoossms",
         "osoomooo",
         "moo..soo",
-        "omomoooo",
-        ".oooooo."
+        "omomoooo"
       ],
       "weak": 4,
       "difficulty": "super",
@@ -1053,15 +995,13 @@
         }
       ],
       "layout": [
-        "oooooooo",
         "oomooooo",
         "omoooooo",
         "oooxxooo",
         "oomooooo",
         "oooooooo",
         "oooooooo",
-        "oooooooo",
-        "moooooom"
+        "oooooooo"
       ],
       "weak": 4
     },
@@ -1087,15 +1027,13 @@
         }
       ],
       "layout": [
-        "..oooo..",
         ".oooooo.",
         "oooooooo",
         "oomooooo",
         "ooomoooo",
         "oomomoom",
         "oooooooo",
-        ".omooom.",
-        "..oooo.."
+        ".omooom."
       ],
       "weak": 0
     },
@@ -1121,15 +1059,13 @@
         }
       ],
       "layout": [
-        "oooooooo",
         "ooomoooo",
         "mooooomm",
         "oooooooo",
         "oomroooo",
         "mmooooom",
         "oooooooo",
-        "moooooom",
-        "omoooomo"
+        "moooooom"
       ],
       "weak": 3
     },
@@ -1154,14 +1090,12 @@
       ],
       "layout": [
         "oooooooo",
-        "oooooooo",
         ".aooooo.",
         "..oaoo..",
         ".oaocaa.",
         "ooaocooa",
         "oaocoacc",
-        "oooooooo",
-        ".oooooo."
+        "oooooooo"
       ],
       "weak": 2
     },
@@ -1190,15 +1124,13 @@
         }
       ],
       "layout": [
-        "oooooooo",
         "komokmko",
         "ookkkkom",
         "okkokokk",
         "kmkokomo",
         "omokkmoo",
         "ommmokkk",
-        "moooooom",
-        "kkmoomom"
+        "moooooom"
       ],
       "weak": 3,
       "difficulty": "hard"
@@ -1223,15 +1155,13 @@
         }
       ],
       "layout": [
-        ".oooooo.",
         "oooooooo",
         "ooooooko",
         "ooooooko",
         "okoookoo",
         "koooomok",
         "mooookmo",
-        "oommoooo",
-        ".oooooo."
+        "oommoooo"
       ],
       "weak": 4
     },
@@ -1257,15 +1187,13 @@
         }
       ],
       "layout": [
-        "oooooooo",
         "ooomoooo",
         "oooooooo",
         "motootoo",
         "omoooooo",
         "oooooooo",
         "ooooomoo",
-        "omoooomo",
-        "ooommooo"
+        "omoooomo"
       ],
       "runeBombs": {
         "every": 18,
@@ -1276,21 +1204,21 @@
         [
           [
             0,
-            1
+            0
           ],
           [
             7,
-            5
+            4
           ]
         ],
         [
           [
             7,
-            1
+            0
           ],
           [
             0,
-            5
+            4
           ]
         ]
       ],
@@ -1317,14 +1245,12 @@
       ],
       "layout": [
         "oooooooo",
-        "oooooooo",
         "soosoooo",
         "ooososoo",
         "oossoooo",
         "moosmooo",
         "moosomom",
-        "ooooooom",
-        "oooooooo"
+        "ooooooom"
       ],
       "weak": 0
     },
@@ -1348,15 +1274,13 @@
         }
       ],
       "layout": [
-        "oooooooo",
         "coooocoo",
         ".coaoao.",
         ".aaoooa.",
         "..ooao..",
         ".caaooo.",
         "ooaoocoo",
-        "oooooooo",
-        "..oooo.."
+        "oooooooo"
       ],
       "weak": 1,
       "difficulty": "super"
@@ -1382,14 +1306,12 @@
       ],
       "layout": [
         "oooooooo",
-        "oooooooo",
         "osooooos",
         "osoooooo",
         "smsoomos",
         "msoosooo",
         "mooooooo",
-        "ommooooo",
-        "oooooooo"
+        "ommooooo"
       ],
       "weak": 2
     },
@@ -1416,30 +1338,28 @@
         "oooooooo",
         "oooooooo",
         "oooooooo",
-        "oooooooo",
-        "oooooooo",
-        "moooooom"
+        "oooooooo"
       ],
       "tutorial": "witch",
       "portals": [
         [
           [
             0,
-            2
+            1
           ],
           [
             7,
-            6
+            5
           ]
         ],
         [
           [
             7,
-            2
+            1
           ],
           [
             0,
-            6
+            5
           ]
         ]
       ],

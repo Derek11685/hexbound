@@ -133,7 +133,7 @@ export function dailyLevel(): LevelDef {
   const rows: string[] = [];
   const kinds = ["i", "I", "s", "c", "x"];
   const k1 = kinds[Math.floor(rnd() * kinds.length)];
-  for (let r = 0; r < 9; r++) { let s = ""; for (let c = 0; c < 8; c++) s += r >= 2 && r <= 6 && rnd() < 0.22 ? k1 : "o"; rows.push(s); }
+  for (let r = 0; r < 7; r++) { let s = ""; for (let c = 0; c < 8; c++) s += r >= 1 && r <= 5 && rnd() < 0.22 ? k1 : "o"; rows.push(s); }
   const goal: GoalDef = k1 === "i" || k1 === "I" ? { type: "ice" } : k1 === "s" ? { type: "stone" } : k1 === "c" ? { type: "chain" } : { type: "corrupt" };
   const color = Math.floor(rnd() * 6);
   return { id: DAILY_ID, chapter: 1 + Math.floor(rnd() * maxChapter(save.unlocked)), name: "Daily Trial", moves: 20, colors: 6, stars: [3000, 15000, 30000], goals: [goal, { type: "collect", color, count: 30 }], layout: rows, weak: color, runeBombs: rnd() < 0.4 ? { every: 18, timer: 10, max: 2 } : undefined } as LevelDef;
