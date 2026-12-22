@@ -4,10 +4,10 @@ import { save } from "../meta/save";
 /** Every scene lays out in a 390-unit-wide design space; the camera zooms that to the real (retina) canvas. */
 export const DW = 390;
 export let ZOOM = 1;
-export interface View { W: number; H: number; z: number; top: number; bottom: number; }
+export interface View { W: number; H: number; z: number; top: number; bottom: number; bleedX?: number; }
 
-export function safeArea(): { top: number; bottom: number } {
-  const k = DW / window.innerWidth;
+export function safeArea(designW = DW): { top: number; bottom: number } {
+  const k = designW / window.innerWidth;
   const o = new URLSearchParams(location.search).get("inset"); // test override: ?inset=59,34 (CSS px)
   let top = 0, bottom = 0;
   if (o) { const [a, b] = o.split(",").map(Number); top = (a || 0) * k; bottom = (b || 0) * k; }
@@ -19,15 +19,18 @@ export function safeArea(): { top: number; bottom: number } {
   return { top, bottom: bottom > 0 ? Math.max(6, bottom - 10) : 0 };
 }
 
-export function setupView(scene: Phaser.Scene, scrollY = 0): View {
-  const cam = scene.cameras.main;
+export function setupView(scene: Phaser.Scene, scrollY = 0, minH = 0): View {
   if (!leaving.has(scene)) { const f = fxOf(scene); if (f.rest.free) f.rest.free = false; transitionDone(); }
-  const z = scene.scale.width / DW;
+  const rawZ = scene.scale.width / DW;
+  const rawH = scene.scale.height / rawZ;
+  const z = minH > 0 && rawH < minH ? scene.scale.height / minH : rawZ;
   ZOOM = z;
   const H = scene.scale.height / z;
+  const visW = scene.scale.width / z;
+  const bleedX = Math.max(0, (visW - DW) / 2);
   setCamRest(scene, z, DW / 2, scrollY + H / 2);
-  const sa = safeArea();
-  return { W: DW, H, z, top: sa.top, bottom: sa.bottom };
+  const sa = safeArea(visW);
+  return { W: DW, H, z, top: sa.top, bottom: sa.bottom, bleedX };
 }
 
 export const FONT = "Cinzel, Georgia, serif";

@@ -122,7 +122,11 @@ export class LevelScene extends Phaser.Scene {
   get isBoss() { return !!this.def.boss; }
 
   create() {
-    this.v = setupView(this);
+    // se-compact-scale-v12: on short/compact screens (e.g. iPhone SE 375x667, rawH ~694), zoom out the
+    // entire gameplay layout proportionally so H >= 800 design units, giving the monster clearing the same
+    // generous room as modern tall iPhones while full-bleed scenery fills the extra horizontal margin.
+    // Tall iPhones (Pro Max rawH ~845, iPhone 15/16 rawH ~846) are completely untouched.
+    this.v = setupView(this, 0, 800);
     const { W, H } = this.v;
     this.g = new Game(this.def, makeRng((Date.now() ^ (this.def.id * 7919)) >>> 0), this.party.map((h) => save.heroLevels[h] ?? 1), this.party, this.def.id === DAILY_ID ? {} : relicMods.party());
     if (this.def.id !== DAILY_ID) this.g.movesLeft += relicMods.extraMoves(!!this.def.boss);
@@ -199,12 +203,14 @@ export class LevelScene extends Phaser.Scene {
 
   private buildBackground(bgKey: string) {
     const { W, H } = this.v;
+    const bx = this.v.bleedX ?? 0;
+    const fullW = W + 2 * bx;
     const k = this.isBoss ? (this.def.boss?.bg ?? (this.def.boss?.art === "boss_wyrm" ? "frost_bg" : "level_bg")) : bgKey;
     // Lower full-screen backdrop (behind the board and hero cards)
     const bg = this.add.image(W / 2, H / 2, k);
-    bg.setScale(Math.max(W / bg.width, H / bg.height) * 1.04);
+    bg.setScale(Math.max(fullW / bg.width, H / bg.height) * 1.04);
     this.lBg.add(bg);
-    const lowerShade = this.add.rectangle(W / 2, H * 0.72, W, H * 0.62, 0x070411, 0.36);
+    const lowerShade = this.add.rectangle(W / 2, H * 0.72, fullW, H * 0.62, 0x070411, 0.36);
     this.lBg.add(lowerShade);
 
     // gameplay-redesign-v3: dedicated grounded scenic battle arena in the upper stage so the clearing floor/path
@@ -214,24 +220,24 @@ export class LevelScene extends Phaser.Scene {
     const arenaKey = useForestArena ? "arena_forest" : k;
     const arenaImg = this.add.image(W / 2, arenaH + (useForestArena ? 18 : 42), arenaKey).setOrigin(0.5, 1);
     const aScale = useForestArena
-      ? Math.max(W / arenaImg.width, (arenaH + 22) / arenaImg.height)
-      : Math.max(W / arenaImg.width, (arenaH + 46) / arenaImg.height);
+      ? Math.max(fullW / arenaImg.width, (arenaH + 22) / arenaImg.height)
+      : Math.max(fullW / arenaImg.width, (arenaH + 46) / arenaImg.height);
     arenaImg.setScale(aScale);
     const arenaMaskG = this.make.graphics({}, false);
-    arenaMaskG.fillStyle(0xffffff).fillRect(0, 0, W, arenaH);
+    arenaMaskG.fillStyle(0xffffff).fillRect(-bx, 0, fullW, arenaH);
     arenaImg.setMask(arenaMaskG.createGeometryMask());
     this.lBg.add(arenaImg);
 
     // Soft atmospheric ground-edge transition right behind the nameplate/HP divider row
     const edgeGrad = this.add.graphics();
     edgeGrad.fillGradientStyle(0x070411, 0x070411, 0x070411, 0x070411, 0, 0, 0.82, 0.82);
-    edgeGrad.fillRect(0, arenaH - 26, W, 28);
+    edgeGrad.fillRect(-bx, arenaH - 26, fullW, 28);
     this.lBg.add(edgeGrad);
 
     // drifting motes for depth
-    const motes = this.add.particles(0, 0, "spark", { x: { min: 0, max: W }, y: { min: 0, max: H }, lifespan: 5000, speedY: { min: -12, max: -4 }, speedX: { min: -6, max: 6 }, scale: { start: 0.25, end: 0 }, alpha: { start: 0.6, end: 0 }, frequency: 260, blendMode: "ADD", tint: (CHAPTER_STYLE[this.def.chapter ?? 1] ?? CHAPTER_STYLE[1]).levelMotes });
+    const motes = this.add.particles(0, 0, "spark", { x: { min: -bx, max: W + bx }, y: { min: 0, max: H }, lifespan: 5000, speedY: { min: -12, max: -4 }, speedX: { min: -6, max: 6 }, scale: { start: 0.25, end: 0 }, alpha: { start: 0.6, end: 0 }, frequency: 260, blendMode: "ADD", tint: (CHAPTER_STYLE[this.def.chapter ?? 1] ?? CHAPTER_STYLE[1]).levelMotes });
     this.lBg.add(motes);
-    const vig = this.add.image(W / 2, H / 2, "vignette").setDisplaySize(W * 1.1, H * 1.06).setAlpha(0.75);
+    const vig = this.add.image(W / 2, H / 2, "vignette").setDisplaySize(fullW * 1.1, H * 1.06).setAlpha(0.75);
     this.lBg.add(vig);
   }
 
@@ -1889,7 +1895,7 @@ export class LevelScene extends Phaser.Scene {
     if (!this.v) return;
     if (this.g && this.g.movesMade === 0 && !this.ended && !this.busy) { this.scene.restart({ id: this.def.id, boosters: this.preBoosters }); return; }
     // keep the board state: refit the design space to the new width and keep the layout centred
-    const z = this.scale.width / 390;
+    const z = Math.min(this.scale.width / 390, this.scale.height / this.v.H);
     this.v.z = z;
     stopCamFx(this);
     setCamRest(this, z, this.v.W / 2, this.v.H / 2);
@@ -1967,7 +1973,7 @@ export class LevelScene extends Phaser.Scene {
       this.tweens.add({ targets: orb, alpha: 0, scale: orb.scale * 1.6, duration: 600, onComplete: () => orb.destroy() });
       this.burst(this.fx.stars, 24, p.x, p.y);
     } else if (b.kind === "all") {
-      const flash = add(this.add.rectangle(this.v.W / 2, this.v.H / 2, this.v.W, this.v.H, 0xffffff, 0.9));
+      const flash = add(this.add.rectangle(this.v.W / 2, this.v.H / 2, this.v.W + 2 * (this.v.bleedX ?? 0), this.v.H, 0xffffff, 0.9));
       this.tweens.add({ targets: flash, alpha: 0, duration: 600, onComplete: () => flash.destroy() });
     }
   }
@@ -2093,9 +2099,10 @@ export class LevelScene extends Phaser.Scene {
     const y = this.boardRect.y + this.boardRect.h * 0.45;
     const c = this.add.container(0, 0);
     const band = this.add.graphics();
-    band.fillStyle(0x0d0618, 0.9).fillRect(0, y - 48, W, 96);
-    band.lineStyle(2.5, GOLD, 1).lineBetween(0, y - 48, W, y - 48).lineBetween(0, y + 48, W, y + 48);
-    band.lineStyle(1, 0xffe08a, 0.5).lineBetween(0, y - 44, W, y - 44).lineBetween(0, y + 44, W, y + 44);
+    const bx = this.v.bleedX ?? 0, fullW = W + 2 * bx;
+    band.fillStyle(0x0d0618, 0.9).fillRect(-bx, y - 48, fullW, 96);
+    band.lineStyle(2.5, GOLD, 1).lineBetween(-bx, y - 48, W + bx, y - 48).lineBetween(-bx, y + 48, W + bx, y + 48);
+    band.lineStyle(1, 0xffe08a, 0.5).lineBetween(-bx, y - 44, W + bx, y - 44).lineBetween(-bx, y + 44, W + bx, y + 44);
     const t = goldText(text(this, W / 2, y - (sub ? 10 : 0), main, 30, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 6 }));
     if (t.width > W - 30) t.setScale((W - 30) / t.width);
     c.add([band, t]);
@@ -2178,9 +2185,10 @@ export class LevelScene extends Phaser.Scene {
     const y = this.boardRect.y + this.boardRect.h * 0.45;
     const c = this.add.container(0, 0);
     const band = this.add.graphics();
-    band.fillStyle(0x000000, 0.7).fillRect(0, y - 78, W, 156);
-    band.fillStyle(hero.tint, 0.28).fillRect(0, y - 78, W, 156);
-    band.lineStyle(3, hero.tint, 1).lineBetween(0, y - 78, W, y - 78).lineBetween(0, y + 78, W, y + 78);
+    const bx = this.v.bleedX ?? 0, fullW = W + 2 * bx;
+    band.fillStyle(0x000000, 0.7).fillRect(-bx, y - 78, fullW, 156);
+    band.fillStyle(hero.tint, 0.28).fillRect(-bx, y - 78, fullW, 156);
+    band.lineStyle(3, hero.tint, 1).lineBetween(-bx, y - 78, W + bx, y - 78).lineBetween(-bx, y + 78, W + bx, y + 78);
     const rays = this.add.image(96, y, "glow").setDisplaySize(260, 260).setTint(hero.tint).setBlendMode(Phaser.BlendModes.ADD);
     const por = this.add.image(-140, y, HERO_KEYS[this.party[i]]).setDisplaySize(160, 160);
     const t = text(this, W + 160, y - 14, hero.spell.toUpperCase() + "!", 24, { deco: true, fontStyle: "900", color: "#ffffff", stroke: "#" + hero.tint.toString(16).padStart(6, "0"), strokeThickness: 6 });
@@ -2227,7 +2235,7 @@ export class LevelScene extends Phaser.Scene {
     }
     if (hid === "aldric") {
       // Glacier Cleave: frost overlay + falling ice shards down the columns
-      const frost = this.add.image(this.v.W / 2, this.v.H / 2, "frostedge").setDisplaySize(this.v.W * 1.1, this.v.H * 1.05).setAlpha(0);
+      const frost = this.add.image(this.v.W / 2, this.v.H / 2, "frostedge").setDisplaySize((this.v.W + 2 * (this.v.bleedX ?? 0)) * 1.1, this.v.H * 1.05).setAlpha(0);
       this.lTop.add(frost);
       this.tweens.add({ targets: frost, alpha: 0.9, duration: 200, yoyo: true, hold: 500, onComplete: () => frost.destroy() });
       const cols = [...new Set(targets.map((t) => t.c))];
@@ -2404,7 +2412,7 @@ export class LevelScene extends Phaser.Scene {
   private async bossIntro() {
     const { W, H } = this.v; const e = this.enemy; const cam = this.cameras.main; const z = this.v.z;
     stopCamFx(this); setCamFree(this, true);
-    const dark = this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.85); this.lTop.add(dark);
+    const dark = this.add.rectangle(W / 2, H / 2, W + 2 * (this.v.bleedX ?? 0), H, 0x000000, 0.85); this.lTop.add(dark);
     e.bar.width = 0; this.hud.barHi.width = 0; this.hud.barLo.width = 0;
     await wait(this, 250);
     // move the boss above the overlay for the reveal
