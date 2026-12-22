@@ -109,7 +109,7 @@ export function modal(scene: Phaser.Scene, W: number, H: number, pw: number, ph:
   const c = scene.add.container(0, 0);
   layer?.add(c);
   sfx.play("whoosh", { vol: 0.22, rate: 1.4 });
-  const dim = scene.add.rectangle(W / 2, H / 2, W, H, 0x05030c, 0.72).setInteractive();
+  const dim = scene.add.rectangle(W / 2, H / 2, W + 300, H + 300, 0x05030c, 0.72).setInteractive();
   const px = (W - pw) / 2, py = (H - ph) / 2;
   const fr = panel(scene, px, py, pw, ph, "panel");
   c.add([dim, fr]);
