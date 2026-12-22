@@ -135,21 +135,26 @@ export class LevelScene extends Phaser.Scene {
     // ----- layout -----
     // margin grid: 8 units at the sides; top HUD, enemy zone, board, hero cards; everything inside the safe area
     const top = this.v.top + 6;
-    const barH = 60;
-    // gameplay-redesign: taller hero cards carry a sleek mana bar along the bottom edge
-    const heroH = H < 740 ? 106 : 116;
+    const barH = 58;
+    const compact = H < 720;
+    const tall = H >= 800;
+    // gameplay-redesign-v2: taller hero cards carry a sleek mana bar along the bottom edge
+    const heroH = compact ? 102 : 112;
     // hero cards sit fully above the home indicator (safeArea() trims 10 off the real inset; add it back here)
     const bottomY = H - (this.v.bottom > 0 ? this.v.bottom + 10 : 10) - 4;
     const heroTop = bottomY - heroH;
-    // gameplay-redesign: spacious monster battle stage (arena) + one clean status row (nameplate / WEAK / HP)
-    const compact = H < 740;
-    const arenaH = compact ? (this.isBoss ? 112 : 106) : (this.isBoss ? 150 : 142);
-    const statusH = compact ? 34 : 36;
+    // gameplay-redesign-v2: bigger, more epic monster clearing (~32-35% of screen height on Pro Max) + compact board
+    const arenaH = compact
+      ? (this.isBoss ? 128 : 118)
+      : tall
+        ? (this.isBoss ? 210 : 196)
+        : (this.isBoss ? 174 : 162);
+    const statusH = 34;
     const boardTop = top + barH + arenaH + statusH;
     const rim = 15;
     const b = this.g.board;
     const availH = heroTop - boardTop - 2 * rim - 10;
-    const S = Math.min(30, (W - 2 * rim - 14) / (1.5 * (b.cols - 1) + 2), availH / (SQ3 * (b.rows + 0.5)));
+    const S = Math.min(28.5, (W - 2 * rim - 14) / (1.5 * (b.cols - 1) + 2), availH / (SQ3 * (b.rows + 0.5)));
     this.S = S;
     const bw = S * (1.5 * (b.cols - 1) + 2), bh = S * SQ3 * (b.rows + 0.5);
     this.ox = (W - bw) / 2 + S;
@@ -281,12 +286,123 @@ export class LevelScene extends Phaser.Scene {
     const glow = this.add.image(r.x + r.w / 2, r.y + r.h / 2, keyR).setDisplaySize(r.w, r.h).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
     const g1 = this.add.image(r.x + r.w / 2, r.y + 6, "tablet_gem").setDisplaySize(26, 22);
     const g2 = this.add.image(r.x + r.w / 2, r.y + r.h - 6, "tablet_gem").setDisplaySize(26, 22);
-    this.lSlots.add([sh2, sh, t, runes, runeGlow, glow, g1, g2]);
+    const g3 = this.add.image(r.x + 6, r.y + r.h / 2, "tablet_gem").setDisplaySize(22, 20).setAngle(90);
+    const g4 = this.add.image(r.x + r.w - 6, r.y + r.h / 2, "tablet_gem").setDisplaySize(22, 20).setAngle(90);
+    this.lSlots.add([sh2, sh, t, runes, runeGlow, glow, g1, g2, g3, g4]);
     this.hud.tabletGlow = glow;
+    // gameplay-redesign-v2: themed board-frame accents — frosted ice + icicles on ice levels, corner cobwebs on web levels
+    const cells = this.g.board.all();
+    if (cells.some((c) => c.ice > 0)) this.addIceFrameTrim(r);
+    if (cells.some((c) => c.web)) this.addWebFrameTrim(r);
     // mask so spawning gems above the board are hidden
     const m = this.make.graphics({}, false);
     m.fillStyle(0xffffff).fillRect(0, r.y + 10, this.v.W, r.h + 600);
     this.lGems.setMask(m.createGeometryMask());
+  }
+
+  /** gameplay-redesign-v2: frosted ice trim & hanging icicles along the board frame on ice levels (Image 3). */
+  private addIceFrameTrim(r: { x: number; y: number; w: number; h: number }) {
+    const pad = 10, R = 2;
+    const lw = Math.round(r.w + pad * 2), lh = Math.round(r.h + pad * 2);
+    const k = "ice_frame_" + lw + "x" + lh;
+    if (!this.textures.exists(k)) {
+      const tex = this.textures.createCanvas(k, lw * R, lh * R)!;
+      const c = tex.getContext();
+      c.scale(R, R); c.translate(pad, pad);
+      const W = r.w, H = r.h, ch = 14;
+      // Frosted snow/ice crust along top & bottom edges + corners
+      const frostBand = (y0: number, h: number, flip: boolean) => {
+        const g = c.createLinearGradient(0, y0, 0, y0 + (flip ? -h : h));
+        g.addColorStop(0, "rgba(235,249,255,0.88)");
+        g.addColorStop(0.45, "rgba(170,224,255,0.58)");
+        g.addColorStop(1, "rgba(130,200,250,0)");
+        c.fillStyle = g;
+        c.beginPath();
+        c.moveTo(ch, y0);
+        c.lineTo(W - ch, y0);
+        c.lineTo(W - 3, y0 + (flip ? -ch * 0.7 : ch * 0.7));
+        c.lineTo(W - 3, y0 + (flip ? -h : h));
+        c.lineTo(3, y0 + (flip ? -h : h));
+        c.lineTo(3, y0 + (flip ? -ch * 0.7 : ch * 0.7));
+        c.closePath();
+        c.fill();
+      };
+      frostBand(0, 14, false);
+      frostBand(H, 13, true);
+      // Soft icy rim glow around the chamfered stone edge
+      c.strokeStyle = "rgba(215,244,255,0.72)";
+      c.lineWidth = 2.6;
+      c.beginPath();
+      c.moveTo(ch, 1.5); c.lineTo(W - ch, 1.5); c.lineTo(W - 1.5, ch);
+      c.lineTo(W - 1.5, H - ch); c.lineTo(W - ch, H - 1.5); c.lineTo(ch, H - 1.5);
+      c.lineTo(1.5, H - ch); c.lineTo(1.5, ch); c.closePath();
+      c.stroke();
+      // Hanging translucent icicles along top-left, top-right, and upper corners (matching Image 3)
+      const icicle = (x: number, y: number, w: number, len: number) => {
+        const g = c.createLinearGradient(x, y, x, y + len);
+        g.addColorStop(0, "rgba(242,252,255,0.95)");
+        g.addColorStop(0.5, "rgba(170,226,255,0.80)");
+        g.addColorStop(1, "rgba(230,248,255,0.28)");
+        c.fillStyle = g;
+        c.beginPath();
+        c.moveTo(x - w / 2, y); c.lineTo(x + w / 2, y); c.lineTo(x + w * 0.05, y + len);
+        c.closePath(); c.fill();
+        c.strokeStyle = "rgba(60,130,190,0.42)"; c.lineWidth = 0.7; c.stroke();
+        c.strokeStyle = "rgba(255,255,255,0.92)"; c.lineWidth = 0.65;
+        c.beginPath(); c.moveTo(x - w * 0.22, y + 1); c.lineTo(x, y + len * 0.78); c.stroke();
+      };
+      const topIcicles: [number, number, number, number][] = [
+        [16, 4, 5.5, 22], [24, 3, 7.5, 34], [34, 3, 5.0, 19], [43, 3, 6.2, 26], [56, 3, 4.2, 14], [74, 3, 4.5, 16],
+        [W - 16, 4, 5.5, 24], [W - 25, 3, 8.0, 36], [W - 35, 3, 5.2, 20], [W - 45, 3, 6.5, 27], [W - 58, 3, 4.4, 15], [W - 76, 3, 4.5, 17],
+      ];
+      for (const [ix, iy, iw, il] of topIcicles) icicle(ix, iy, iw, il);
+      // Small icicles along the bottom corners
+      const botIcicles: [number, number, number, number][] = [
+        [18, H - 2, 4.5, 11], [28, H - 1, 5.5, 14], [W - 18, H - 2, 4.5, 11], [W - 28, H - 1, 5.5, 14],
+      ];
+      for (const [ix, iy, iw, il] of botIcicles) icicle(ix, iy, iw, il);
+      tex.refresh();
+    }
+    this.lOver.add(this.add.image(r.x + r.w / 2, r.y + r.h / 2, k).setDisplaySize(lw, lh));
+  }
+
+  /** gameplay-redesign-v2: delicate translucent corner cobwebs tucked into the board frame on web levels (Image 2). */
+  private addWebFrameTrim(r: { x: number; y: number; w: number; h: number }) {
+    const R = 2, lw = Math.round(r.w), lh = Math.round(r.h);
+    const k = "web_frame_" + lw + "x" + lh;
+    if (!this.textures.exists(k)) {
+      const tex = this.textures.createCanvas(k, lw * R, lh * R)!;
+      const c = tex.getContext();
+      c.scale(R, R);
+      const drawCorner = (ox: number, oy: number, sx: number, sy: number, rad: number, alpha: number) => {
+        c.save();
+        c.translate(ox, oy);
+        c.scale(sx, sy);
+        const rays = [0.08, 0.30, 0.56, 0.82, 1.08, 1.32, 1.49];
+        const pts = rays.map((a, i) => ({ x: Math.cos(a) * rad * (i % 2 ? 0.94 : 1.05), y: Math.sin(a) * rad * (i % 2 ? 1.02 : 0.92) }));
+        c.strokeStyle = `rgba(235,242,255,${alpha})`;
+        c.lineWidth = 1.0;
+        c.lineCap = "round";
+        for (const p of pts) { c.beginPath(); c.moveTo(2, 2); c.lineTo(p.x, p.y); c.stroke(); }
+        for (const f of [0.26, 0.48, 0.70, 0.90]) {
+          c.beginPath();
+          for (let i = 0; i < pts.length - 1; i++) {
+            const a = { x: pts[i].x * f, y: pts[i].y * f }, b = { x: pts[i + 1].x * f, y: pts[i + 1].y * f };
+            const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+            if (i === 0) c.moveTo(a.x, a.y);
+            c.quadraticCurveTo(mx * 0.82, my * 0.82, b.x, b.y);
+          }
+          c.stroke();
+        }
+        c.restore();
+      };
+      drawCorner(8, 8, 1, 1, 66, 0.46);
+      drawCorner(lw - 8, 8, -1, 1, 70, 0.48);
+      drawCorner(8, lh - 8, 1, -1, 44, 0.32);
+      drawCorner(lw - 8, lh - 8, -1, -1, 46, 0.34);
+      tex.refresh();
+    }
+    this.lOver.add(this.add.image(r.x + r.w / 2, r.y + r.h / 2, k).setDisplaySize(lw, lh));
   }
 
   private cellSize() { return { w: this.S * 2 * 0.99, h: this.S * SQ3 * 0.99 }; }
@@ -306,7 +422,7 @@ export class LevelScene extends Phaser.Scene {
       if (cell.cocoon) this.cocoonV.set(k, this.makeCocoon(p.x, p.y));
       if (cell.armor) this.armorV.set(k, this.makeArmor(p.x, p.y, cell.armor));
       if (cell.gem) { const v = this.makeGemView(cell.gem, p.x, p.y); if (cell.swamp) v.img.setTint(0x7f9a70); }
-      if (cell.web) this.webV.set(k, this.makeWeb(p.x, p.y));
+      if (cell.web) this.webV.set(k, this.makeWeb(p.x, p.y, cell.c, cell.r));
       if (cell.swamp) this.swampV.set(k, this.makeSwamp(p.x, p.y));
       if (cell.cloud) this.cloudV.set(k, this.makeCloud(p.x, p.y));
     }
@@ -358,10 +474,16 @@ export class LevelScene extends Phaser.Scene {
       }
     }
   }
-  private makeWeb(x: number, y: number) {
+  private makeWeb(x: number, y: number, c = 0, r = 0) {
     const cs = this.cellSize();
-    const img = this.add.image(x, y, "web").setDisplaySize(cs.w * 1.0, cs.h * 1.0).setAlpha(1);
-    this.lOver.add(img); return img;
+    // gameplay-redesign-v2: pick one of 3 organic asymmetrical cobweb variants + subtle flip so webs look hand-spun
+    const variant = "web" + (((c * 7 + r * 13) % 3 + 3) % 3);
+    const img = this.add.image(x, y, variant)
+      .setDisplaySize(cs.w * 1.215, cs.h * 1.228)
+      .setFlipX(((c + r) & 1) === 1)
+      .setAlpha(1);
+    this.lOver.add(img);
+    return img;
   }
   private makeCocoon(x: number, y: number) {
     const cs = this.cellSize();
@@ -396,9 +518,10 @@ export class LevelScene extends Phaser.Scene {
   }
   private makeIce(x: number, y: number, layers: number) {
     const cs = this.cellSize();
-    // frosted glaze over the gem so ice reads clearly
-    // gameplay-redesign: clear glossy ice block covering the whole gem (transparent tint, crisp frosty bevel)
-    const img = this.add.image(x, y, layers >= 2 ? "ice2" : "ice1").setDisplaySize(cs.w, cs.h);
+    // gameplay-redesign-v2: crystalline icy blue-white shell (140x138 logical, hex 128x110.85 centred at (70, 59))
+    const img = this.add.image(x, y, layers >= 2 ? "ice2" : "ice1")
+      .setOrigin(0.5, 59 / 138)
+      .setDisplaySize(cs.w * (140 / 128), cs.h * (138 / (64 * SQ3)));
     this.lOver.add(img);
     return img;
   }
@@ -579,71 +702,6 @@ export class LevelScene extends Phaser.Scene {
     return this.add.image(x, y, key).setOrigin(0, 0).setDisplaySize(w, h);
   }
 
-  /** gameplay-redesign: glowing arcane rune-stone platform (perspective ellipse) the enemy stands on. */
-  private makeRunePlatform(w: number, accent: number, maxH = Infinity) {
-    const h = Math.min(w * 0.30, maxH);
-    const key = "runeplat_" + Math.round(w) + "_" + Math.round(h) + "_" + accent.toString(16);
-    if (!this.textures.exists(key)) {
-      const R = 3, pad = 10;
-      const cw = Math.round((w + pad * 2) * R), ch = Math.round((h + pad * 2) * R);
-      const tex = this.textures.createCanvas(key, cw, ch)!;
-      const c = tex.getContext();
-      c.scale(R, R); c.translate(pad, pad);
-      const cx = w / 2, cy = h / 2;
-      const col = "#" + accent.toString(16).padStart(6, "0");
-      const rgb = [(accent >> 16) & 255, (accent >> 8) & 255, accent & 255].join(",");
-      // outer soft glow
-      c.save(); c.translate(cx, cy); c.scale(1, h / w);
-      const og = c.createRadialGradient(0, 0, w * 0.25, 0, 0, w * 0.56);
-      og.addColorStop(0, `rgba(${rgb},0.30)`); og.addColorStop(1, `rgba(${rgb},0)`);
-      c.fillStyle = og; c.beginPath(); c.arc(0, 0, w * 0.56, 0, Math.PI * 2); c.fill();
-      c.restore();
-      // stone disc with a darker rim (slight 3D lip)
-      c.fillStyle = "#0b0a18"; c.beginPath(); c.ellipse(cx, cy + 3.5, w * 0.47, h * 0.47, 0, 0, Math.PI * 2); c.fill();
-      const sg = c.createRadialGradient(cx, cy - h * 0.1, h * 0.05, cx, cy, w * 0.47);
-      sg.addColorStop(0, "#3a3f5c"); sg.addColorStop(0.55, "#232741"); sg.addColorStop(0.88, "#161830"); sg.addColorStop(1, "#0c0d1e");
-      c.fillStyle = sg; c.beginPath(); c.ellipse(cx, cy, w * 0.47, h * 0.47, 0, 0, Math.PI * 2); c.fill();
-      // carved radial grooves on the stone
-      c.lineWidth = 0.8; c.strokeStyle = "rgba(0,0,0,0.35)";
-      for (let i = 0; i < 24; i++) {
-        const a = (i / 24) * Math.PI * 2;
-        c.beginPath(); c.moveTo(cx + Math.cos(a) * w * 0.40, cy + Math.sin(a) * h * 0.40); c.lineTo(cx + Math.cos(a) * w * 0.465, cy + Math.sin(a) * h * 0.465); c.stroke();
-      }
-      // glowing rune rings + glyphs
-      c.save(); c.shadowColor = col; c.shadowBlur = 7 * 1;
-      const ring = (rx: number, ry: number, lw: number, a: number) => { c.lineWidth = lw; c.strokeStyle = `rgba(${rgb},${a})`; c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); c.stroke(); };
-      ring(w * 0.455, h * 0.455, 2.0, 0.95);
-      ring(w * 0.40, h * 0.40, 1.0, 0.7);
-      ring(w * 0.27, h * 0.27, 1.2, 0.8);
-      ring(w * 0.14, h * 0.14, 0.9, 0.6);
-      // rune glyphs between the two outer rings
-      c.fillStyle = `rgba(${rgb},0.95)`;
-      for (let i = 0; i < 16; i++) {
-        const a = (i / 16) * Math.PI * 2 + Math.PI / 16;
-        const gx = cx + Math.cos(a) * w * 0.427, gy = cy + Math.sin(a) * h * 0.427;
-        c.save(); c.translate(gx, gy); c.rotate(a + Math.PI / 2); c.scale(1, 0.55);
-        c.lineWidth = 1.1; c.strokeStyle = `rgba(${rgb},0.95)`;
-        c.beginPath();
-        if (i % 3 === 0) { c.moveTo(0, -3.2); c.lineTo(0, 3.2); c.moveTo(0, -1.5); c.lineTo(2.2, -3.2); }
-        else if (i % 3 === 1) { c.moveTo(-1.8, -3); c.lineTo(1.8, 0); c.lineTo(-1.8, 3); }
-        else { c.moveTo(0, -3.2); c.lineTo(0, 3.2); c.moveTo(-2, 0.6); c.lineTo(2, -1.2); }
-        c.stroke(); c.restore();
-      }
-      // inner star polygon
-      c.lineWidth = 0.9; c.strokeStyle = `rgba(${rgb},0.7)`;
-      c.beginPath();
-      for (let i = 0; i <= 6; i++) { const a = ((i * 2) % 6) / 6 * Math.PI * 2 - Math.PI / 2; const px = cx + Math.cos(a) * w * 0.25, py = cy + Math.sin(a) * h * 0.25; i ? c.lineTo(px, py) : c.moveTo(px, py); }
-      c.stroke();
-      c.restore();
-      // bright rim highlight on the front lip
-      c.lineWidth = 1.2; c.strokeStyle = "rgba(255,255,255,0.22)"; c.beginPath(); c.ellipse(cx, cy + 0.5, w * 0.47, h * 0.47, 0, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke();
-      tex.refresh();
-    }
-    const img = this.add.image(0, 0, key).setDisplaySize(w + 20, h + 20);
-    this.tweens.add({ targets: img, alpha: { from: 0.82, to: 1 }, duration: 1500, yoyo: true, repeat: -1, ease: "Sine.inOut" });
-    return img;
-  }
-
   private buildEnemy(y0: number, _boardTop: number) {
     const { W } = this.v;
     const M = 8;
@@ -653,35 +711,42 @@ export class LevelScene extends Phaser.Scene {
     const by = this.boardRect.y - 15;
     let img: Phaser.GameObjects.Image, shadow: Phaser.GameObjects.Image, x = W / 2, y: number, h: number;
     const NPH = 34;
-    // feet stand on the rune platform just above the status row (leaving room for the WEAK label)
-    // lifted so the platform's front lip stays clear of the WEAK label above the nameplate
-    const feetY = by - NPH / 2 - 26;
-    const stageTop = y0 + 2;
+    // gameplay-redesign-v2: monster stands directly in the scenic clearing on a soft painted ground shadow + arcane aura
+    const feetY = by - NPH / 2 - 5;
+    const stageTop = y0 + (this.v.H >= 800 ? 18 : 13);
     const accent = (CHAPTER_STYLE[this.def.chapter ?? 1] ?? CHAPTER_STYLE[1]).accent;
     if (this.isBoss) {
       const art = this.def.boss?.art ?? "boss_dragon";
       img = this.add.image(x, 0, art);
-      const sc = Math.min((W * 1.0) / img.width, ((feetY - stageTop) * 1.02) / img.height); img.setScale(sc);
-      h = img.displayHeight; y = feetY - h / 2 + h * 0.06;
+      const sc = Math.min((W * 0.96) / img.width, ((feetY - stageTop) * 1.04) / img.height);
+      img.setScale(sc);
+      h = img.displayHeight;
+      y = feetY - h / 2 + h * 0.05;
       img.setY(y);
-      shadow = this.add.image(x, feetY - 2, "glow").setDisplaySize(Math.min(W * 0.8, img.displayWidth * 0.8), 30).setTint(0x000000).setAlpha(0.5);
+      shadow = this.add.image(x, feetY - 1, "glow").setDisplaySize(Math.min(W * 0.82, img.displayWidth * 0.82), 34).setTint(0x000000).setAlpha(0.62);
     } else {
       const id = this.g.enemyId;
       img = this.add.image(x, 0, ENEMIES[id]?.art ?? "goblin").setOrigin(0.5, 1);
-      h = feetY - stageTop;
+      h = Math.max(96, feetY - stageTop);
       img.setScale(h / img.height);
-      // keep wide monsters clear of the level title (left) and booster buttons (right)
-      if (img.displayWidth > W * 0.5) { img.setScale((W * 0.5) / img.width); h = img.displayHeight; }
+      // generous presence in the centre clearing while staying clear of LEVEL title (left) and boosters (right)
+      if (img.displayWidth > W * 0.56) { img.setScale((W * 0.56) / img.width); h = img.displayHeight; }
       y = feetY;
       img.setY(y);
-      shadow = this.add.image(x, y - 2, "glow").setDisplaySize(Math.max(70, img.displayWidth * 0.8), 20).setTint(0x000000).setAlpha(0.6);
+      shadow = this.add.image(x, y - 2, "glow").setDisplaySize(Math.max(88, img.displayWidth * 0.86), 24).setTint(0x000000).setAlpha(0.68);
     }
-    // glowing arcane rune-stone platform: subtle chapter-tinted radial rune circle in perspective
-    const platW = this.isBoss ? Math.min(W * 0.86, img.displayWidth * 0.95) : Math.min(W * 0.62, Math.max(150, img.displayWidth * 1.45));
-    // keep the platform's front lip (and its soft glow) above the status row so the WEAK label is never covered
-    const platform = this.makeRunePlatform(platW, accent);
-    platform.setPosition(x, feetY + 1);
-    box.add([platform, shadow, img]);
+    // Subtle glowing arcane clearing aura behind the monster (replaces stiff flat rune disc — matches Image 1)
+    const aura = this.add.image(x, feetY - h * 0.48, "glow")
+      .setDisplaySize(Math.max(150, img.displayWidth * 1.45), Math.max(130, h * 1.15))
+      .setTint(accent)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setAlpha(0.24);
+    this.tweens.add({ targets: aura, alpha: { from: 0.16, to: 0.30 }, scaleX: aura.scaleX * 1.06, scaleY: aura.scaleY * 1.04, duration: 2200, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+    const contact = this.add.image(x, feetY - 1, "glow")
+      .setDisplaySize(Math.max(54, img.displayWidth * 0.52), 11)
+      .setTint(0x000000)
+      .setAlpha(0.55);
+    box.add([aura, shadow, contact, img]);
     // nameplate: enemy name + weakness gem, anchored at the left of the HP bar
     const NW = 164, PH = 24;
     // v0.7.3: ornate carved-gold nameplate with a shield-framed weakness emblem
@@ -852,11 +917,11 @@ export class LevelScene extends Phaser.Scene {
       this.lUi.add(c);
       this.hud.goals.push({ c, t, check, gp, icon, cw, isz });
     });
-    // moves (painted box) in the centre
-    const mx = W / 2, my = y0 + ph / 2;
-    this.lUi.add(this.add.image(mx, my, "box").setDisplaySize(MW, MW * 0.985));
-    this.lUi.add(text(this, mx, my - 17, "MOVES", 9, { fontStyle: "900", color: "#f3e2b8", stroke: "#000", strokeThickness: 2 }));
-    this.hud.moves = goldText(text(this, mx, my + 6, String(this.g.movesLeft), 28, { fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 }));
+    // gameplay-redesign-v2: ornate carved-gold circular MOVES rune medallion in the centre (Image 1)
+    const mx = W / 2, my = y0 + ph / 2 + 1;
+    this.lUi.add(this.add.image(mx, my, "moves_medallion").setDisplaySize(MW + 8, MW + 8));
+    this.lUi.add(text(this, mx, my - 14, "MOVES", 8.5, { fontStyle: "900", color: "#f5e3b8", stroke: "#000", strokeThickness: 2.5 }));
+    this.hud.moves = goldText(text(this, mx, my + 7, String(this.g.movesLeft), 27, { fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 }));
     this.lUi.add(this.hud.moves);
     this.movesPos = { x: mx, y: my };
     // score + star meter
@@ -924,7 +989,7 @@ export class LevelScene extends Phaser.Scene {
       const n = economy.boosters.count(b as BoosterId);
       v.n.setText(String(n));
       const bg = (v as any).badge as Phaser.GameObjects.Graphics;
-      bg.clear(); bg.fillStyle(n ? 0xc0392b : 0x3a3448, 1).fillCircle(15, 15, 9.5); bg.lineStyle(1.5, 0xffffff, n ? 0.95 : 0.5).strokeCircle(15, 15, 9.5);
+      bg.clear(); bg.fillStyle(n ? 0xc9281f : 0x3a3448, 1).fillCircle(15, 15, 9.5); bg.lineStyle(1.6, 0xffffff, n ? 0.96 : 0.5).strokeCircle(15, 15, 9.5);
       (v.c as any).icon?.setAlpha(n ? 1 : 0.55);
       const glowOn = this.mode === b;
       (v.c.list[0] as Phaser.GameObjects.Image).setTint(glowOn ? 0xfff0a0 : n ? 0xffffff : 0xb0a8c0);
@@ -1874,7 +1939,7 @@ export class LevelScene extends Phaser.Scene {
             const st = this.add.image(p.x, p.y, this.stoneTex(1)).setDisplaySize(cs.w * 1.02, cs.h * 1.02);
             this.lOver.add(st); this.stoneV.set(ck, st); pop(st);
           } else { sfx.armorHit(false); const a = this.makeArmor(p.x, p.y, 2); this.armorV.set(ck, a); pop(a); }
-        } else if (K === "web") { sfx.webSnap(); const w = this.makeWeb(p.x, p.y); this.webV.set(ck, w); pop(w); }
+        } else if (K === "web") { sfx.webSnap(); const w = this.makeWeb(p.x, p.y, cl.c, cl.r); this.webV.set(ck, w); pop(w); }
         else if (K === "swamp") { sfx.swampSpread(); const v = this.views.get(cl.gem.id); if (v) v.img.setTint(0x7f9a70); const sv = this.makeSwamp(p.x, p.y); this.swampV.set(ck, sv); pop(sv); }
         else { sfx.runeTick(); const v = this.views.get(cl.gem.id); if (v) { this.styleBadge(v); this.tweens.add({ targets: v.box, scale: 1.3, duration: 150, yoyo: true }); } }
         this.burst(wyrm ? this.fx.frost : K === "web" ? this.fx.glow : K === "armor" || (K === "petrify" && art === "boss_golem") ? this.fx.fire : K === "petrify" ? this.colorFx[2] : this.colorFx[3], 12, p.x, p.y);

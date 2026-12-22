@@ -132,92 +132,193 @@ export function makeTextures(scene: Phaser.Scene) {
     hex(ctx, 2); ctx.lineWidth = 3; ctx.strokeStyle = "rgba(217,169,74,0.35)"; ctx.stroke();
     hex(ctx, 9); ctx.lineWidth = 2; ctx.strokeStyle = "rgba(120,90,200,0.18)"; ctx.stroke();
   });
-  // gameplay-redesign: crystal-clear ice that COVERS the whole hex gem like a glossy block of glass, but stays
-  // very transparent (~18-24% cool-cyan tint) so the gem's colour and symbol shine through unmistakably.
-  // Crisp frosty-white bevelled rim, glassy diagonal specular streaks and delicate corner frost crystals.
-  // Drawn at 3x (384px wide) so it stays razor sharp on Retina DPR 2-3 iPhones.
+  // gameplay-redesign-v2: translucent crystalline icy blue-white frosted shell with soft beveled frost edges,
+  // diagonal crystal sheen, subtle internal frost cracks (richer on 2-layer), and tiny crisp hanging icicles
+  // dangling from the bottom edge of each iced hex — matching Derek's reference mockup (Image 3).
+  // Canvas is 420x414 (logical 140x138 @ 3x Retina), hex radius 64 centred at (70, 59) so icicles hang cleanly below.
   {
-    const IW = 384, IH = Math.round(384 * Math.sqrt(3) / 2), K = IW / 128;
+    const IW = 420, IH = 414, K = 3;
     for (const layers of [1, 2]) canvasTex(scene, "ice" + layers, IW, IH, (ctx) => {
       ctx.scale(K, K);
-      const cx = 64, cy = 55.426, two = layers === 2;
-      const hexPath = (inset: number) => path(ctx, hexPts(cx, cy, 64 - inset));
-      // 1) clear glass body
-      ctx.save(); hexPath(2.5); ctx.clip();
-      const g = ctx.createLinearGradient(0, 0, 128, 111);
-      g.addColorStop(0, two ? "rgba(214,246,255,0.24)" : "rgba(206,244,255,0.17)");
-      g.addColorStop(0.5, two ? "rgba(150,220,255,0.20)" : "rgba(140,214,255,0.15)");
-      g.addColorStop(1, two ? "rgba(96,186,240,0.26)" : "rgba(92,184,238,0.20)");
-      ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 111);
-      // soft inner frost thickening toward the rim (keeps the centre the clearest part)
-      const rim = ctx.createRadialGradient(cx, cy, 30, cx, cy, 66);
-      rim.addColorStop(0, "rgba(220,248,255,0)"); rim.addColorStop(0.75, two ? "rgba(220,248,255,0.08)" : "rgba(220,248,255,0.04)"); rim.addColorStop(1, two ? "rgba(232,250,255,0.30)" : "rgba(232,250,255,0.20)");
-      ctx.fillStyle = rim; ctx.fillRect(0, 0, 128, 111);
-      // 2) glassy diagonal specular streaks (sharp, bright, thin parallelograms)
+      const cx = 70, cy = 59, R = 64, two = layers === 2;
+      const hexPath = (inset: number) => path(ctx, hexPts(cx, cy, R - inset));
+
+      // 1) Translucent icy-blue crystal body (clearest over the gem symbol in the centre, frosted blue-white at edges)
+      ctx.save();
+      hexPath(1.8);
+      ctx.clip();
+      const body = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+      body.addColorStop(0, two ? "rgba(216,244,255,0.28)" : "rgba(205,240,255,0.18)");
+      body.addColorStop(0.48, two ? "rgba(138,208,255,0.18)" : "rgba(130,204,255,0.11)");
+      body.addColorStop(1, two ? "rgba(86,168,236,0.30)" : "rgba(82,162,232,0.20)");
+      ctx.fillStyle = body;
+      ctx.fillRect(0, 0, 140, 138);
+
+      // Soft frosted blue-white inner glow thickening toward the bevelled hex rim
+      const frost = ctx.createRadialGradient(cx, cy, R * 0.44, cx, cy, R * 1.03);
+      frost.addColorStop(0, "rgba(210,242,255,0)");
+      frost.addColorStop(0.66, two ? "rgba(195,236,255,0.16)" : "rgba(195,236,255,0.08)");
+      frost.addColorStop(0.86, two ? "rgba(222,246,255,0.44)" : "rgba(214,242,255,0.29)");
+      frost.addColorStop(1, two ? "rgba(242,252,255,0.68)" : "rgba(232,248,255,0.50)");
+      ctx.fillStyle = frost;
+      ctx.fillRect(0, 0, 140, 138);
+
+      // Faceted crystalline bevel shading around each of the 6 inner faces (gives 3D carved ice shell depth)
+      const outer = hexPts(cx, cy, R - 1.8);
+      const inner = hexPts(cx, cy, R - (two ? 13 : 10));
+      const facetAlphas = two
+        ? ["rgba(245,253,255,0.44)", "rgba(170,224,255,0.34)", "rgba(95,168,230,0.38)", "rgba(110,182,240,0.30)", "rgba(235,250,255,0.48)", "rgba(255,255,255,0.56)"]
+        : ["rgba(240,252,255,0.32)", "rgba(165,220,255,0.22)", "rgba(90,162,226,0.28)", "rgba(105,176,236,0.20)", "rgba(228,248,255,0.34)", "rgba(255,255,255,0.42)"];
+      for (let i = 0; i < 6; i++) {
+        const j = (i + 1) % 6;
+        ctx.fillStyle = facetAlphas[i];
+        ctx.beginPath();
+        ctx.moveTo(outer[i].x, outer[i].y);
+        ctx.lineTo(outer[j].x, outer[j].y);
+        ctx.lineTo(inner[j].x, inner[j].y);
+        ctx.lineTo(inner[i].x, inner[i].y);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 2) Diagonal glossy crystal sheen across the glass face
       const streak = (x0: number, y0: number, len: number, wdt: number, a: number) => {
-        ctx.save(); ctx.translate(x0, y0); ctx.rotate(-Math.PI / 4);
+        ctx.save();
+        ctx.translate(x0, y0);
+        ctx.rotate(-Math.PI / 4);
         const sg = ctx.createLinearGradient(0, 0, len, 0);
-        sg.addColorStop(0, "rgba(255,255,255,0)"); sg.addColorStop(0.25, `rgba(255,255,255,${a})`); sg.addColorStop(0.75, `rgba(255,255,255,${a})`); sg.addColorStop(1, "rgba(255,255,255,0)");
-        ctx.fillStyle = sg; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(wdt * 0.8, -wdt); ctx.lineTo(len, -wdt); ctx.lineTo(len - wdt * 0.8, 0); ctx.closePath(); ctx.fill();
+        sg.addColorStop(0, "rgba(255,255,255,0)");
+        sg.addColorStop(0.28, `rgba(245,253,255,${a})`);
+        sg.addColorStop(0.72, `rgba(255,255,255,${a})`);
+        sg.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(wdt * 0.7, -wdt);
+        ctx.lineTo(len, -wdt);
+        ctx.lineTo(len - wdt * 0.7, 0);
+        ctx.closePath();
+        ctx.fill();
         ctx.restore();
       };
-      streak(22, 70, 44, 5.5, two ? 0.5 : 0.42);
-      streak(34, 76, 30, 2.4, 0.5);
-      streak(78, 40, 26, 3.2, 0.45);
-      // 3) interior facet lines (2-layer only): thin crisp lines that never cross the symbol centre
-      if (two) {
-        ctx.lineWidth = 1.1; ctx.strokeStyle = "rgba(240,253,255,0.62)"; ctx.lineJoin = "round";
+      streak(24, 72, 46, 5.2, two ? 0.36 : 0.28);
+      streak(36, 78, 32, 2.0, two ? 0.42 : 0.34);
+      streak(80, 42, 28, 2.8, two ? 0.34 : 0.26);
+
+      // 3) Subtle internal frost cracks (fine on 1-layer, stronger branched crystalline cracks on 2-layer, keeping centre clear)
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      const crack = (pts: [number, number][], w: number, a: number) => {
+        ctx.strokeStyle = `rgba(235,251,255,${a})`;
+        ctx.lineWidth = w;
         ctx.beginPath();
-        ctx.moveTo(16, 50); ctx.lineTo(30, 36); ctx.lineTo(46, 30);
-        ctx.moveTo(112, 60); ctx.lineTo(99, 76); ctx.lineTo(84, 84);
-        ctx.moveTo(60, 8); ctx.lineTo(70, 20);
-        ctx.moveTo(58, 103); ctx.lineTo(68, 92);
+        pts.forEach(([x, y], idx) => (idx ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
         ctx.stroke();
+      };
+      crack([[18, 44], [30, 34], [42, 29]], 0.9, two ? 0.72 : 0.42);
+      crack([[118, 72], [105, 84], [92, 91]], 0.9, two ? 0.72 : 0.38);
+      if (two) {
+        crack([[30, 34], [35, 22]], 0.75, 0.58);
+        crack([[105, 84], [112, 95]], 0.75, 0.58);
+        crack([[54, 10], [64, 21], [76, 17]], 0.95, 0.68);
+        crack([[62, 108], [72, 96], [82, 101]], 0.95, 0.65);
+        crack([[16, 74], [27, 79], [33, 91]], 0.85, 0.58);
+        crack([[122, 42], [109, 38], [101, 27]], 0.85, 0.58);
       }
       ctx.restore();
-      // 4) bevelled frosty rim: outer dark-cyan edge for contrast, bright white bevel, inner pale line
-      hexPath(2.5); ctx.lineWidth = 1.6; ctx.strokeStyle = "rgba(40,110,160,0.55)"; ctx.stroke();
-      hexPath(3.6); ctx.lineWidth = two ? 2.8 : 2.2; ctx.strokeStyle = "rgba(236,250,255,0.82)"; ctx.stroke();
-      hexPath(two ? 9 : 7.6); ctx.lineWidth = 1.1; ctx.strokeStyle = two ? "rgba(200,238,255,0.85)" : "rgba(206,240,255,0.7)"; ctx.stroke();
 
-      // top-left bevel highlight (light from upper left)
-      ctx.lineWidth = 1.6; ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineCap = "round";
-      const P = hexPts(cx, cy, 64 - 4.2);
-      ctx.beginPath(); ctx.moveTo(P[3].x + 6, P[3].y + 1); ctx.lineTo(P[4].x, P[4].y); ctx.lineTo(P[5].x - 2, P[5].y + 4); ctx.stroke();
-      // 5) delicate crisp frost crystals on the six corners
-      const corners = hexPts(cx, cy, 64 - 9);
-      corners.forEach((c, i) => {
-        ctx.save(); ctx.translate(c.x, c.y);
-        const sz = two ? 7.5 : 6;
-        ctx.lineCap = "round";
-        for (const pass of [0, 1]) {
-          ctx.strokeStyle = pass ? "rgba(255,255,255,0.98)" : "rgba(30,90,140,0.45)";
-          ctx.lineWidth = pass ? 1.1 : 2.0;
-          for (let k = 0; k < 6; k++) {
-            ctx.save(); ctx.rotate((k * Math.PI) / 3 + i * 0.3);
-            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -sz);
-            if (two || k % 2 === 0) { ctx.moveTo(0, -sz * 0.55); ctx.lineTo(sz * 0.22, -sz * 0.78); ctx.moveTo(0, -sz * 0.55); ctx.lineTo(-sz * 0.22, -sz * 0.78); }
-            ctx.stroke(); ctx.restore();
-          }
+      // 4) Soft frosted blue-white beveled edge (layered translucent strokes, never a harsh flat white line)
+      hexPath(1.8);
+      ctx.lineWidth = 2.0;
+      ctx.strokeStyle = "rgba(42,108,168,0.52)";
+      ctx.stroke();
+
+      hexPath(3.0);
+      ctx.lineWidth = two ? 3.2 : 2.3;
+      ctx.strokeStyle = two ? "rgba(196,236,255,0.78)" : "rgba(182,230,255,0.62)";
+      ctx.stroke();
+
+      hexPath(two ? 10.5 : 8.5);
+      ctx.lineWidth = two ? 1.1 : 0.85;
+      ctx.strokeStyle = two ? "rgba(216,244,255,0.66)" : "rgba(198,236,255,0.32)";
+      ctx.stroke();
+
+      // Crisp upper-left crystalline specular highlight along the top bevel
+      const P = hexPts(cx, cy, R - 3.0);
+      ctx.lineCap = "round";
+      ctx.lineWidth = two ? 2.0 : 1.5;
+      ctx.strokeStyle = "rgba(248,253,255,0.88)";
+      ctx.beginPath();
+      ctx.moveTo(P[3].x + 4, P[3].y - 1);
+      ctx.lineTo(P[4].x, P[4].y);
+      ctx.lineTo(P[5].x - 3, P[5].y + 2);
+      ctx.stroke();
+
+      // Soft frosty crystalline glints at the 6 vertices
+      const verts = hexPts(cx, cy, R - 5.2);
+      verts.forEach((v, i) => {
+        const g = ctx.createRadialGradient(v.x, v.y, 0.5, v.x, v.y, two ? 11 : 7.5);
+        g.addColorStop(0, two ? "rgba(248,253,255,0.82)" : "rgba(236,250,255,0.62)");
+        g.addColorStop(0.55, two ? "rgba(175,228,255,0.34)" : "rgba(165,224,255,0.20)");
+        g.addColorStop(1, "rgba(165,224,255,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(v.x, v.y, two ? 11 : 7.5, 0, Math.PI * 2);
+        ctx.fill();
+        if (two || i % 2 === 0) {
+          ctx.strokeStyle = "rgba(255,255,255,0.85)";
+          ctx.lineWidth = 0.85;
+          const s = two ? 4.4 : 3.1;
+          ctx.beginPath();
+          ctx.moveTo(v.x - s, v.y); ctx.lineTo(v.x + s, v.y);
+          ctx.moveTo(v.x, v.y - s); ctx.lineTo(v.x, v.y + s);
+          ctx.stroke();
         }
-        ctx.restore();
       });
-      // 2-layer: extra short frost needles growing inward from the edge midpoints
-      if (two) {
-        ctx.lineCap = "round";
-        for (let i = 0; i < 6; i++) {
-          const a = corners[i], b = corners[(i + 1) % 6];
-          const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-          const dx = cx - mx, dy = cy - my, d = Math.hypot(dx, dy);
-          for (const pass of [0, 1]) {
-            ctx.strokeStyle = pass ? "rgba(255,255,255,0.92)" : "rgba(30,90,140,0.4)"; ctx.lineWidth = pass ? 1.3 : 2.6;
-            ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + dx / d * 9, my + dy / d * 9);
-            ctx.moveTo(mx + dx / d * 4, my + dy / d * 4); ctx.lineTo(mx + dx / d * 6 - dy / d * 3, my + dy / d * 6 + dx / d * 3);
-            ctx.moveTo(mx + dx / d * 4, my + dy / d * 4); ctx.lineTo(mx + dx / d * 6 + dy / d * 3, my + dy / d * 6 - dx / d * 3);
-            ctx.stroke();
-          }
-        }
-      }
+
+      // 5) Tiny crisp translucent icicles hanging from the bottom edge & lower corners (signature detail from Image 3!)
+      const drawIcicle = (ix: number, iy: number, w: number, len: number) => {
+        const ig = ctx.createLinearGradient(ix, iy, ix, iy + len);
+        ig.addColorStop(0, "rgba(232,248,255,0.92)");
+        ig.addColorStop(0.45, "rgba(162,222,255,0.78)");
+        ig.addColorStop(1, "rgba(240,252,255,0.35)");
+        ctx.fillStyle = ig;
+        ctx.beginPath();
+        ctx.moveTo(ix - w / 2, iy);
+        ctx.lineTo(ix + w / 2, iy);
+        ctx.lineTo(ix + w * 0.08, iy + len);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "rgba(65,135,195,0.45)";
+        ctx.lineWidth = 0.65;
+        ctx.stroke();
+        // bright left specular edge on each icicle
+        ctx.strokeStyle = "rgba(255,255,255,0.9)";
+        ctx.lineWidth = 0.6;
+        ctx.beginPath();
+        ctx.moveTo(ix - w * 0.25, iy + 0.8);
+        ctx.lineTo(ix, iy + len * 0.78);
+        ctx.stroke();
+      };
+      // Bottom flat edge of flat-top hex is from P[1] (bottom-right) to P[2] (bottom-left), y = cy + R*sqrt(3)/2 ≈ 114.4
+      const by = cy + (R - 2.4) * Math.sqrt(3) / 2;
+      const icicles: [number, number, number, number][] = two
+        ? [
+            [cx - 31, by - 3.5, 4.4, 13.5],
+            [cx - 21, by - 0.5, 5.2, 18.0],
+            [cx - 10, by - 0.5, 3.8, 11.5],
+            [cx + 1,  by - 0.5, 5.6, 19.5],
+            [cx + 13, by - 0.5, 4.2, 13.0],
+            [cx + 24, by - 0.5, 5.0, 16.5],
+            [cx + 33, by - 4.0, 3.8, 11.0],
+          ]
+        : [
+            [cx - 24, by - 0.8, 4.0, 12.5],
+            [cx - 9,  by - 0.5, 3.4, 9.5],
+            [cx + 7,  by - 0.5, 4.4, 14.0],
+            [cx + 22, by - 0.8, 3.8, 11.0],
+          ];
+      for (const [ix, iy, w, len] of icicles) drawIcicle(ix, iy, w, len);
     });
   }
 
@@ -296,56 +397,260 @@ export function makeTextures(scene: Phaser.Scene) {
   canvasTex(scene, "smoke", 64, 64, (ctx) => { const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(255,255,255,0.55)"); g.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(32, 32, 32, 0, Math.PI * 2); ctx.fill(); });
 
   // ---- v0.8 ----
-  // gameplay-redesign: spiderweb that genuinely SPANS the whole gem so it looks truly trapped, drawn with fine,
-  // crisp bright-white/silver silk: 12 radial spokes running from the centre hub out to the hex edge and three
-  // sagging concentric rings, thin strokes with wide open gaps so every gem colour and symbol stays easy to read.
-  canvasTex(scene, "web", 540, 468, (ctx) => {
-    const K = 540 / 360; ctx.scale(K, K);
-    const cx = 180, cy = 156;
-    ctx.save();
-    path(ctx, hexPts(cx, cy, 180)); ctx.clip();
-    const corner = (i: number, r: number) => { const a = (i / 6) * Math.PI * 2; return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r }; };
-    const RC = 180;
-    // 12 spokes: to each corner and each edge midpoint, all the way from the hub
-    const ends: { x: number; y: number }[] = [];
-    for (let i = 0; i < 6; i++) {
-      ends.push(corner(i, RC));
-      const a = corner(i, RC), b2 = corner((i + 1) % 6, RC);
-      ends.push({ x: (a.x + b2.x) / 2, y: (a.y + b2.y) / 2 });
-    }
-    const ringPts = (f: number) => ends.map((p) => ({ x: cx + (p.x - cx) * f, y: cy + (p.y - cy) * f }));
-    const ring = (f: number, sag: number) => {
-      const pts = ringPts(f); const n = pts.length;
-      ctx.beginPath();
-      for (let i = 0; i < n; i++) {
-        const a = pts[i], b2 = pts[(i + 1) % n];
-        if (i === 0) ctx.moveTo(a.x, a.y);
-        const mx = (a.x + b2.x) / 2, my = (a.y + b2.y) / 2;
-        ctx.quadraticCurveTo(mx + (cx - mx) * sag, my + (cy - my) * sag, b2.x, b2.y);
+  // gameplay-redesign-v2: organic, wispy, asymmetrical silver-white cobwebs (3 variants: web0, web1, web2 + web alias)
+  // matching Derek's reference mockup (Image 2). Slightly off-center delicate silk hub, irregular sagging radial strands
+  // and wispy catenary threads that reach slightly past the hex edge onto the dark socket border while keeping EVERY gem
+  // colour and symbol 100% readable underneath.
+  {
+    const WW = 576, WH = 504, K = 1.5; // logical 384x336, hex radius ~158 centred at (192, 168)
+    const variants = [
+      { key: "web0", seed: 11, hx: -16, hy: -14, spokes: 10 },
+      { key: "web1", seed: 29, hx: 18,  hy: -10, spokes: 9  },
+      { key: "web2", seed: 53, hx: -10, hy: 16,  spokes: 11 },
+      { key: "web",  seed: 11, hx: -16, hy: -14, spokes: 10 },
+    ];
+    for (const v of variants) canvasTex(scene, v.key, WW, WH, (ctx) => {
+      ctx.scale(K, K);
+      let s = v.seed;
+      const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+      const cx = 192, cy = 168;
+      const hx = cx + v.hx, hy = cy + v.hy;
+
+      // Build irregular radial anchor points stretching slightly beyond the hex rim (radius ~162-184)
+      const spokes: { ax: number; ay: number; ex: number; ey: number; bend: number; fork: boolean }[] = [];
+      for (let i = 0; i < v.spokes; i++) {
+        const baseA = (i / v.spokes) * Math.PI * 2 + (rnd() - 0.5) * 0.24;
+        const len = 152 + rnd() * 34;
+        const ex = cx + Math.cos(baseA) * len;
+        const ey = cy + Math.sin(baseA) * (len * 0.88);
+        spokes.push({
+          ax: hx, ay: hy,
+          ex, ey,
+          bend: (rnd() - 0.5) * 14,
+          fork: rnd() > 0.42,
+        });
       }
-      ctx.closePath(); ctx.stroke();
+
+      // Soft gossamer silk puff right at the off-center hub (subtle so the gem underneath stays super clear)
+      const hubGlow = ctx.createRadialGradient(hx, hy, 2, hx, hy, 34);
+      hubGlow.addColorStop(0, "rgba(255,255,255,0.42)");
+      hubGlow.addColorStop(0.45, "rgba(232,240,255,0.16)");
+      hubGlow.addColorStop(1, "rgba(232,240,255,0)");
+      ctx.fillStyle = hubGlow;
+      ctx.beginPath();
+      ctx.arc(hx, hy, 34, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Helper to sample a point at fraction t along an organic curved spoke
+      const spokePt = (sp: typeof spokes[number], t: number) => {
+        const mx = (sp.ax + sp.ex) / 2, my = (sp.ay + sp.ey) / 2;
+        const dx = sp.ex - sp.ax, dy = sp.ey - sp.ay;
+        const d = Math.hypot(dx, dy) || 1;
+        const qx = mx - (dy / d) * sp.bend, qy = my + (dx / d) * sp.bend;
+        const u = 1 - t;
+        return {
+          x: u * u * sp.ax + 2 * u * t * qx + t * t * sp.ex,
+          y: u * u * sp.ay + 2 * u * t * qy + t * t * sp.ey,
+          qx, qy,
+        };
+      };
+
+      // Precompute irregular ring fractions per spoke so the web looks genuinely hand-spun, never geometric
+      const ringBases = [0.22, 0.41, 0.62, 0.83];
+      const ringJitters = ringBases.map((rb) =>
+        spokes.map(() => Math.max(0.12, Math.min(0.95, rb + (rnd() - 0.5) * 0.08)))
+      );
+      const ringGaps = ringBases.map(() => spokes.map(() => rnd() < 0.14)); // occasional wispy broken gap
+      const ringSags = ringBases.map((rb) => spokes.map(() => (0.14 + (1 - rb) * 0.10) + (rnd() - 0.5) * 0.06));
+      const forkOffsets = spokes.map(() => (rnd() - 0.5) * 0.28);
+
+      const drawWebPass = (lw: number, col: string, blur: number, shadow: string) => {
+        ctx.save();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = lw;
+        ctx.shadowColor = shadow;
+        ctx.shadowBlur = blur;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        // 1) Organic curved radial spokes + wispy outer anchor forks
+        spokes.forEach((sp, i) => {
+          const pMid = spokePt(sp, 0.5);
+          ctx.beginPath();
+          ctx.moveTo(sp.ax, sp.ay);
+          ctx.quadraticCurveTo(pMid.qx, pMid.qy, sp.ex, sp.ey);
+          ctx.stroke();
+          if (sp.fork) {
+            const p0 = spokePt(sp, 0.72);
+            const ang = Math.atan2(sp.ey - p0.y, sp.ex - p0.x) + forkOffsets[i];
+            const flen = 36 + (i % 3) * 8;
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p0.x + Math.cos(ang) * flen, p0.y + Math.sin(ang) * flen);
+            ctx.stroke();
+          }
+        });
+
+        // 2) Irregular sagging catenary silk rings
+        ringBases.forEach((_, ri) => {
+          const jits = ringJitters[ri];
+          const gaps = ringGaps[ri];
+          const sags = ringSags[ri];
+          for (let i = 0; i < spokes.length; i++) {
+            if (ri === ringBases.length - 1 && gaps[i]) continue;
+            const j = (i + 1) % spokes.length;
+            const a = spokePt(spokes[i], jits[i]);
+            const b = spokePt(spokes[j], jits[j]);
+            const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+            const sag = sags[i];
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.quadraticCurveTo(mx + (hx - mx) * sag, my + (hy - my) * sag, b.x, b.y);
+            ctx.stroke();
+          }
+        });
+
+        // 3) Delicate asymmetric inner silk knot spiral around the hub
+        ctx.beginPath();
+        for (let t = 0; t <= 22; t++) {
+          const a = t * 0.62;
+          const r = 3 + t * 0.78;
+          const x = hx + Math.cos(a) * r, y = hy + Math.sin(a) * r * 0.92;
+          if (t === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      // Subtle dark backing for readability on bright gold/pearl gems, then luminous gossamer silver-white silk
+      drawWebPass(2.6, "rgba(10,8,20,0.36)", 0, "rgba(0,0,0,0)");
+      drawWebPass(1.45, "rgba(232,240,255,0.84)", 3.5, "rgba(215,230,255,0.72)");
+      drawWebPass(0.78, "rgba(255,255,255,0.96)", 0, "rgba(0,0,0,0)");
+
+      // Tiny bright silk glints at a few intersections
+      ctx.fillStyle = "rgba(255,255,255,0.92)";
+      for (let i = 0; i < spokes.length; i += 2) {
+        const pt = spokePt(spokes[i], ringJitters[1][i]);
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 1.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+  }
+
+  // gameplay-redesign-v2: ornate carved-gold circular MOVES rune medallion (Image 1)
+  canvasTex(scene, "moves_medallion", 288, 288, (ctx) => {
+    ctx.scale(3, 3); // logical 96x96
+    const cx = 48, cy = 48;
+    // Soft outer drop shadow
+    const sh = ctx.createRadialGradient(cx, cy + 2, 30, cx, cy + 2, 47);
+    sh.addColorStop(0, "rgba(0,0,0,0.55)");
+    sh.addColorStop(0.78, "rgba(0,0,0,0.32)");
+    sh.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = sh;
+    ctx.beginPath();
+    ctx.arc(cx, cy + 2, 47, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 4 cardinal ornate gold diamond finials + 4 diagonal carved gold lugs
+    const diamond = (a: number, dist: number, rx: number, ry: number) => {
+      ctx.save();
+      ctx.translate(cx + Math.cos(a) * dist, cy + Math.sin(a) * dist);
+      ctx.rotate(a);
+      const dg = ctx.createLinearGradient(-rx, -ry, rx, ry);
+      dg.addColorStop(0, "#fff2bd");
+      dg.addColorStop(0.5, "#d8a43e");
+      dg.addColorStop(1, "#7c5114");
+      ctx.fillStyle = dg;
+      ctx.strokeStyle = "#3a2106";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(rx, 0); ctx.lineTo(0, ry); ctx.lineTo(-rx, 0); ctx.lineTo(0, -ry);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
     };
-    const draw = (lw: number, col: string, blur: number, shadow: string) => {
-      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.shadowColor = shadow; ctx.shadowBlur = blur; ctx.lineCap = "round"; ctx.lineJoin = "round";
-      for (const p of ends) { ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(p.x, p.y); ctx.stroke(); }
-      // anchor threads along the hex rim, tying the web to the gem's edges
-      ctx.beginPath(); path(ctx, hexPts(cx, cy, RC - 3)); ctx.stroke();
-      ring(0.34, 0.16);
-      ring(0.60, 0.13);
-      ring(0.84, 0.10);
-      // small hub spiral
-      ctx.beginPath(); ctx.arc(cx, cy, 11, 0, Math.PI * 2); ctx.stroke();
-    };
-    draw(4.2, "rgba(12,8,26,0.55)", 0, "rgba(0,0,0,0)");
-    draw(2.2, "rgba(236,242,255,0.97)", 4, "rgba(220,230,255,0.85)");
-    draw(1.0, "#ffffff", 0, "rgba(0,0,0,0)");
-    // dew drops where the rings cross the corner spokes
-    ctx.shadowColor = "rgba(255,255,255,0.9)"; ctx.shadowBlur = 4;
-    for (const f of [0.34, 0.6, 0.84]) for (let i = 0; i < 6; i++) {
-      const c0 = corner(i, RC); const x = cx + (c0.x - cx) * f, y = cy + (c0.y - cy) * f;
-      ctx.fillStyle = "rgba(255,255,255,0.95)"; ctx.beginPath(); ctx.arc(x, y, 2.4, 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i < 4; i++) {
+      diamond((i * Math.PI) / 2, 42.5, 5.2, 4.4);
+      diamond((i * Math.PI) / 2 + Math.PI / 4, 41.2, 3.6, 3.0);
+    }
+
+    // Outer carved gold bevel ring
+    const outerG = ctx.createLinearGradient(cx - 40, cy - 40, cx + 40, cy + 40);
+    outerG.addColorStop(0, "#ffefb6");
+    outerG.addColorStop(0.32, "#e0ae48");
+    outerG.addColorStop(0.68, "#a6711e");
+    outerG.addColorStop(1, "#f2c86b");
+    ctx.fillStyle = outerG;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 41.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = "#361e06";
+    ctx.stroke();
+
+    // Recessed dark bronze rune channel ring
+    const chanG = ctx.createRadialGradient(cx, cy, 29, cx, cy, 39.5);
+    chanG.addColorStop(0, "#241608");
+    chanG.addColorStop(0.5, "#3e260c");
+    chanG.addColorStop(1, "#1c1005");
+    ctx.fillStyle = chanG;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 38.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Engraved golden arcane rune glyphs around the ring
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,222,140,0.9)";
+    ctx.lineWidth = 1.15;
+    ctx.lineCap = "round";
+    for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * Math.PI * 2;
+      ctx.save();
+      ctx.translate(cx + Math.cos(a) * 34.6, cy + Math.sin(a) * 34.6);
+      ctx.rotate(a + Math.PI / 2);
+      ctx.beginPath();
+      if (i % 4 === 0) { ctx.moveTo(0, -2.6); ctx.lineTo(0, 2.6); ctx.moveTo(0, -1.2); ctx.lineTo(2.0, -2.4); }
+      else if (i % 4 === 1) { ctx.moveTo(-1.6, -2.4); ctx.lineTo(1.6, 0); ctx.lineTo(-1.6, 2.4); }
+      else if (i % 4 === 2) { ctx.moveTo(-1.5, -2.4); ctx.lineTo(1.5, -2.4); ctx.moveTo(0, -2.4); ctx.lineTo(0, 2.4); }
+      else { ctx.moveTo(-1.4, -2.3); ctx.lineTo(1.4, 2.3); ctx.moveTo(1.4, -2.3); ctx.lineTo(-1.4, 2.3); }
+      ctx.stroke();
+      ctx.restore();
     }
     ctx.restore();
+
+    // Inner gold bezel ring
+    const inRingG = ctx.createLinearGradient(cx - 30, cy - 30, cx + 30, cy + 30);
+    inRingG.addColorStop(0, "#fff2be");
+    inRingG.addColorStop(0.5, "#cf9a36");
+    inRingG.addColorStop(1, "#7b4f12");
+    ctx.fillStyle = inRingG;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 31.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Deep arcane obsidian-plum inner face
+    const faceG = ctx.createRadialGradient(cx, cy - 8, 3, cx, cy, 30);
+    faceG.addColorStop(0, "#38285a");
+    faceG.addColorStop(0.55, "#1f1536");
+    faceG.addColorStop(1, "#0d0919");
+    ctx.fillStyle = faceG;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 28.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Crisp inner gold hairline + top specular glint
+    ctx.lineWidth = 1.0;
+    ctx.strokeStyle = "rgba(255,232,165,0.65)";
+    ctx.beginPath();
+    ctx.arc(cx, cy, 28.3, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "rgba(255,250,224,0.65)";
+    ctx.beginPath();
+    ctx.arc(cx, cy, 40.3, -Math.PI * 0.78, -Math.PI * 0.22);
+    ctx.stroke();
   });
 
   canvasTex(scene, "arrowhead", 64, 64, (ctx) => { ctx.beginPath(); ctx.moveTo(12, 10); ctx.lineTo(54, 32); ctx.lineTo(12, 54); ctx.lineTo(24, 32); ctx.closePath(); ctx.lineJoin = "round"; ctx.lineWidth = 7; ctx.strokeStyle = "#052a36"; ctx.stroke(); const g = ctx.createLinearGradient(12, 10, 12, 54); g.addColorStop(0, "#e8fffb"); g.addColorStop(1, "#4fe6ff"); ctx.fillStyle = g; ctx.fill(); });
