@@ -965,6 +965,13 @@ export class LevelScene extends Phaser.Scene {
       // Heroic presence in the clearing while keeping staff/limbs clear of LEVEL title (left) and boosters (right)
       const maxW = this.v.H >= 800 ? W * 0.56 : W * 0.50;
       if (img.displayWidth > maxW) { img.setScale(maxW / img.width); h = img.displayHeight; }
+      // v0.10.0: on compact (iPhone SE) screens keep clear breathing space between the monster's head and the MOVES medallion.
+      // The sprite's top ~26% is ears / staff crystal that rise beside the medallion, so size by the hood/forehead line instead.
+      if (this.v.H < 720) {
+        const shrink = 0.86;
+        img.setScale(img.scaleX * shrink, img.scaleY * shrink);
+        h = img.displayHeight;
+      }
       y = feetY;
       img.setY(y);
       shadow = this.add.image(x, y - 1, "glow").setDisplaySize(Math.max(104, img.displayWidth * 0.92), 26).setTint(0x000000).setAlpha(isAerial ? 0.42 : 0.78);
@@ -1326,7 +1333,8 @@ export class LevelScene extends Phaser.Scene {
       const lvBg = this.add.graphics(); lvBg.fillStyle(0x140a24, 0.95).fillCircle(lx, ly, 10); lvBg.lineStyle(2, GOLD, 1).strokeCircle(lx, ly, 10);
       const lvl = text(this, lx, ly + 0.5, "" + save.heroLevels[this.party[i]], 11, { fontStyle: "900", color: "#ffe7a6" });
       // gameplay-redesign: gold nameplate sits higher to leave room for the mana bar along the bottom edge
-      const nmY = h / 2 - 31;
+      // v0.10.0: nudge the hero name down so it sits vertically centred inside the gold nameplate ribbon
+      const nmY = h / 2 - 31 + 5;
       const nm = text(this, 0, nmY, hero.name, 10.5, { fontStyle: "900", color: "#3a2104", stroke: "#ffe9b0", strokeThickness: 1.5 });
       if (nm.width > w - 20) nm.setScale((w - 20) / nm.width);
       const barW = w - 26, barH2 = 9, barTop = h / 2 - 20;
