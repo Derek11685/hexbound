@@ -138,23 +138,23 @@ export class LevelScene extends Phaser.Scene {
     const barH = 58;
     const compact = H < 720;
     const tall = H >= 800;
-    // gameplay-redesign-v2: taller hero cards carry a sleek mana bar along the bottom edge
-    const heroH = compact ? 102 : 112;
+    // gameplay-redesign-v3: hero cards with colored mana bar along the bottom edge
+    const heroH = compact ? 96 : tall ? 108 : 104;
     // hero cards sit fully above the home indicator (safeArea() trims 10 off the real inset; add it back here)
     const bottomY = H - (this.v.bottom > 0 ? this.v.bottom + 10 : 10) - 4;
     const heroTop = bottomY - heroH;
-    // gameplay-redesign-v2: bigger, more epic monster clearing (~32-35% of screen height on Pro Max) + compact board
+    // gameplay-redesign-v3: spacious grounded scenic clearing (~43-45% upper arena on Pro Max) + compact 7-row board (~46%-84%)
     const arenaH = compact
-      ? (this.isBoss ? 128 : 118)
+      ? (this.isBoss ? 192 : 186)
       : tall
-        ? (this.isBoss ? 210 : 196)
-        : (this.isBoss ? 174 : 162);
-    const statusH = 34;
+        ? (this.isBoss ? 296 : 288)
+        : (this.isBoss ? 250 : 242);
+    const statusH = compact ? 32 : 34;
     const boardTop = top + barH + arenaH + statusH;
-    const rim = 15;
+    const rim = 13;
     const b = this.g.board;
-    const availH = heroTop - boardTop - 2 * rim - 10;
-    const S = Math.min(28.5, (W - 2 * rim - 14) / (1.5 * (b.cols - 1) + 2), availH / (SQ3 * (b.rows + 0.5)));
+    const availH = heroTop - boardTop - 2 * rim - 8;
+    const S = Math.min(25.2, (W - 2 * rim - 14) / (1.5 * (b.cols - 1) + 2), availH / (SQ3 * (b.rows + 0.5)));
     this.S = S;
     const bw = S * (1.5 * (b.cols - 1) + 2), bh = S * SQ3 * (b.rows + 0.5);
     this.ox = (W - bw) / 2 + S;
@@ -191,14 +191,38 @@ export class LevelScene extends Phaser.Scene {
   private buildBackground(bgKey: string) {
     const { W, H } = this.v;
     const k = this.isBoss ? (this.def.boss?.bg ?? (this.def.boss?.art === "boss_wyrm" ? "frost_bg" : "level_bg")) : bgKey;
+    // Lower full-screen backdrop (behind the board and hero cards)
     const bg = this.add.image(W / 2, H / 2, k);
     bg.setScale(Math.max(W / bg.width, H / bg.height) * 1.04);
     this.lBg.add(bg);
-    this.tweens.add({ targets: bg, scale: bg.scale * 1.03, x: W / 2 + 4, duration: 9000, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+    const lowerShade = this.add.rectangle(W / 2, H * 0.72, W, H * 0.62, 0x070411, 0.36);
+    this.lBg.add(lowerShade);
+
+    // gameplay-redesign-v3: dedicated grounded scenic battle arena in the upper stage so the clearing floor/path
+    // sits directly beneath the monster's feet (just above the nameplate/HP divider row), matching Reference 1!
+    const arenaH = this.boardRect.y + 4;
+    const useForestArena = !this.isBoss && k === "forest_bg2" && this.textures.exists("arena_forest");
+    const arenaKey = useForestArena ? "arena_forest" : k;
+    const arenaImg = this.add.image(W / 2, arenaH + (useForestArena ? 18 : 42), arenaKey).setOrigin(0.5, 1);
+    const aScale = useForestArena
+      ? Math.max(W / arenaImg.width, (arenaH + 22) / arenaImg.height)
+      : Math.max(W / arenaImg.width, (arenaH + 46) / arenaImg.height);
+    arenaImg.setScale(aScale);
+    const arenaMaskG = this.make.graphics({}, false);
+    arenaMaskG.fillStyle(0xffffff).fillRect(0, 0, W, arenaH);
+    arenaImg.setMask(arenaMaskG.createGeometryMask());
+    this.lBg.add(arenaImg);
+
+    // Soft atmospheric ground-edge transition right behind the nameplate/HP divider row
+    const edgeGrad = this.add.graphics();
+    edgeGrad.fillGradientStyle(0x070411, 0x070411, 0x070411, 0x070411, 0, 0, 0.82, 0.82);
+    edgeGrad.fillRect(0, arenaH - 26, W, 28);
+    this.lBg.add(edgeGrad);
+
     // drifting motes for depth
     const motes = this.add.particles(0, 0, "spark", { x: { min: 0, max: W }, y: { min: 0, max: H }, lifespan: 5000, speedY: { min: -12, max: -4 }, speedX: { min: -6, max: 6 }, scale: { start: 0.25, end: 0 }, alpha: { start: 0.6, end: 0 }, frequency: 260, blendMode: "ADD", tint: (CHAPTER_STYLE[this.def.chapter ?? 1] ?? CHAPTER_STYLE[1]).levelMotes });
     this.lBg.add(motes);
-    const vig = this.add.image(W / 2, H / 2, "vignette").setDisplaySize(W * 1.1, H * 1.06);
+    const vig = this.add.image(W / 2, H / 2, "vignette").setDisplaySize(W * 1.1, H * 1.06).setAlpha(0.75);
     this.lBg.add(vig);
   }
 
@@ -711,41 +735,54 @@ export class LevelScene extends Phaser.Scene {
     const by = this.boardRect.y - 15;
     let img: Phaser.GameObjects.Image, shadow: Phaser.GameObjects.Image, x = W / 2, y: number, h: number;
     const NPH = 34;
-    // gameplay-redesign-v2: monster stands directly in the scenic clearing on a soft painted ground shadow + arcane aura
-    const feetY = by - NPH / 2 - 5;
-    const stageTop = y0 + (this.v.H >= 800 ? 18 : 13);
+    // gameplay-redesign-v3: monster feet planted solidly ON the scenic clearing floor (just above nameplate/HP row)
+    const isSpider = !this.isBoss && this.g.enemyId === "spider";
+    const isAerial = !this.isBoss && (this.g.enemyId === "spider" || this.g.enemyId === "webwraith" || this.g.enemyId === "stormwisp" || this.g.enemyId === "puffer");
+    const feetY = by - NPH / 2 - (isAerial ? 26 : 10);
+    const stageTop = y0 + (this.v.H >= 800 ? 38 : this.v.H >= 720 ? 28 : 16);
     const accent = (CHAPTER_STYLE[this.def.chapter ?? 1] ?? CHAPTER_STYLE[1]).accent;
     if (this.isBoss) {
       const art = this.def.boss?.art ?? "boss_dragon";
       img = this.add.image(x, 0, art);
-      const sc = Math.min((W * 0.96) / img.width, ((feetY - stageTop) * 1.04) / img.height);
+      const sc = Math.min((W * 0.94) / img.width, ((feetY - stageTop) * 1.02) / img.height);
       img.setScale(sc);
       h = img.displayHeight;
-      y = feetY - h / 2 + h * 0.05;
+      y = feetY - h / 2 + h * 0.04;
       img.setY(y);
-      shadow = this.add.image(x, feetY - 1, "glow").setDisplaySize(Math.min(W * 0.82, img.displayWidth * 0.82), 34).setTint(0x000000).setAlpha(0.62);
+      shadow = this.add.image(x, feetY + 1, "glow").setDisplaySize(Math.min(W * 0.80, img.displayWidth * 0.80), 34).setTint(0x000000).setAlpha(0.66);
     } else {
       const id = this.g.enemyId;
       img = this.add.image(x, 0, ENEMIES[id]?.art ?? "goblin").setOrigin(0.5, 1);
-      h = Math.max(96, feetY - stageTop);
+      h = Math.max(108, feetY - stageTop);
       img.setScale(h / img.height);
-      // generous presence in the centre clearing while staying clear of LEVEL title (left) and boosters (right)
-      if (img.displayWidth > W * 0.56) { img.setScale((W * 0.56) / img.width); h = img.displayHeight; }
+      // Heroic presence in the clearing while keeping staff/limbs clear of LEVEL title (left) and boosters (right)
+      const maxW = this.v.H >= 800 ? W * 0.56 : W * 0.50;
+      if (img.displayWidth > maxW) { img.setScale(maxW / img.width); h = img.displayHeight; }
       y = feetY;
       img.setY(y);
-      shadow = this.add.image(x, y - 2, "glow").setDisplaySize(Math.max(88, img.displayWidth * 0.86), 24).setTint(0x000000).setAlpha(0.68);
+      shadow = this.add.image(x, y - 1, "glow").setDisplaySize(Math.max(104, img.displayWidth * 0.92), 26).setTint(0x000000).setAlpha(isAerial ? 0.42 : 0.78);
     }
-    // Subtle glowing arcane clearing aura behind the monster (replaces stiff flat rune disc — matches Image 1)
-    const aura = this.add.image(x, feetY - h * 0.48, "glow")
-      .setDisplaySize(Math.max(150, img.displayWidth * 1.45), Math.max(130, h * 1.15))
+    // Subtle glowing arcane mist behind the monster
+    const aura = this.add.image(x, feetY - h * 0.50, "glow")
+      .setDisplaySize(Math.max(160, img.displayWidth * 1.38), Math.max(140, h * 1.08))
       .setTint(accent)
       .setBlendMode(Phaser.BlendModes.ADD)
-      .setAlpha(0.24);
-    this.tweens.add({ targets: aura, alpha: { from: 0.16, to: 0.30 }, scaleX: aura.scaleX * 1.06, scaleY: aura.scaleY * 1.04, duration: 2200, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+      .setAlpha(0.20);
+    this.tweens.add({ targets: aura, alpha: { from: 0.14, to: 0.25 }, scaleX: aura.scaleX * 1.05, scaleY: aura.scaleY * 1.03, duration: 2400, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+    // Crisp dark contact shadow right beneath the monster's boots on the clearing floor
     const contact = this.add.image(x, feetY - 1, "glow")
-      .setDisplaySize(Math.max(54, img.displayWidth * 0.52), 11)
+      .setDisplaySize(Math.max(66, img.displayWidth * 0.62), 12)
       .setTint(0x000000)
-      .setAlpha(0.55);
+      .setAlpha(isAerial ? 0.25 : 0.72);
+    // Hanging silk threads from the upper canopy for Webwood Spider so it hangs naturally instead of floating
+    if (isSpider) {
+      const silk = this.add.graphics();
+      silk.lineStyle(1.4, 0xe8efff, 0.55);
+      silk.beginPath(); silk.moveTo(x - 6, 0); silk.lineTo(x - 2, y - h * 0.72); silk.strokePath();
+      silk.lineStyle(0.9, 0xd8e4ff, 0.38);
+      silk.beginPath(); silk.moveTo(x + 14, 0); silk.lineTo(x + 8, y - h * 0.68); silk.strokePath();
+      box.add(silk);
+    }
     box.add([aura, shadow, contact, img]);
     // nameplate: enemy name + weakness gem, anchored at the left of the HP bar
     const NW = 164, PH = 24;
@@ -787,10 +824,18 @@ export class LevelScene extends Phaser.Scene {
     const e = this.enemy;
     for (const t of e.idle) t.stop();
     const sx = e.img.scaleX, sy = e.img.scaleY;
-    e.idle = [
-      this.tweens.add({ targets: e.img, scaleY: sy * (this.isBoss ? 1.03 : 1.06), scaleX: sx * (this.isBoss ? 0.99 : 0.96), duration: 900 + Math.random() * 300, yoyo: true, repeat: -1, ease: "Sine.inOut" }),
-      this.tweens.add({ targets: e.img, y: e.y - (this.isBoss ? 5 : 5), angle: this.isBoss ? 0 : 1.6, duration: 1700, yoyo: true, repeat: -1, ease: "Sine.inOut" }),
-    ];
+    const aerial = !this.isBoss && (e.id === "spider" || e.id === "webwraith" || e.id === "stormwisp" || e.id === "puffer");
+    if (aerial) {
+      e.idle = [
+        this.tweens.add({ targets: e.img, scaleY: sy * 1.04, scaleX: sx * 0.97, duration: 1000, yoyo: true, repeat: -1, ease: "Sine.inOut" }),
+        this.tweens.add({ targets: e.img, y: e.y - 6, angle: 1.5, duration: 1800, yoyo: true, repeat: -1, ease: "Sine.inOut" }),
+      ];
+    } else {
+      // Grounded monsters breathe smoothly from their bottom foot pivot with ZERO vertical floating bob!
+      e.idle = [
+        this.tweens.add({ targets: e.img, scaleY: sy * (this.isBoss ? 1.025 : 1.035), scaleX: sx * (this.isBoss ? 0.992 : 0.985), duration: 1050, yoyo: true, repeat: -1, ease: "Sine.inOut" }),
+      ];
+    }
   }
   private refreshEnemy(instant = false) {
     const g = this.g, e = this.enemy;
