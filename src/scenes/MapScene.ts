@@ -13,6 +13,7 @@ import { unclaimedPassCount } from "../meta/pass";
 import { openLivesModal } from "../ui/livesModal";
 import { openShopModal } from "../ui/shopModal";
 import { openPassModal } from "../ui/passModal";
+import { getLayeredChapter, preloadLayeredChapter, createLayeredMap, LayeredMapHandle } from "./LayeredMap";
 
 /** Passed from a won level (v0.7.1) so the map can celebrate without a popup. */
 export interface WinReturn { id: number; stars: number; score: number; gold: number; xp: number; booster?: string; rankUp: number; boss: boolean; daily: boolean; chapterDone: boolean; allDone: boolean; relic?: string; hero?: string; }
@@ -36,6 +37,7 @@ export class MapScene extends Phaser.Scene {
   /** Test/debug: what the last win-return animation did. */
   winReturnState: { from: number; to: number; moved: boolean; toast: boolean; starsPopped: number } | null = null;
   private chapter = 1;
+  private layeredMap: LayeredMapHandle | null = null;
   private roadAt: ((L: number) => Phaser.Math.Vector2) | null = null;
   private nodeLen: number[] = [];
   private goldText!: Phaser.GameObjects.Text;
@@ -60,8 +62,10 @@ export class MapScene extends Phaser.Scene {
     return w.parts ? Array.from({ length: w.parts }, (_, i) => w.tex + String.fromCharCode(97 + i)) : [w.tex];
   }
   preload() {
-    for (const c of Object.keys(CHAPTER_WORLD).map(Number)) if (c !== this.chapter) for (const k of this.stripKeysFor(c)) if (this.textures.exists(k)) this.textures.remove(k);
-    for (const k of this.stripKeysFor(this.chapter)) if (!this.textures.exists(k)) this.load.image(k, "assets/v2/" + k + ".webp");
+    const layered = getLayeredChapter(this.chapter);
+    preloadLayeredChapter(this, this.chapter);
+    for (const c of Object.keys(CHAPTER_WORLD).map(Number)) if (layered || c !== this.chapter) for (const k of this.stripKeysFor(c)) if (this.textures.exists(k)) this.textures.remove(k);
+    if (!layered) for (const k of this.stripKeysFor(this.chapter)) if (!this.textures.exists(k)) this.load.image(k, "assets/v2/" + k + ".webp");
   }
 
   create() {
@@ -72,43 +76,51 @@ export class MapScene extends Phaser.Scene {
     const style = CHAPTER_STYLE[ch.id] ?? CHAPTER_STYLE[1];
     save.chapter = this.chapter; persist();
     sfx.musicFor(ch.id, "map");
-    // v0.7.4: tall painted world per chapter (road ~2x longer than before), scaled so the whole road fits the screen width
-    const world = CHAPTER_WORLD[ch.id] ?? CHAPTER_WORLD[1];
-    const texKeys = this.stripKeysFor(ch.id);
-    const keys = texKeys.every((k) => this.textures.exists(k)) ? texKeys : [ch.map];
-    const srcs = keys.map((k) => this.textures.get(k).getSourceImage() as HTMLImageElement);
-    const srcW = srcs[0].width, srcH = srcs.reduce((a, im) => a + im.height, 0);
-    const bgS = Math.max(world.scale, W / srcW);
-    this.WH = Math.max(H, Math.ceil(srcH * bgS));
-    const WH = this.WH;
-    this.popup = null; this.nodes = []; this.chestNodes = []; this.nodeStars = new Map(); this.marker = null; this.dots = [];
-    // v0.9: seamless multi-strip stacking (supports 2, 3, 4+ strips <= 2048px each under iOS WebGL 4096px limit) with 1px overlap so zero subpixel seams ever appear
-    const parts: Phaser.GameObjects.Image[] = [];
-    {
+    this.popup = null; this.nodes = []; this.chestNodes = []; this.nodeStars = new Map(); this.marker = null; this.dots = []; this.layeredMap = null;
+    const pts: Phaser.Math.Vector2[] = [];
+    const n = LEVELS.length;
+    const ldef = getLayeredChapter(ch.id);
+    let WH: number;
+    let bg: { x: number; y: number; width: number; height: number; scaleX: number };
+    let roadPts: Phaser.Math.Vector2[];
+    let layeredNodePts: Phaser.Math.Vector2[] | null = null;
+    let toWorld: (pt: [number, number]) => Phaser.Math.Vector2;
+
+    if (ldef && ldef.baseStrips.every((k) => this.textures.exists(k))) {
+      // v0.9.6: Layered World Map engine (seamless terrain + mathematical spline road + live animated landmark sprites)
+      const lm = createLayeredMap(this, ldef, W, H);
+      this.layeredMap = lm;
+      this.WH = lm.WH; WH = lm.WH;
+      bg = lm.bg;
+      roadPts = lm.roadPts;
+      layeredNodePts = lm.nodePts;
+      toWorld = ([nx, ny]: [number, number]) => new Phaser.Math.Vector2(bg.x + (nx - 0.5) * bg.width * bg.scaleX, bg.y + (ny - 0.5) * bg.height * bg.scaleX);
+    } else {
+      // v0.7.4/v0.9.5: multi-strip painted world per chapter (Chapters 2-8)
+      const world = CHAPTER_WORLD[ch.id] ?? CHAPTER_WORLD[1];
+      const texKeys = this.stripKeysFor(ch.id);
+      const keys = texKeys.every((k) => this.textures.exists(k)) ? texKeys : [ch.map];
+      const srcs = keys.map((k) => this.textures.get(k).getSourceImage() as HTMLImageElement);
+      const srcW = srcs[0].width, srcH = srcs.reduce((a, im) => a + im.height, 0);
+      const bgS = Math.max(world.scale, W / srcW);
+      this.WH = Math.max(H, Math.ceil(srcH * bgS));
+      WH = this.WH;
+      const parts: Phaser.GameObjects.Image[] = [];
       let y0 = Math.round(WH / 2 - (srcH * bgS) / 2);
       for (let i = 0; i < keys.length; i++) {
         const im = this.add.image(W / 2, y0, keys[i]).setOrigin(0.5, 0).setScale(bgS);
         parts.push(im);
         y0 += Math.round(srcs[i].height * bgS) - 1;
       }
-    }
-    const bg = { x: W / 2, y: WH / 2, width: srcW, height: srcH, scaleX: bgS };
-    const vign = this.add.image(W / 2, WH / 2, "vignette").setDisplaySize(W * 1.2, WH * 1.05).setAlpha(0.7);
-    void vign;
-
-    // node positions along a winding road, bottom -> top
-    const pts: Phaser.Math.Vector2[] = [];
-    const n = LEVELS.length;
-    // v0.7.2: follow the road painted into the chapter's background art.
-    const bgScale = bg.scaleX;
-    const toWorld = ([nx, ny]: [number, number]) => new Phaser.Math.Vector2(bg.x + (nx - 0.5) * bg.width * bgScale, bg.y + (ny - 0.5) * bg.height * bgScale);
-    const roadPts = (CHAPTER_ROADS[ch.id] ?? CHAPTER_ROADS[1]).map(toWorld);
-    // shift the background sideways (within its overflow) so the whole painted road stays on screen
-    {
+      bg = { x: W / 2, y: WH / 2, width: srcW, height: srcH, scaleX: bgS };
+      const vign = this.add.image(W / 2, WH / 2, "vignette").setDisplaySize(W * 1.2, WH * 1.05).setAlpha(0.7);
+      void vign;
+      const bgScale = bg.scaleX;
+      toWorld = ([nx, ny]: [number, number]) => new Phaser.Math.Vector2(bg.x + (nx - 0.5) * bg.width * bgScale, bg.y + (ny - 0.5) * bg.height * bgScale);
+      roadPts = (CHAPTER_ROADS[ch.id] ?? CHAPTER_ROADS[1]).map(toWorld);
       const xs = roadPts.map((p) => p.x), lo = Math.min(...xs) - 34, hi = Math.max(...xs) + 34;
       const half = (bg.width * bgScale) / 2;
-      let dx = 0;
-      if (hi - lo <= W - 8) dx = (W / 2) - (lo + hi) / 2; else dx = (W / 2) - (lo + hi) / 2;
+      let dx = (W / 2) - (lo + hi) / 2;
       dx = Phaser.Math.Clamp(dx, W - (W / 2 + half), 0 - (W / 2 - half));
       if (dx) { bg.x += dx; parts.forEach((im) => (im.x += dx)); roadPts.forEach((p) => (p.x += dx)); }
     }
@@ -139,7 +151,13 @@ export class MapScene extends Phaser.Scene {
     // so every node is dead-centre on the painted road (the supplied points are within a few px of it).
     const nodeSrc = CHAPTER_NODES[ch.id];
     this.nodeLen = [];
-    if (nodeSrc && nodeSrc.length === n) {
+    if (layeredNodePts && layeredNodePts.length === n) {
+      for (const q of layeredNodePts) {
+        const pr = lenOf(q);
+        this.nodeLen.push(pr.L);
+        pts.push(atLen(pr.L));
+      }
+    } else if (nodeSrc && nodeSrc.length === n) {
       for (const np of nodeSrc) {
         const q = toWorld(np); // bg.x already includes the sideways shift
         const pr = lenOf(q);
@@ -159,8 +177,8 @@ export class MapScene extends Phaser.Scene {
     for (let L = 0; L <= total + 0.1; L += 17) {
       const p = atLen(L);
       if (pts.some((q, qi) => Math.hypot(q.x - p.x, q.y - p.y) < (qi === n - 1 ? 44 : 29))) continue; // never under a node
-      const glow = this.add.image(p.x, p.y, "glow").setDisplaySize(20, 20).setTint(0xffc94a).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
-      const img = this.add.image(p.x, p.y, "mapdot");
+      const glow = this.add.image(p.x, p.y, "glow").setDisplaySize(20, 20).setTint(0xffc94a).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setDepth(10);
+      const img = this.add.image(p.x, p.y, "mapdot").setDepth(10);
       this.dots.push({ L, img, glow });
     }
     this.lightDots(litTo);
@@ -193,7 +211,7 @@ export class MapScene extends Phaser.Scene {
     if (ci >= 0) {
       // medallion centred over its node; the pin tip touches the node's top edge
       const nr = LEVELS[ci].boss ? 38 : 25;
-      const marker = this.add.container(cur.x, cur.y - nr - 30 - (LEVELS[ci].boss ? 18 : 0));
+      const marker = this.add.container(cur.x, cur.y - nr - 30 - (LEVELS[ci].boss ? 18 : 0)).setDepth(18);
       this.marker = marker;
       const ring = this.add.image(0, 0, "iconbtn").setDisplaySize(44, 44);
       const face = this.add.image(0, 0, circleTexture(this, "hero_lumi")).setDisplaySize(31, 31);
@@ -362,7 +380,7 @@ export class MapScene extends Phaser.Scene {
     if (auto) { const d = levelById(auto); if (d && d.id <= save.unlocked) this.time.delayedCall(350, () => this.openPopup(d)); }
   }
 
-  update(time: number, delta: number) { settleCam(this); this.updateAmbience(time, delta); }
+  update(time: number, delta: number) { settleCam(this); if (this.layeredMap) this.layeredMap.update(time, delta, this.scrollY, this.v.H); this.updateAmbience(time, delta); }
 
   private arrowBtn(x: number, y: number, w: number, label: string, cb: () => void) {
     return button(this, x, y, w, 32, label, cb, "purple", 13);
@@ -418,7 +436,7 @@ export class MapScene extends Phaser.Scene {
     const boss = !!def.boss;
     const r = boss ? 38 : 25;
     this.nodes.push({ x, y, id: def.id, r });
-    const c = this.add.container(x, y);
+    const c = this.add.container(x, y).setDepth(14);
     const sh = this.add.image(2, 6, "glow").setDisplaySize(r * 2.6, r * 1.2).setTint(0x000000).setAlpha(0.6);
     c.add(sh);
     if (boss) {
@@ -461,8 +479,7 @@ export class MapScene extends Phaser.Scene {
       this.nodeStars.set(def.id, stars);
     }
     if (isCurrent) {
-      const glow = this.add.image(x, y, "glow").setDisplaySize(r * 3.4, r * 3.4).setTint(0xffe08a).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.7);
-      this.children.moveBelow(glow as any, c as any);
+      const glow = this.add.image(x, y, "glow").setDisplaySize(r * 3.4, r * 3.4).setTint(0xffe08a).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.7).setDepth(13);
       this.tweens.add({ targets: glow, alpha: 0.2, scale: glow.scale * 1.2, duration: 900, yoyo: true, repeat: -1 });
       this.tweens.add({ targets: c, scale: 1.08, duration: 700, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     }
@@ -470,7 +487,7 @@ export class MapScene extends Phaser.Scene {
 
   private makeChest(x: number, y: number, id: string, need: number) {
     const state = chestState(id);
-    const c = this.add.container(x, y);
+    const c = this.add.container(x, y).setDepth(14);
     const glow = this.add.image(0, 0, "glow").setDisplaySize(110, 110).setTint(0xffd36b).setBlendMode(Phaser.BlendModes.ADD).setAlpha(state === "ready" ? 0.8 : 0);
     const img = this.add.image(0, 0, state === "open" ? "chest_open" : "chest").setDisplaySize(state === "open" ? 50 : 56, state === "open" ? 50 : 48);
     if (state === "locked") img.setTint(0x8a8090);
