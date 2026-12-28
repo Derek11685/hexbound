@@ -58,12 +58,219 @@ export function button(scene: Phaser.Scene, x: number, y: number, w: number, h: 
   return c;
 }
 
+
+type XY = [number, number];
+type ForgedKind = "pause" | "gear" | "back" | "sword" | "menu";
+
+/** Cached high-resolution metalwork; coordinates match the original 16-unit icon radius. */
+function forgedIcon(scene: Phaser.Scene, kind: ForgedKind): string {
+  const key = "hud_forged_" + kind;
+  if (scene.textures.exists(key)) return key;
+  const SIZE = 384, EXTENT = 36.8, K = SIZE / EXTENT;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = SIZE;
+  const ctx = canvas.getContext("2d")!;
+  ctx.translate(SIZE / 2, SIZE / 2);
+  ctx.scale(K, K);
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+
+  const trace = (pts: XY[], close = true) => {
+    ctx.beginPath();
+    pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    if (close) ctx.closePath();
+  };
+  const fill = (pts: XY[], color: string | CanvasGradient) => { trace(pts); ctx.fillStyle = color; ctx.fill(); };
+  const line = (pts: XY[], color: string | CanvasGradient, width: number) => {
+    trace(pts, false); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
+  };
+  const circle = (x: number, y: number, r: number) => { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); };
+  const gold = (top = -11, bottom = 11) => {
+    const g = ctx.createLinearGradient(-5, top, 5, bottom);
+    g.addColorStop(0, "#fff0c2");
+    g.addColorStop(0.16, "#f1cb78");
+    g.addColorStop(0.36, "#e6b85c");
+    g.addColorStop(0.52, "#b98532");
+    g.addColorStop(0.64, "#d9a64b");
+    g.addColorStop(0.84, "#9e6d22");
+    g.addColorStop(1, "#4a2e0b");
+    return g;
+  };
+  const polar = (r: number, a: number): XY => [Math.cos(a) * r, Math.sin(a) * r];
+
+  // Replace the decorative star and laurel behind control glyphs with a dark recessed interior.
+  // The original painted frame and its inward-pointing ornaments remain visible.
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(0, 0, 12.45, 0, Math.PI * 2);
+  ctx.clip();
+  const interior = ctx.createRadialGradient(-3, -4, 0, -3, -4, 17);
+  interior.addColorStop(0, "#2b1d3d");
+  interior.addColorStop(0.55, "#1b122b");
+  interior.addColorStop(1, "#0b0916");
+  ctx.fillStyle = interior;
+  ctx.fillRect(-13, -13, 26, 26);
+  ctx.restore();
+
+  // Restore the frame's top and bottom gold points over the recessed interior.
+  const source = scene.textures.get("iconbtn").getSourceImage() as CanvasImageSource;
+  const ornaments: XY[][] = [
+    [[0, -10.95], [1.65, -13], [-1.65, -13]],
+    [[0, 11.45], [2.1, 13], [-2.1, 13]],
+  ];
+  for (const pts of ornaments) {
+    ctx.save();
+    trace(pts); ctx.clip();
+    ctx.drawImage(source, -EXTENT / 2, -EXTENT / 2, EXTENT, EXTENT);
+    ctx.restore();
+  }
+
+  const forge = (pts: XY[]) => {
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.95)";
+    ctx.shadowBlur = 1.25 * K;
+    ctx.shadowOffsetX = 0.35 * K;
+    ctx.shadowOffsetY = 0.85 * K;
+    trace(pts);
+    ctx.strokeStyle = "#160c08";
+    ctx.lineWidth = 1.05;
+    ctx.stroke();
+    ctx.fillStyle = "#4a2e0b";
+    ctx.fill();
+    ctx.restore();
+
+    // Extruded lower edge gives the metal a little physical depth.
+    ctx.save();
+    ctx.translate(0.12, 0.48);
+    fill(pts, "#5b370f");
+    ctx.restore();
+    fill(pts, gold());
+
+    let area = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      area += a[0] * b[1] - b[0] * a[1];
+    }
+    const sign = area >= 0 ? 1 : -1;
+    ctx.save();
+    trace(pts); ctx.clip();
+    ctx.lineCap = "butt";
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
+      const nx = sign * dy / len, ny = -sign * dx / len;
+      const light = -0.45 * nx - 0.89 * ny;
+      const color = light > 0.45 ? "#fff0c2" : light > 0 ? "#efc875" : light > -0.45 ? "#9e6d22" : "#4a2e0b";
+      line([a, b], color, 1.35);
+    }
+    ctx.restore();
+  };
+
+  if (kind === "pause") {
+    for (const cx of [-4.85, 4.85]) {
+      const p = (pts: XY[]): XY[] => pts.map(([x, y]) => [x + cx, y]);
+      // Gothic pillar: pointed cap, projecting capitals, tapered shaft and stepped plinth.
+      forge(p([
+        [0, -10.7], [1.65, -8.65], [3.35, -7.85], [3.35, -6.45],
+        [2.35, -5.55], [2.65, 5.65], [3.35, 6.35], [3.35, 7.55],
+        [3.65, 8.15], [3.65, 9.65], [2.9, 10.15], [-2.9, 10.15],
+        [-3.65, 9.65], [-3.65, 8.15], [-3.35, 7.55], [-3.35, 6.35],
+        [-2.65, 5.65], [-2.35, -5.55], [-3.35, -6.45], [-3.35, -7.85], [-1.65, -8.65]
+      ]));
+      fill(p([[0, -9.8], [0, 5.65], [-1.65, 5.65], [-1.5, -5.55]]), gold(-10, 10));
+      fill(p([[0, -9.8], [2.45, -7.5], [1.5, -5.55], [1.8, 5.65], [0, 5.65]]), "#a8752b");
+      line(p([[-0.25, -4.9], [-0.25, 4.9]]), "#ffe6a6", 0.48);
+      forge(p([[-3.25, -7.75], [3.25, -7.75], [3.25, -6.65], [2.35, -5.65], [-2.35, -5.65], [-3.25, -6.65]]));
+      forge(p([[-2.65, 5.65], [2.65, 5.65], [3.5, 7.0], [3.5, 8.05], [-3.5, 8.05], [-3.5, 7.0]]));
+      line(p([[-2.8, 9.2], [2.8, 9.2]]), "#6f4615", 0.45);
+      // Small engraved diamond on each shaft.
+      fill(p([[0, -1.65], [1.05, 0], [0, 1.65], [-1.05, 0]]), "#4a2e0b");
+      fill(p([[0, -1.1], [0.55, 0], [0, 0.8], [-0.55, 0]]), "#e6b85c");
+    }
+  } else if (kind === "gear") {
+    const pts: XY[] = [];
+    for (let i = 0; i < 8; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 4;
+      const tooth: XY[] = [[8.45, -22.5], [8.45, -15], [10.65, -10.5], [11.25, -7.5], [11.25, 7.5], [10.65, 10.5], [8.45, 15], [8.45, 22.5]];
+      for (const [r, deg] of tooth) pts.push(polar(r, a + deg * Math.PI / 180));
+    }
+    forge(pts);
+    // Embossed outer ring and recessed arcane channels.
+    circle(0, 0, 7.25);
+    ctx.fillStyle = "#3b250e"; ctx.fill();
+    circle(0, 0, 6.65);
+    const ring = ctx.createLinearGradient(-6, -7, 6, 7);
+    ring.addColorStop(0, "#fff0c2"); ring.addColorStop(0.25, "#e6b85c");
+    ring.addColorStop(0.55, "#9e6d22"); ring.addColorStop(0.78, "#d8aa50"); ring.addColorStop(1, "#4a2e0b");
+    ctx.fillStyle = ring; ctx.fill();
+    circle(0, 0, 5.25);
+    const recess = ctx.createRadialGradient(0, 0, 1, 0, 0, 5.8);
+    recess.addColorStop(0, "#39204f"); recess.addColorStop(0.65, "#190e27"); recess.addColorStop(1, "#0b0712");
+    ctx.fillStyle = recess; ctx.fill();
+
+    // Four forged spokes connect the hub to the rim.
+    for (let i = 0; i < 4; i++) {
+      const a = -Math.PI / 4 + i * Math.PI / 2;
+      const rot = (x: number, y: number): XY => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+      fill([rot(2.4, -1.4), rot(6.1, -1.95), rot(6.1, 1.95), rot(2.4, 1.4)], gold(-7, 7));
+    }
+    for (let i = 0; i < 8; i++) {
+      const [x, y] = polar(7.75, -Math.PI / 2 + i * Math.PI / 4);
+      circle(x, y, 0.43); ctx.fillStyle = "#5c390f"; ctx.fill();
+      circle(x - 0.1, y - 0.12, 0.25); ctx.fillStyle = "#ffe9ae"; ctx.fill();
+    }
+    circle(0, 0, 3.65); ctx.fillStyle = "#160c08"; ctx.fill();
+    circle(0, 0, 3.2); ctx.fillStyle = gold(-3.2, 3.2); ctx.fill();
+    circle(0, 0, 2.4); ctx.fillStyle = "#25102f"; ctx.fill();
+
+    ctx.save();
+    ctx.shadowColor = "#b45cff"; ctx.shadowBlur = 1.6 * K;
+    const gem: XY[] = [[0, -2.35], [1.85, -0.65], [1.45, 1.4], [0, 2.35], [-1.45, 1.4], [-1.85, -0.65]];
+    fill(gem, "#a855e8");
+    ctx.restore();
+    fill([[0, -2.35], [1.85, -0.65], [0, 0]], "#d9a0ff");
+    fill([[0, -2.35], [0, 0], [-1.85, -0.65]], "#f0c9ff");
+    fill([[-1.85, -0.65], [0, 0], [-1.45, 1.4]], "#a34cde");
+    fill([[-1.45, 1.4], [0, 0], [0, 2.35]], "#67239e");
+    fill([[0, 2.35], [0, 0], [1.45, 1.4]], "#48166f");
+    fill([[1.45, 1.4], [0, 0], [1.85, -0.65]], "#8538c4");
+  } else if (kind === "back") {
+    // A broad medieval arrow with a split, spear-like tail.
+    forge([
+      [-10.7, 0], [-0.65, -9.65], [0.25, -9.25], [-0.15, -3.55],
+      [6.65, -3.15], [9.75, -5.05], [8.65, 0], [9.75, 5.05],
+      [6.65, 3.15], [-0.15, 3.55], [0.25, 9.25], [-0.65, 9.65]
+    ]);
+    fill([[-9.8, 0], [-0.65, -8.65], [-0.85, 0]], "#f0ca78");
+    fill([[-9.8, 0], [-0.85, 0], [-0.65, 8.65]], "#a57227");
+    fill([[-0.85, -2.65], [7.0, -2.35], [8.65, -3.55], [7.85, 0], [-0.85, 0]], gold(-5, 5));
+    fill([[-0.85, 0], [7.85, 0], [8.65, 3.55], [7.0, 2.35], [-0.85, 2.65]], "#9e6d22");
+    line([[-9.65, 0], [7.65, 0]], "#ffe9b0", 0.48);
+    line([[-0.65, -8.5], [-0.9, -3.1]], "#fff0c2", 0.45);
+  } else if (kind === "sword") {
+    forge([[0, -11.5], [2.2, -7.8], [1.7, 3.8], [-1.7, 3.8], [-2.2, -7.8]]);
+    line([[0, -10.5], [0, 3.8]], "#fff0c2", 0.55);
+    forge([[-1.3, 4.5], [1.3, 4.5], [1.3, 9.5], [0, 11], [-1.3, 9.5]]);
+    forge([[-7.2, 2.2], [-4.8, 3.5], [4.8, 3.5], [7.2, 2.2], [6.2, 5.6], [-6.2, 5.6]]);
+  } else {
+    for (const y of [-6.5, 0, 6.5]) {
+      forge([[-9, y], [-6.5, y - 1.8], [6.5, y - 1.8], [9, y], [6.5, y + 1.8], [-6.5, y + 1.8]]);
+    }
+  }
+
+  const tex = scene.textures.addCanvas(key, canvas)!;
+  tex.setFilter(Phaser.Textures.FilterMode.LINEAR);
+  return key;
+}
+
 /** Round painted gold icon button. draw() paints a vector icon at the origin, or pass an image key. */
 export function iconButton(scene: Phaser.Scene, x: number, y: number, r: number, draw: ((g: Phaser.GameObjects.Graphics) => void) | string, onClick: () => void) {
   const c = scene.add.container(x, y);
   const bg = scene.add.image(0, 0, "iconbtn").setDisplaySize(r * 2.3, r * 2.3);
   let icon: Phaser.GameObjects.Graphics | Phaser.GameObjects.Image;
+  const forged = typeof draw === "string" ? undefined : forgedKinds.get(draw);
   if (typeof draw === "string") icon = scene.add.image(0, 0, draw).setDisplaySize(r * 1.5, r * 1.5);
+  else if (forged) icon = scene.add.image(0, 0, forgedIcon(scene, forged)).setDisplaySize(r * 2.3, r * 2.3);
   else { icon = scene.add.graphics(); draw(icon as Phaser.GameObjects.Graphics); icon.setScale(r / 16); }
   c.add([bg, icon]);
   c.setSize(r * 2.3, r * 2.3);
@@ -96,6 +303,12 @@ export function drawBars(g: Phaser.GameObjects.Graphics) {
   g.fillStyle(0xf7e7c0, 1);
   for (const y of [-6, 0, 6]) g.fillRoundedRect(-8, y - 1.5, 16, 3, 1.5);
 }
+/** Pause symbol: two forged gothic pillars. */
+export function drawPause(g: Phaser.GameObjects.Graphics) {
+  g.fillStyle(GOLD, 1);
+  g.fillRect(-7.5, -8, 5.5, 16);
+  g.fillRect(2, -8, 5.5, 16);
+}
 export function drawBack(g: Phaser.GameObjects.Graphics) {
   g.lineStyle(3, 0xf7e7c0, 1);
   g.beginPath(); g.moveTo(3, -7); g.lineTo(-4, 0); g.lineTo(3, 7); g.strokePath();
@@ -106,6 +319,11 @@ export function drawSword(g: Phaser.GameObjects.Graphics) {
   g.fillTriangle(-1.5, -10, 1.5, -10, 0, -13);
   g.fillRect(-6, 4, 12, 2.5); g.fillRect(-1.2, 6.5, 2.4, 5);
 }
+
+
+const forgedKinds = new Map<(g: Phaser.GameObjects.Graphics) => void, ForgedKind>([
+  [drawPause, "pause"], [drawGear, "gear"], [drawBack, "back"], [drawSword, "sword"], [drawBars, "menu"],
+]);
 
 /** Dim overlay + painted modal frame; returns the container and inner rect. */
 export function modal(scene: Phaser.Scene, W: number, H: number, pw: number, ph: number, layer?: Phaser.GameObjects.Layer) {
