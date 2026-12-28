@@ -37,6 +37,9 @@ export class MapScene extends Phaser.Scene {
   /** Test/debug: what the last win-return animation did. */
   winReturnState: { from: number; to: number; moved: boolean; toast: boolean; starsPopped: number } | null = null;
   private chapter = 1;
+  /** map-replay-scroll: level just played (returned from LevelScene); anchor here unless the win advanced the frontier */
+  private focusLevel: number | null = null;
+  private advancedFrontier = false;
   private layeredMap: LayeredMapHandle | null = null;
   private roadAt: ((L: number) => Phaser.Math.Vector2) | null = null;
   private nodeLen: number[] = [];
@@ -46,11 +49,13 @@ export class MapScene extends Phaser.Scene {
   private passDot?: Phaser.GameObjects.Arc;
   constructor() { super("Map"); }
 
-  init(data: { chapter?: number; autostart?: number; winReturn?: WinReturn }) {
+  init(data: { chapter?: number; autostart?: number; winReturn?: WinReturn; focusLevel?: number; advanced?: boolean }) {
     const maxCh = maxChapter(save.unlocked);
     this.chapter = Math.max(1, Math.min(maxCh, data?.chapter ?? save.chapter ?? 1) || 1);
     (this as any).autostart = data?.autostart;
     this.winReturn = data?.winReturn ?? null;
+    this.focusLevel = typeof data?.focusLevel === "number" && data.focusLevel !== DAILY_ID ? data.focusLevel : null;
+    this.advancedFrontier = !!data?.advanced;
     this.winReturnState = null;
   }
 
@@ -173,6 +178,8 @@ export class MapScene extends Phaser.Scene {
     this.ensureDot();
     const unlockedUpTo = save.unlocked;
     const curIdx0 = LEVELS.findIndex((l) => l.id === Math.min(unlockedUpTo, LEVELS[n - 1].id));
+    // map-replay-scroll: returning from a level that did not unlock a new highest level -> anchor on the played level
+    const stayIdx = this.focusLevel !== null && !this.advancedFrontier ? LEVELS.findIndex((l) => l.id === this.focusLevel) : -1;
     const litTo = curIdx0 >= 0 ? this.nodeLen[curIdx0] : 0;
     for (let L = 0; L <= total + 0.1; L += 17) {
       const p = atLen(L);
@@ -360,7 +367,8 @@ export class MapScene extends Phaser.Scene {
     // scrolling
     const lowY = Math.max(...pts.map((p) => p.y));
     this.scrollMax = Math.max(WH - H, lowY - (H - Math.max(this.v.bottom, 10) - 150));
-    this.scrollY = Phaser.Math.Clamp(cur.y - H * 0.55, 0, this.scrollMax);
+    const anchor = stayIdx >= 0 ? pts[stayIdx] : cur;
+    this.scrollY = Phaser.Math.Clamp(anchor.y - H * 0.55, 0, this.scrollMax);
     this.applyScroll();
     let downY = 0, startScroll = 0, moved = 0, vel = 0, lastY = 0, dragging = false;
     this.input.on("pointerdown", (p: Phaser.Input.Pointer) => { if (this.popup) return; dragging = true; downY = p.y; lastY = p.y; startScroll = this.scrollY; moved = 0; vel = 0; });
@@ -586,7 +594,9 @@ export class MapScene extends Phaser.Scene {
     // walk the marker from the completed node to the current (next) node when both are on this map
     const marker = this.marker;
     const ti = LEVELS.findIndex((l) => l.id === state.to);
-    if (marker && fi >= 0 && ti >= 0 && ti !== fi && !wr.daily) {
+    // map-replay-scroll: replaying an already-completed level must not walk the camera up to the furthest level
+    const replayStay = this.focusLevel !== null && !this.advancedFrontier;
+    if (marker && fi >= 0 && ti >= 0 && ti !== fi && !wr.daily && !replayStay) {
       const from = pts[fi], to = pts[ti];
       const fy = from.y - this.markerOffset(LEVELS[fi]), ty = to.y - this.markerOffset(LEVELS[ti]);
       this.tweens.killTweensOf(marker);
