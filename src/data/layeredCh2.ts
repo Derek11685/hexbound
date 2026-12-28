@@ -83,4 +83,9 @@ export const LAYERED_CH2: LayeredChapterDef = {
     { nx: 0.8400, ny: 0.4050, h: 95, w: 28 },
   ],
   bossAura: { nx: 0.5000, ny: 0.0486, r: 230, tint: 0x38d8ff },
+  // Arch/tunnel roofs the road passes under: trail dots are occluded in these ny bands
+  archBands: [
+    [0.2510, 0.2680], // Ice & rock waterfall archway between L71 and L72
+    [0.9505, 0.9630], // Frostgate timber-and-stone archway between L41 and L42
+  ],
 };

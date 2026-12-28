@@ -187,6 +187,8 @@ export class MapScene extends Phaser.Scene {
     for (let L = 0; L <= total + 0.1; L += 17) {
       const p = atLen(L);
       if (pts.some((q, qi) => Math.hypot(q.x - p.x, q.y - p.y) < (qi === n - 1 ? 44 : 29))) continue; // never under a node
+      const nyDot = p.y / WH;
+      if (ldef?.archBands?.some(([y0, y1]) => nyDot >= y0 && nyDot <= y1)) continue; // pass cleanly under painted arches
       const glow = this.add.image(p.x, p.y, "glow").setDisplaySize(20, 20).setTint(0xffc94a).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setDepth(10);
       const img = this.add.image(p.x, p.y, "mapdot").setDepth(10);
       this.dots.push({ L, img, glow });
