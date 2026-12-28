@@ -270,37 +270,42 @@ export function addRaggedWebTrim(scene: Phaser.Scene, layer: Phaser.GameObjects.
 }
 
 export function addJaggedIceTrim(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer, r: Rect) {
-  makeTrim(scene, layer, r, "ice", (c, W, H) => {
+  makeTrim(scene, layer, r, "ice_bright", (c, W, H) => {
     const E = edges(W, H);
+    const fill = (pts: P[], color: string | CanvasGradient) => { poly(c, pts, true); c.fillStyle = color; c.fill(); };
 
-    // Faceted, chipped crystal. Base sits on the stone; tip is a sharp irregular point.
-    const shard = (base: P, angle: number, len: number, width: number, rnd: () => number, alpha = 1) => {
+    // A chipped, three-dimensional crystal with a bright ridge and a dark separating outline.
+    const shard = (base: P, angle: number, len: number, width: number, rnd: () => number) => {
       const dx = Math.cos(angle), dy = Math.sin(angle), nx = -dy, ny = dx;
-      const skew = (rnd() - 0.5) * width * 0.8;
+      const skew = (rnd() - 0.5) * width * 0.7;
       const pt = (l: number, w: number): P => [base[0] + dx * l + nx * w, base[1] + dy * l + ny * w];
       const a = pt(-1, -width * 0.48);
-      const b = pt(len * (0.48 + rnd() * 0.2), -width * (0.4 + rnd() * 0.15));
+      const b = pt(len * (0.48 + rnd() * 0.2), -width * (0.42 + rnd() * 0.12));
       const tip = pt(len, skew);
-      const d = pt(len * (0.62 + rnd() * 0.17), width * (0.35 + rnd() * 0.18));
+      const d = pt(len * (0.62 + rnd() * 0.17), width * (0.38 + rnd() * 0.15));
       const e = pt(-1.5, width * 0.5);
-      const ridge0 = pt(0, -width * 0.05);
-      const ridge1 = pt(len * 0.68, skew * 0.5 - width * 0.08);
-      c.save(); c.globalAlpha = alpha;
-      c.save(); c.translate(0.5, 0.8); poly(c, [a, b, tip, d, e], true); c.fillStyle = "rgba(2,8,18,0.72)"; c.fill(); c.restore();
+      const ridge0 = pt(0, -width * 0.06);
+      const ridge1 = pt(len * 0.65, skew * 0.5 - width * 0.1);
+      const outline = [a, b, tip, d, e];
+      c.save();
+      c.save(); c.translate(0.45, 0.75);
+      poly(c, outline, true); c.fillStyle = "rgba(2,10,25,0.85)"; c.strokeStyle = "rgba(2,10,25,0.85)"; c.lineWidth = 1.8; c.fill(); c.stroke();
+      c.restore();
+
       const g = c.createLinearGradient(base[0], base[1], tip[0], tip[1]);
-      g.addColorStop(0, "rgba(65,119,151,0.96)"); g.addColorStop(0.55, "rgba(137,190,213,0.96)"); g.addColorStop(1, "rgba(222,243,247,0.98)");
-      poly(c, [a, b, tip, ridge1, ridge0], true); c.fillStyle = g; c.fill();
+      g.addColorStop(0, "#70c9f2"); g.addColorStop(0.48, "#c4f2ff"); g.addColorStop(1, "#ffffff");
+      fill([a, b, tip, ridge1, ridge0], g);
       const g2 = c.createLinearGradient(base[0], base[1], tip[0], tip[1]);
-      g2.addColorStop(0, "rgba(29,65,96,0.96)"); g2.addColorStop(0.6, "rgba(65,124,160,0.96)"); g2.addColorStop(1, "rgba(143,198,220,0.96)");
-      poly(c, [ridge0, ridge1, tip, d, e], true); c.fillStyle = g2; c.fill();
-      poly(c, [b, tip, ridge1], true); c.fillStyle = "rgba(211,235,240,0.82)"; c.fill();
-      poly(c, [a, b, tip, d, e], true); c.strokeStyle = "rgba(12,29,46,0.85)"; c.lineWidth = 0.65; c.stroke();
-      poly(c, [b, tip]); c.strokeStyle = "rgba(226,243,246,0.9)"; c.lineWidth = 0.55; c.stroke();
-      poly(c, [ridge0, ridge1, tip]); c.strokeStyle = "rgba(190,224,235,0.65)"; c.lineWidth = 0.4; c.stroke();
-      if (len > 9) {
+      g2.addColorStop(0, "#217dbb"); g2.addColorStop(0.55, "#39a9e3"); g2.addColorStop(1, "#a5e5ff");
+      fill([ridge0, ridge1, tip, d, e], g2);
+      fill([b, tip, ridge1], "rgba(255,255,255,0.92)");
+      poly(c, outline, true); c.strokeStyle = "rgba(7,39,72,0.95)"; c.lineWidth = 0.75; c.stroke();
+      poly(c, [a, b, tip]); c.strokeStyle = "rgba(245,254,255,0.98)"; c.lineWidth = 0.7; c.stroke();
+      poly(c, [ridge0, ridge1, tip]); c.strokeStyle = "rgba(255,255,255,0.9)"; c.lineWidth = 0.55; c.stroke();
+      if (len > 10) {
         const f = len * (0.3 + rnd() * 0.2);
-        poly(c, [pt(f, -width * 0.35), pt(f + 1.2, 0), pt(f - 0.4, width * 0.3)]);
-        c.strokeStyle = "rgba(210,235,242,0.55)"; c.lineWidth = 0.4; c.stroke();
+        poly(c, [pt(f, -width * 0.35), pt(f + 1.3, 0), pt(f - 0.5, width * 0.3)]);
+        c.strokeStyle = "rgba(20,105,164,0.7)"; c.lineWidth = 0.55; c.stroke();
       }
       c.restore();
     };
@@ -311,130 +316,110 @@ export function addJaggedIceTrim(scene: Phaser.Scene, layer: Phaser.GameObjects.
         const o = e.at(0, 0), p = e.at(du, dv);
         return Math.atan2(p[1] - o[1], p[0] - o[0]);
       };
-
-      // Broken patches of dark, rough frozen crust. Bare weathered stone remains between them.
-      let u = 8 + rnd() * 8;
+      let u = 9 + rnd() * 8;
       const patches: [number, number][] = [];
-      while (u < e.len - 15) {
-        const len = Math.min(e.len - 8 - u, 18 + rnd() * 48);
+      while (u < e.len - 18) {
+        const len = Math.min(e.len - 9 - u, 24 + rnd() * 43);
         patches.push([u, u + len]);
-        u += len + 5 + rnd() * 20;
+        u += len + 7 + rnd() * 15;
       }
 
       patches.forEach(([s0, s1], pi) => {
         const top: P[] = [], bottom: P[] = [];
-        const depth = 8 + rnd() * 7;
-        for (let x = s0; x <= s1; x += 2 + rnd() * 3.5) {
+        const depth = 9 + rnd() * 5;
+        for (let x = s0; x < s1; x += 3 + rnd() * 4) {
           const t = (x - s0) / Math.max(1, s1 - s0);
-          const env = Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, t))), 0.55);
-          top.push(e.at(x, 0.5 + rnd() * 3 + (1 - env) * 3));
-          bottom.push(e.at(x, 4 + env * depth * (0.55 + rnd() * 0.45)));
+          const env = Math.pow(Math.sin(Math.PI * t), 0.45);
+          top.push(e.at(x, 1 + rnd() * 2.5 + (1 - env) * 2));
+          bottom.push(e.at(x, 4 + env * depth * (0.6 + rnd() * 0.4)));
         }
-        if (top.length > 1) {
-          poly(c, [...top, ...bottom.slice().reverse()], true);
-          const o = e.at(s0, 0), p = e.at(s0, 16);
-          const g = c.createLinearGradient(o[0], o[1], p[0], p[1]);
-          g.addColorStop(0, "rgba(119,158,177,0.72)"); g.addColorStop(0.45, "rgba(55,96,124,0.68)"); g.addColorStop(1, "rgba(30,62,88,0.35)");
-          c.fillStyle = g; c.fill();
+        top.push(e.at(s1, 5)); bottom.push(e.at(s1, 5.5));
+        const crust = [...top, ...bottom.slice().reverse()];
+        const o = e.at(s0, 0), p = e.at(s0, 16);
+        const g = c.createLinearGradient(o[0], o[1], p[0], p[1]);
+        g.addColorStop(0, "rgba(190,239,255,0.94)");
+        g.addColorStop(0.4, "rgba(92,190,235,0.88)");
+        g.addColorStop(1, "rgba(40,137,204,0.78)");
+        fill(crust, g);
+        poly(c, crust, true); c.strokeStyle = "rgba(6,35,65,0.9)"; c.lineWidth = 0.85; c.stroke();
+
+        // Broken glass plates within each frozen patch.
+        for (let x = s0 + 2; x < s1 - 5; x += 7 + rnd() * 8) {
+          const l = Math.min(s1 - x, 6 + rnd() * 9);
+          const v = 2.5 + rnd() * 3;
+          fill([e.at(x, v), e.at(x + l * 0.65, v - 1), e.at(x + l, v + 4), e.at(x + l * 0.3, Math.min(14, v + 6 + rnd() * 3))],
+            rnd() < 0.5 ? "rgba(225,249,255,0.65)" : "rgba(40,145,211,0.48)");
         }
 
-        // Branching fracture veins.
-        const crack = (x: number, v: number, length: number, branch: number) => {
-          const pts: P[] = [e.at(x, v)];
-          let cx = x, cv = v;
-          const steps = Math.max(3, Math.round(length / 4));
-          for (let i = 0; i < steps; i++) {
-            cx += length / steps;
-            cv = Math.max(1.5, Math.min(18, cv + (rnd() - 0.48) * 5.5));
-            pts.push(e.at(cx, cv));
-            if (branch > 0 && rnd() < 0.32) {
-              const sign = rnd() < 0.5 ? -1 : 1;
-              const b1 = e.at(cx + 2 + rnd() * 3, Math.max(1, Math.min(20, cv + sign * (2 + rnd() * 3))));
-              const b2 = e.at(cx + 5 + rnd() * 5, Math.max(1, Math.min(21, cv + sign * (3 + rnd() * 4))));
-              poly(c, [e.at(cx, cv), b1, b2]); c.strokeStyle = "rgba(157,199,216,0.55)"; c.lineWidth = 0.4; c.stroke();
-            }
-          }
-          poly(c, pts); c.strokeStyle = "rgba(5,15,28,0.75)"; c.lineWidth = 1.45; c.stroke();
-          poly(c, pts); c.strokeStyle = "rgba(174,211,224," + (0.55 + rnd() * 0.3) + ")"; c.lineWidth = 0.55; c.stroke();
-        };
-        crack(s0 - 3, 4 + rnd() * 5, s1 - s0 + 5, 1);
-        if (s1 - s0 > 35) crack(s0 + 8, 10 + rnd() * 3, (s1 - s0) * 0.55, 0);
-
-        // Hoarfrost: angular grit and tiny feathered needles.
-        const count = Math.round((s1 - s0) * 2.2);
-        for (let i = 0; i < count; i++) {
-          const x = s0 + rnd() * (s1 - s0);
-          const v = 0.5 + Math.pow(rnd(), 1.35) * (depth + 3);
-          const p = e.at(x, v), s = 0.25 + Math.pow(rnd(), 2) * 1.05;
-          c.fillStyle = rnd() < 0.2 ? "rgba(30,58,80,0.7)" : "rgba(190,218,228," + (0.25 + rnd() * 0.6) + ")";
-          poly(c, [[p[0] - s, p[1]], [p[0] + s * 0.2, p[1] - s * 0.8], [p[0] + s, p[1] + s * 0.2], [p[0] - s * 0.3, p[1] + s * 0.7]], true);
-          c.fill();
-        }
-        for (let i = 0; i < (s1 - s0) / 5; i++) {
-          const x = s0 + rnd() * (s1 - s0), v = 2 + rnd() * 9;
-          const sign = rnd() < 0.5 ? -1 : 1;
-          const l = 2 + rnd() * 4;
-          const a = e.at(x, v), b = e.at(x + sign * l, Math.min(19, v + l * (0.3 + rnd() * 0.7)));
-          poly(c, [a, b]); c.strokeStyle = "rgba(202,226,233," + (0.35 + rnd() * 0.4) + ")"; c.lineWidth = 0.4; c.stroke();
-          const m: P = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-          poly(c, [m, [m[0] + (rnd() - 0.5) * 3, m[1] - 1.5]]); c.stroke();
+        const pts: P[] = [];
+        for (let x = s0 + 2; x <= s1 - 2; x += 5 + rnd() * 4) pts.push(e.at(x, 5 + rnd() * 6));
+        if (pts.length > 1) {
+          poly(c, pts); c.strokeStyle = "rgba(12,75,126,0.85)"; c.lineWidth = 1.35; c.stroke();
+          poly(c, pts); c.strokeStyle = "rgba(239,253,255,0.92)"; c.lineWidth = 0.6; c.stroke();
         }
 
-        // Small crystal clusters, mostly leaning along the rim.
-        if (pi % 2 === 0 || rnd() < 0.55) {
-          const x = s0 + (s1 - s0) * (0.25 + rnd() * 0.5);
-          const sign = rnd() < 0.5 ? -1 : 1;
-          const n = 2 + Math.floor(rnd() * 3);
-          for (let i = 0; i < n; i++) {
-            const along = sign * (0.65 + rnd() * 0.7);
-            const inward = 0.15 + rnd() * 0.55;
-            shard(e.at(x + (i - 1) * 3.2, 3 + rnd() * 5), dirAngle(along, inward), 6 + rnd() * (i === 1 ? 11 : 6), 3.2 + rnd() * 3.2, rnd);
-          }
+        // Crystal clusters lean along the rim, with uneven sizes and bare stone between groups.
+        const x = s0 + (s1 - s0) * (0.2 + rnd() * 0.35);
+        const sign = rnd() < 0.5 ? -1 : 1;
+        const n = 3 + Math.floor(rnd() * 3);
+        for (let i = 0; i < n; i++) {
+          const along = sign * (0.8 + rnd() * 0.65);
+          const inward = (i % 3 === 1 ? -0.12 : 0.12) + rnd() * 0.3;
+          const len = 9 + rnd() * (i === 1 ? 11 : 7);
+          shard(e.at(x + i * 3.8, 5 + rnd() * 4), dirAngle(along, inward), len, 4.5 + rnd() * 3.5, rnd);
+        }
+        if (s1 - s0 > 40 || pi % 3 === 1) {
+          shard(e.at(s1 - 3, 10), dirAngle(-1, -0.28 - rnd() * 0.2), 10 + rnd() * 7, 4.5 + rnd() * 2, rnd);
+        }
+
+        for (let i = 0; i < (s1 - s0) / 3; i++) {
+          const q = e.at(s0 + rnd() * (s1 - s0), 1.5 + rnd() * 13);
+          const s = 0.3 + Math.pow(rnd(), 2) * 0.9;
+          c.fillStyle = "rgba(240,253,255," + (0.55 + rnd() * 0.45) + ")";
+          c.fillRect(q[0] - s / 2, q[1] - s / 2, s, s);
         }
       });
 
-      // Tiny irregular icicles hanging from the upper rim.
+      // Irregular icicles hang only from the upper rim, stopping short of the gems.
       if (si === 0) {
-        let x = 20 + rnd() * 8;
-        while (x < W - 18) {
-          const w = 1.8 + rnd() * 3.3;
-          const len = 3 + Math.pow(rnd(), 1.6) * 10.5;
-          const y = 8 + rnd() * 4;
-          const lean = (rnd() - 0.5) * 2.4;
-          const tip: P = [x + lean, Math.min(23, y + len)];
-          const pts: P[] = [[x - w / 2, y], [x - w * 0.32, y + len * 0.35], [x - w * 0.12 + lean * 0.3, y + len * 0.48], tip,
-            [x + w * 0.2 + lean * 0.4, y + len * 0.55], [x + w * 0.28, y + len * 0.42], [x + w / 2, y - 0.5]];
-          poly(c, pts, true);
+        let x = 22 + rnd() * 8;
+        while (x < W - 20) {
+          const w = 3 + rnd() * 3.8;
+          const len = 5 + Math.pow(rnd(), 1.4) * 9;
+          const y = 10 + rnd() * 2;
+          const lean = (rnd() - 0.5) * 2.2;
+          const tip: P = [x + lean, Math.min(22, y + len)];
+          const pts: P[] = [[x - w / 2, y], [x + w / 2, y - 0.5], [x + w * 0.25, y + len * 0.45], tip, [x - w * 0.3, y + len * 0.4]];
           const g = c.createLinearGradient(x - w / 2, y, x + w / 2, y);
-          g.addColorStop(0, "rgba(190,222,232,0.95)"); g.addColorStop(0.4, "rgba(112,164,190,0.95)"); g.addColorStop(1, "rgba(43,85,116,0.95)");
-          c.fillStyle = g; c.fill(); c.strokeStyle = "rgba(10,26,42,0.8)"; c.lineWidth = 0.5; c.stroke();
-          poly(c, [[x - w * 0.15, y + 1], tip]); c.strokeStyle = "rgba(220,239,243,0.75)"; c.lineWidth = 0.4; c.stroke();
-          x += w + (rnd() < 0.3 ? 13 + rnd() * 22 : 3 + rnd() * 12);
+          g.addColorStop(0, "#f5fdff"); g.addColorStop(0.4, "#a5e7ff"); g.addColorStop(1, "#319bd8");
+          fill(pts, g);
+          poly(c, pts, true); c.strokeStyle = "rgba(6,35,65,0.95)"; c.lineWidth = 0.7; c.stroke();
+          fill([[x - w * 0.3, y + 0.5], [x, y + 0.5], tip], "rgba(255,255,255,0.9)");
+          x += w + (rnd() < 0.3 ? 14 + rnd() * 22 : 4 + rnd() * 12);
         }
       }
-      // A few short frozen teeth below the bottom rim; the hero cards are only 6 units away.
+      // Short frozen teeth below the bottom rim preserve the gap above the hero cards.
       if (si === 2) {
         for (const f of [0.08, 0.13, 0.27, 0.43, 0.47, 0.68, 0.84, 0.91]) {
-          const x = W * f + (rnd() - 0.5) * 5, w = 2 + rnd() * 2.5, len = 1.8 + rnd() * 2.5;
-          poly(c, [[x - w / 2, H - 1], [x + (rnd() - 0.5), H + len], [x + w / 2, H - 1]], true);
-          c.fillStyle = "rgba(145,190,210,0.9)"; c.fill();
+          const x = W * f + (rnd() - 0.5) * 5, w = 2.5 + rnd() * 2.5, len = 1.8 + rnd() * 2.3;
+          const pts: P[] = [[x - w / 2, H - 1.5], [x + (rnd() - 0.5), H + len], [x + w / 2, H - 1.5]];
+          fill(pts, "#bceeff");
+          poly(c, pts, true); c.strokeStyle = "rgba(8,43,76,0.9)"; c.lineWidth = 0.5; c.stroke();
         }
       }
     });
 
-    // Distinct corner clusters with different counts, directions and sizes.
+    // Each corner has its own asymmetrical cluster.
     const clusters = [
-      { x: 0, y: 0, sx: 1, sy: 1, seed: 31, shards: [[5, 5, 0.12, 23, 6], [4, 7, 1.35, 15, 5], [8, 4, 0.48, 13, 4.5], [3, 3, 0.85, 10, 4], [17, 5, -0.05, 12, 3.5]] },
-      { x: W, y: 0, sx: -1, sy: 1, seed: 47, shards: [[5, 4, 1.42, 25, 6.5], [4, 5, 0.2, 14, 4.5], [5, 10, 1.05, 12, 4], [4, 20, 1.65, 12, 3.5]] },
-      { x: W, y: H, sx: -1, sy: -1, seed: 59, shards: [[4, 5, 0.05, 18, 5.5], [6, 6, 0.7, 14, 5], [5, 8, 1.48, 19, 5.5], [15, 4, 0.25, 9, 3], [4, 3, 0.4, 8, 3.5], [8, 17, 1.3, 8, 3]] },
-      { x: 0, y: H, sx: 1, sy: -1, seed: 83, shards: [[5, 5, 0.3, 16, 5], [4, 6, 1.2, 21, 5.5], [12, 5, 0.02, 15, 4]] },
+      { x: 0, y: 0, sx: 1, sy: 1, seed: 31, shards: [[5, 6, 0.08, 27, 7.5], [6, 5, 1.43, 23, 7], [7, 7, 0.65, 15, 6], [22, 10, -0.12, 15, 5], [10, 21, 1.65, 13, 5]] },
+      { x: W, y: 0, sx: -1, sy: 1, seed: 47, shards: [[6, 5, 1.45, 28, 7.5], [5, 6, 0.12, 22, 6.5], [7, 8, 0.8, 14, 5.5], [19, 5, 0.3, 14, 5]] },
+      { x: W, y: H, sx: -1, sy: -1, seed: 59, shards: [[5, 7, 0.05, 25, 7], [7, 6, 1.43, 23, 7], [8, 8, 0.7, 15, 6], [22, 5, 0.25, 13, 4.5], [5, 21, 1.3, 12, 4.5]] },
+      { x: 0, y: H, sx: 1, sy: -1, seed: 83, shards: [[5, 6, 0.12, 22, 6.5], [6, 5, 1.35, 26, 7.5], [9, 9, 0.72, 13, 5.5], [23, 10, -0.2, 12, 4.5]] },
     ];
     clusters.forEach((k) => {
       const rnd = rng(k.seed);
       k.shards.forEach(([x, y, a, len, w]) => {
-        const base: P = [k.x + k.sx * x, k.y + k.sy * y];
-        const angle = Math.atan2(k.sy * Math.sin(a), k.sx * Math.cos(a));
-        shard(base, angle, len, w, rnd);
+        shard([k.x + k.sx * x, k.y + k.sy * y], Math.atan2(k.sy * Math.sin(a), k.sx * Math.cos(a)), len, w, rnd);
       });
     });
   });

@@ -927,9 +927,9 @@ export class LevelScene extends Phaser.Scene {
 
   /** gameplay-redesign-v4: sculpted fantasy HP bar frame with pointed gold diamond/chevron endcaps. */
   private makeHpFrame(x: number, y: number, w: number, h: number) {
-    const key = "hpframe_" + Math.round(w) + "x" + Math.round(h);
+    const key = "hpframe_v15_" + Math.round(w) + "x" + Math.round(h);
     if (!this.textures.exists(key)) {
-      const R = 4, PAD = 9;
+      const R = 4, PAD = 13;
       const tex = this.textures.createCanvas(key, Math.round((w + PAD * 2) * R), Math.round((h + PAD * 2) * R))!;
       const c = tex.getContext();
       c.scale(R, R); c.translate(PAD, PAD);
@@ -964,15 +964,15 @@ export class LevelScene extends Phaser.Scene {
       c.lineWidth = 0.7; c.strokeStyle = "rgba(255,250,225,0.8)"; c.beginPath(); c.moveTo(4, 1.4); c.lineTo(w - 4, 1.4); c.stroke();
       tex.refresh();
     }
-    const PAD = 9;
+    const PAD = 13;
     return this.add.image(x - PAD, y - PAD, key).setOrigin(0, 0).setDisplaySize(w + PAD * 2, h + PAD * 2);
   }
 
   /** gameplay-redesign-v4: sculpted antique-gold fantasy nameplate with pointed chevron endcaps (Reference 1). */
   private makeNameplate(x: number, y: number, w: number, h: number) {
-    const key = "nameplate4_" + Math.round(w) + "x" + Math.round(h);
+    const key = "nameplate5_" + Math.round(w) + "x" + Math.round(h);
     if (!this.textures.exists(key)) {
-      const R = 4, PAD = 8;
+      const R = 4, PAD = 13;
       const tex = this.textures.createCanvas(key, Math.round((w + PAD * 2) * R), Math.round((h + PAD * 2) * R))!;
       const c = tex.getContext();
       c.scale(R, R); c.translate(PAD, PAD);
@@ -1004,7 +1004,7 @@ export class LevelScene extends Phaser.Scene {
       cap(-1.5, -1);
       tex.refresh();
     }
-    const PAD = 8;
+    const PAD = 13;
     return this.add.image(x - PAD, y - PAD, key).setOrigin(0, 0).setDisplaySize(w + PAD * 2, h + PAD * 2);
   }
 
@@ -1131,21 +1131,45 @@ export class LevelScene extends Phaser.Scene {
     }
     // nameplate: enemy name + weakness gem, anchored at the left of the HP bar
     const NW = 164, PH = 24;
-    // v0.7.3: ornate carved-gold nameplate with a shield-framed weakness emblem
-    // v0.9.5: crisp vector-drawn gold nameplate rendered at device resolution (the 240x64 ui_bar nine-slice
-    // was upscaled ~1.6x on retina iPhones and its corner ornaments looked pixelated/stretched)
-    const plate = this.makeNameplate(M - 2, by - NPH / 2, NW + 4, NPH);
-    const name = text(this, M + 25, by + 0.5, "", 12, { fontStyle: "900", color: "#ffe7a6", stroke: "#000", strokeThickness: 3 }).setOrigin(0, 0.5);
-    const weakShield = this.add.image(M + NW - 17, by + 0.5, "ui_shield").setDisplaySize(27, 31);
-    const weakIcon = this.add.image(M + NW - 17, by - 1, "gem" + this.g.weak).setDisplaySize(17, 17);
-    const weakLbl = text(this, M + NW - 17, by - NPH / 2 - 2, "WEAK", 7, { fontStyle: "900", color: "#ffcf9a", stroke: "#000", strokeThickness: 2.5 });
-    this.lUi.add([plate, name, weakShield, weakIcon, weakLbl]);
+    // Measure to the tips of the protruding chevrons. Both outer margins match the HP bar's right margin.
+    const hpCap = 11.6, nameCap = 11;
+    const hudMargin = M;
+    const plateX = hudMargin + nameCap;
+    const plateRight = M + NW + 2 + 24;
+    const plate = this.makeNameplate(plateX, by - NPH / 2, plateRight - plateX, NPH);
+
+    // Keep the weakness label and its gem together inside the nameplate, clear of the monster and board.
+    const weakLbl = alignInk(text(this, 0, by, "WEAK", 10.5, { fontFamily: "Arial, Helvetica, sans-serif", fontStyle: "900", color: "#fff8df" }));
+    const labelW = Math.ceil(inkWidth(weakLbl));
+    const badgeH = 23;
+    const badgeW = labelW + 27;
+    const badgeRight = plateRight - 6;
+    const badgeX = badgeRight - badgeW;
+    const badgeKey = "weak_badge_" + badgeW;
+    if (!this.textures.exists(badgeKey)) {
+      const R = 4, pad = 1;
+      const tex = this.textures.createCanvas(badgeKey, (badgeW + pad * 2) * R, (badgeH + pad * 2) * R)!;
+      const c = tex.getContext();
+      c.scale(R, R); c.translate(pad, pad);
+      c.beginPath(); c.roundRect(0, 0, badgeW, badgeH, 5);
+      const bg = c.createLinearGradient(0, 0, 0, badgeH);
+      bg.addColorStop(0, "#321638"); bg.addColorStop(0.5, "#210e2b"); bg.addColorStop(1, "#10091b");
+      c.fillStyle = bg; c.fill();
+      c.lineWidth = 0.9; c.strokeStyle = "#e5bd65"; c.stroke();
+      tex.refresh();
+    }
+    const weakBadge = this.add.image(badgeX - 1, by - badgeH / 2 - 1, badgeKey).setOrigin(0).setDisplaySize(badgeW + 2, badgeH + 2);
+    weakLbl.setPosition(badgeX + 4.5 + labelW / 2, by);
+    const weakX = badgeRight - 11;
+    const weakIcon = this.add.image(weakX, by, "gem" + this.g.weak).setDisplaySize(16, 16);
+    const nameLeft = plateX + 9, nameRight = badgeX - 4;
+    const name = alignInk(text(this, (nameLeft + nameRight) / 2, by + 0.5, "", 12, { fontStyle: "900", color: "#ffe7a6", stroke: "#000", strokeThickness: 3 }));
+    this.hud.nameMaxWidth = nameRight - nameLeft;
+    this.lUi.add([plate, name, weakBadge, weakIcon, weakLbl]);
     this.hud.weakIcon = weakIcon;
-    this.tweens.add({ targets: weakIcon, scale: weakIcon.scale * 1.15, duration: 600, yoyo: true, repeat: -1 });
-    // HP bar — boss-hud-overlays-v13: shift left start rightward so the pointed left gold chevron endcap
-    // (which protrudes ~11.6px left of bx) leaves a clean ~6.4px dark gap from the nameplate right edge (M + NW + 2),
-    // and pull right end slightly inward so the right chevron sits cleanly inside the screen margin.
-    const bx = M + NW + 20, bw = W - M - 10 - bx;
+    this.tweens.add({ targets: weakIcon, scale: weakIcon.scale * 1.1, duration: 600, yoyo: true, repeat: -1 });
+    // HP bar: preserve a clean dark gap between the nameplate and the pointed left gold chevron.
+    const bx = plateRight + 6.4 + hpCap, bw = W - hudMargin - hpCap - bx;
     // v0.7.3: ornate gold-framed HP bar with end caps and a glossy red fill
     const HPH = 24, inset = 6;
     const gsh = this.add.image(bx + bw / 2 + 1, by + 2, "glow").setDisplaySize(bw + 10, HPH + 8).setTint(0x000000).setAlpha(0.45);
@@ -1194,7 +1218,9 @@ export class LevelScene extends Phaser.Scene {
     e.hpText.setText(Math.max(0, hp) + " / " + max);
     const nm = this.isBoss ? this.def.boss!.name.replace(/ of the .*| the .*/i, "").replace(/^the /i, "") : (ENEMIES[g.enemyId]?.name ?? "Enemy") + (g.kills ? " ×" + (g.kills + 1) : "");
     e.name.setText(nm.toUpperCase()).setScale(1);
-    if (e.name.width > 100) e.name.setScale(100 / e.name.width);
+    const nameMax = this.hud.nameMaxWidth ?? 100;
+    const nameW = inkWidth(e.name);
+    if (nameW > nameMax) e.name.setScale(nameMax / nameW);
     if (this.isBoss && hp > 0) {
       const parts: string[] = [];
       const ph = g.phaseDef; if (ph && g.phases.length > 1) parts.push("Phase " + (g.phase + 1) + ": " + ph.name);

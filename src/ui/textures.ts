@@ -132,193 +132,132 @@ export function makeTextures(scene: Phaser.Scene) {
     hex(ctx, 2); ctx.lineWidth = 3; ctx.strokeStyle = "rgba(217,169,74,0.35)"; ctx.stroke();
     hex(ctx, 9); ctx.lineWidth = 2; ctx.strokeStyle = "rgba(120,90,200,0.18)"; ctx.stroke();
   });
-  // gameplay-redesign-v2: translucent crystalline icy blue-white frosted shell with soft beveled frost edges,
-  // diagonal crystal sheen, subtle internal frost cracks (richer on 2-layer), and tiny crisp hanging icicles
-  // dangling from the bottom edge of each iced hex — matching Derek's reference mockup (Image 3).
-  // Canvas is 420x414 (logical 140x138 @ 3x Retina), hex radius 64 centred at (70, 59) so icicles hang cleanly below.
+  // Glossy translucent crystalline shell: strong icy bevels and hanging icicles around a clear gem centre.
+  // Canvas is 420x414 (logical 140x138 @ 3x Retina), hex radius 64 centred at (70, 59).
   {
     const IW = 420, IH = 414, K = 3;
     for (const layers of [1, 2]) canvasTex(scene, "ice" + layers, IW, IH, (ctx) => {
       ctx.scale(K, K);
       const cx = 70, cy = 59, R = 64, two = layers === 2;
-      const hexPath = (inset: number) => path(ctx, hexPts(cx, cy, R - inset));
-
-      // 1) Translucent icy-blue crystal body (clearest over the gem symbol in the centre, frosted blue-white at edges)
-      ctx.save();
-      hexPath(1.8);
-      ctx.clip();
-      const body = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
-      body.addColorStop(0, two ? "rgba(216,244,255,0.28)" : "rgba(205,240,255,0.18)");
-      body.addColorStop(0.48, two ? "rgba(138,208,255,0.18)" : "rgba(130,204,255,0.11)");
-      body.addColorStop(1, two ? "rgba(86,168,236,0.30)" : "rgba(82,162,232,0.20)");
-      ctx.fillStyle = body;
-      ctx.fillRect(0, 0, 140, 138);
-
-      // Soft frosted blue-white inner glow thickening toward the bevelled hex rim
-      const frost = ctx.createRadialGradient(cx, cy, R * 0.44, cx, cy, R * 1.03);
-      frost.addColorStop(0, "rgba(210,242,255,0)");
-      frost.addColorStop(0.66, two ? "rgba(195,236,255,0.16)" : "rgba(195,236,255,0.08)");
-      frost.addColorStop(0.86, two ? "rgba(222,246,255,0.44)" : "rgba(214,242,255,0.29)");
-      frost.addColorStop(1, two ? "rgba(242,252,255,0.68)" : "rgba(232,248,255,0.50)");
-      ctx.fillStyle = frost;
-      ctx.fillRect(0, 0, 140, 138);
-
-      // Faceted crystalline bevel shading around each of the 6 inner faces (gives 3D carved ice shell depth)
-      const outer = hexPts(cx, cy, R - 1.8);
-      const inner = hexPts(cx, cy, R - (two ? 13 : 10));
-      const facetAlphas = two
-        ? ["rgba(245,253,255,0.44)", "rgba(170,224,255,0.34)", "rgba(95,168,230,0.38)", "rgba(110,182,240,0.30)", "rgba(235,250,255,0.48)", "rgba(255,255,255,0.56)"]
-        : ["rgba(240,252,255,0.32)", "rgba(165,220,255,0.22)", "rgba(90,162,226,0.28)", "rgba(105,176,236,0.20)", "rgba(228,248,255,0.34)", "rgba(255,255,255,0.42)"];
-      for (let i = 0; i < 6; i++) {
-        const j = (i + 1) % 6;
-        ctx.fillStyle = facetAlphas[i];
+      type XY = [number, number];
+      const shape = (pts: XY[], close = true) => {
         ctx.beginPath();
-        ctx.moveTo(outer[i].x, outer[i].y);
-        ctx.lineTo(outer[j].x, outer[j].y);
-        ctx.lineTo(inner[j].x, inner[j].y);
-        ctx.lineTo(inner[i].x, inner[i].y);
-        ctx.closePath();
-        ctx.fill();
+        pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+        if (close) ctx.closePath();
+      };
+      const fill = (pts: XY[], color: string | CanvasGradient) => { shape(pts); ctx.fillStyle = color; ctx.fill(); };
+      const line = (pts: XY[], color: string, width: number) => {
+        shape(pts, false); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
+      };
+      const glint = (x: number, y: number, s: number) => {
+        fill([[x, y - s], [x + s * 0.22, y - s * 0.22], [x + s * 0.72, y], [x + s * 0.22, y + s * 0.22],
+          [x, y + s], [x - s * 0.22, y + s * 0.22], [x - s * 0.72, y], [x - s * 0.22, y - s * 0.22]], "rgba(255,255,255,0.98)");
+      };
+      ctx.lineJoin = "miter";
+      ctx.lineCap = "round";
+      const outer: XY[] = hexPts(cx, cy, R - 2).map(p => [p.x, p.y]);
+      const lerp = (a: XY, b: XY, t: number): XY => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      const inward = (p: XY, amount: number): XY => lerp(p, [cx, cy], amount);
+
+      // Icicles are drawn first so their roots sit underneath the frozen lower rim.
+      const bottom = cy + (R - 2) * Math.sqrt(3) / 2;
+      const icicles: [number, number, number, number][] = two
+        ? [[-39, 7, 12, -1], [-27, 10, 20, 1.2], [-14, 7, 13, -0.6], [-3, 11, 22, 0.8], [11, 8, 15, -1], [23, 10, 19, 1], [36, 7, 11, 1.2]]
+        : [[-35, 6.5, 10, -1], [-23, 9, 17, 0.8], [-10, 6.5, 11, -0.5], [3, 10, 19, 1], [17, 7, 12.5, -0.8], [29, 8, 15, 1]];
+      for (const [off, w, len, lean] of icicles) {
+        const x = cx + off;
+        const slope = Math.max(0, Math.abs(off) - (R - 2) / 2) * Math.sqrt(3);
+        const y = bottom - slope - 3;
+        const l = Math.min(len, 136 - y);
+        const tip: XY = [x + lean, y + l];
+        const pts: XY[] = [[x - w / 2, y], [x + w / 2, y], [x + w * 0.28, y + l * 0.43], [x + w * 0.12 + lean * 0.4, y + l * 0.57], tip, [x - w * 0.3, y + l * 0.38]];
+        const g = ctx.createLinearGradient(x - w / 2, y, x + w / 2, y);
+        g.addColorStop(0, "#f4fdff"); g.addColorStop(0.38, "#a8e8ff"); g.addColorStop(0.7, "#43b4ec"); g.addColorStop(1, "#b9efff");
+        fill(pts, g);
+        shape(pts); ctx.strokeStyle = "rgba(8,48,88,0.95)"; ctx.lineWidth = 1.25; ctx.stroke();
+        fill([[x - w * 0.32, y + 1], [x - w * 0.02, y + 1], tip], "rgba(255,255,255,0.88)");
       }
 
-      // 2) Diagonal glossy crystal sheen across the glass face
-      const streak = (x0: number, y0: number, len: number, wdt: number, a: number) => {
-        ctx.save();
-        ctx.translate(x0, y0);
-        ctx.rotate(-Math.PI / 4);
-        const sg = ctx.createLinearGradient(0, 0, len, 0);
-        sg.addColorStop(0, "rgba(255,255,255,0)");
-        sg.addColorStop(0.28, `rgba(245,253,255,${a})`);
-        sg.addColorStop(0.72, `rgba(255,255,255,${a})`);
-        sg.addColorStop(1, "rgba(255,255,255,0)");
-        ctx.fillStyle = sg;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(wdt * 0.7, -wdt);
-        ctx.lineTo(len, -wdt);
-        ctx.lineTo(len - wdt * 0.7, 0);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      };
-      streak(24, 72, 46, 5.2, two ? 0.36 : 0.28);
-      streak(36, 78, 32, 2.0, two ? 0.42 : 0.34);
-      streak(80, 42, 28, 2.8, two ? 0.34 : 0.26);
+      ctx.save();
+      shape(outer); ctx.clip();
+      const body = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+      body.addColorStop(0, two ? "rgba(190,239,255,0.30)" : "rgba(177,234,255,0.23)");
+      body.addColorStop(0.45, two ? "rgba(100,196,255,0.10)" : "rgba(100,196,255,0.07)");
+      body.addColorStop(1, two ? "rgba(65,170,245,0.32)" : "rgba(65,170,245,0.24)");
+      ctx.fillStyle = body; ctx.fillRect(0, 0, 140, 138);
 
-      // 3) Subtle internal frost cracks (fine on 1-layer, stronger branched crystalline cracks on 2-layer, keeping centre clear)
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      const crack = (pts: [number, number][], w: number, a: number) => {
-        ctx.strokeStyle = `rgba(235,251,255,${a})`;
-        ctx.lineWidth = w;
-        ctx.beginPath();
-        pts.forEach(([x, y], idx) => (idx ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-        ctx.stroke();
+      // Frost gathers around the perimeter, leaving the gem's symbol unobstructed.
+      const frost = ctx.createRadialGradient(cx, cy, R * 0.48, cx, cy, R);
+      frost.addColorStop(0, "rgba(180,232,255,0)");
+      frost.addColorStop(0.62, two ? "rgba(137,215,255,0.24)" : "rgba(137,215,255,0.16)");
+      frost.addColorStop(1, two ? "rgba(220,248,255,0.78)" : "rgba(210,245,255,0.66)");
+      ctx.fillStyle = frost; ctx.fillRect(0, 0, 140, 138);
+
+      // Broad, irregular bevel facets give the shell visible thickness.
+      const depths = two ? [0.25, 0.29, 0.24, 0.28, 0.23, 0.27] : [0.19, 0.22, 0.18, 0.21, 0.17, 0.20];
+      const inner = outer.map((p, i) => inward(p, depths[i]));
+      const light = [
+        ["rgba(100,190,239,0.76)", "rgba(35,119,190,0.72)"],
+        ["rgba(65,153,218,0.78)", "rgba(28,98,169,0.76)"],
+        ["rgba(126,211,250,0.80)", "rgba(47,143,211,0.74)"],
+        ["rgba(235,253,255,0.91)", "rgba(133,216,250,0.76)"],
+        ["rgba(255,255,255,0.94)", "rgba(174,232,255,0.78)"],
+        ["rgba(190,239,255,0.88)", "rgba(91,190,239,0.74)"],
+      ];
+      for (let i = 0; i < 6; i++) {
+        const j = (i + 1) % 6;
+        const g = ctx.createLinearGradient(outer[i][0], outer[i][1], inner[j][0], inner[j][1]);
+        g.addColorStop(0, light[i][0]); g.addColorStop(1, light[i][1]);
+        fill([outer[i], outer[j], inner[j], inner[i]], g);
+        // A second facet on each side breaks up the uniform bevel.
+        const t = [0.36, 0.62, 0.44, 0.57, 0.31, 0.68][i];
+        const a = lerp(outer[i], outer[j], t - 0.16);
+        const b = lerp(outer[i], outer[j], t + 0.19);
+        const c = lerp(inner[i], inner[j], t + 0.08);
+        fill([a, b, c], i === 0 || i === 1 || i === 2 ? "rgba(164,230,255,0.48)" : "rgba(255,255,255,0.48)");
+        line([outer[i], inner[i]], "rgba(240,253,255,0.88)", 1.35);
+      }
+      shape(inner); ctx.strokeStyle = "rgba(19,91,151,0.72)"; ctx.lineWidth = 2.6; ctx.stroke();
+      shape(inner); ctx.strokeStyle = "rgba(226,249,255,0.94)"; ctx.lineWidth = 1.35; ctx.stroke();
+
+      // Jagged frost teeth grow inward from the bevel without covering the centre.
+      for (let i = 0; i < 6; i++) {
+        const j = (i + 1) % 6;
+        const t = [0.18, 0.72, 0.3, 0.62, 0.22, 0.78][i];
+        const a = lerp(inner[i], inner[j], t - 0.12);
+        const b = lerp(inner[i], inner[j], t + 0.13);
+        const tip = inward(lerp(inner[i], inner[j], t + 0.04), two ? 0.19 : 0.13);
+        fill([a, tip, b], "rgba(164,229,255,0.55)");
+        fill([a, tip, lerp(a, b, 0.45)], "rgba(244,253,255,0.82)");
+      }
+
+      // Glossy reflections along the upper-left and lower-right of the glass.
+      fill([[24, 49], [43, 23], [66, 15], [43, 43], [23, 65]], two ? "rgba(255,255,255,0.55)" : "rgba(255,255,255,0.48)");
+      fill([[20, 73], [29, 59], [33, 57], [22, 78]], "rgba(255,255,255,0.72)");
+      fill([[103, 91], [119, 72], [121, 78], [109, 96], [94, 103]], "rgba(225,249,255,0.58)");
+
+      const crack = (pts: XY[]) => {
+        line(pts, "rgba(12,75,132,0.65)", two ? 3.1 : 2.5);
+        line(pts, "rgba(239,252,255,0.95)", two ? 1.65 : 1.3);
       };
-      crack([[18, 44], [30, 34], [42, 29]], 0.9, two ? 0.72 : 0.42);
-      crack([[118, 72], [105, 84], [92, 91]], 0.9, two ? 0.72 : 0.38);
+      crack([[111, 28], [101, 35], [104, 43], [96, 47]]);
+      crack([[29, 89], [39, 84], [37, 77], [44, 73]]);
       if (two) {
-        crack([[30, 34], [35, 22]], 0.75, 0.58);
-        crack([[105, 84], [112, 95]], 0.75, 0.58);
-        crack([[54, 10], [64, 21], [76, 17]], 0.95, 0.68);
-        crack([[62, 108], [72, 96], [82, 101]], 0.95, 0.65);
-        crack([[16, 74], [27, 79], [33, 91]], 0.85, 0.58);
-        crack([[122, 42], [109, 38], [101, 27]], 0.85, 0.58);
+        crack([[72, 12], [69, 23], [79, 27], [76, 33]]);
+        crack([[101, 35], [116, 39]]);
+        crack([[65, 106], [69, 96], [60, 91], [63, 86]]);
+        crack([[15, 57], [27, 55], [30, 48]]);
+        crack([[121, 65], [111, 67], [108, 75]]);
       }
       ctx.restore();
 
-      // 4) Soft frosted blue-white beveled edge (layered translucent strokes, never a harsh flat white line)
-      hexPath(1.8);
-      ctx.lineWidth = 2.0;
-      ctx.strokeStyle = "rgba(42,108,168,0.52)";
-      ctx.stroke();
-
-      hexPath(3.0);
-      ctx.lineWidth = two ? 3.2 : 2.3;
-      ctx.strokeStyle = two ? "rgba(196,236,255,0.78)" : "rgba(182,230,255,0.62)";
-      ctx.stroke();
-
-      hexPath(two ? 10.5 : 8.5);
-      ctx.lineWidth = two ? 1.1 : 0.85;
-      ctx.strokeStyle = two ? "rgba(216,244,255,0.66)" : "rgba(198,236,255,0.32)";
-      ctx.stroke();
-
-      // Crisp upper-left crystalline specular highlight along the top bevel
-      const P = hexPts(cx, cy, R - 3.0);
-      ctx.lineCap = "round";
-      ctx.lineWidth = two ? 2.0 : 1.5;
-      ctx.strokeStyle = "rgba(248,253,255,0.88)";
-      ctx.beginPath();
-      ctx.moveTo(P[3].x + 4, P[3].y - 1);
-      ctx.lineTo(P[4].x, P[4].y);
-      ctx.lineTo(P[5].x - 3, P[5].y + 2);
-      ctx.stroke();
-
-      // Soft frosty crystalline glints at the 6 vertices
-      const verts = hexPts(cx, cy, R - 5.2);
-      verts.forEach((v, i) => {
-        const g = ctx.createRadialGradient(v.x, v.y, 0.5, v.x, v.y, two ? 11 : 7.5);
-        g.addColorStop(0, two ? "rgba(248,253,255,0.82)" : "rgba(236,250,255,0.62)");
-        g.addColorStop(0.55, two ? "rgba(175,228,255,0.34)" : "rgba(165,224,255,0.20)");
-        g.addColorStop(1, "rgba(165,224,255,0)");
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(v.x, v.y, two ? 11 : 7.5, 0, Math.PI * 2);
-        ctx.fill();
-        if (two || i % 2 === 0) {
-          ctx.strokeStyle = "rgba(255,255,255,0.85)";
-          ctx.lineWidth = 0.85;
-          const s = two ? 4.4 : 3.1;
-          ctx.beginPath();
-          ctx.moveTo(v.x - s, v.y); ctx.lineTo(v.x + s, v.y);
-          ctx.moveTo(v.x, v.y - s); ctx.lineTo(v.x, v.y + s);
-          ctx.stroke();
-        }
-      });
-
-      // 5) Tiny crisp translucent icicles hanging from the bottom edge & lower corners (signature detail from Image 3!)
-      const drawIcicle = (ix: number, iy: number, w: number, len: number) => {
-        const ig = ctx.createLinearGradient(ix, iy, ix, iy + len);
-        ig.addColorStop(0, "rgba(232,248,255,0.92)");
-        ig.addColorStop(0.45, "rgba(162,222,255,0.78)");
-        ig.addColorStop(1, "rgba(240,252,255,0.35)");
-        ctx.fillStyle = ig;
-        ctx.beginPath();
-        ctx.moveTo(ix - w / 2, iy);
-        ctx.lineTo(ix + w / 2, iy);
-        ctx.lineTo(ix + w * 0.08, iy + len);
-        ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = "rgba(65,135,195,0.45)";
-        ctx.lineWidth = 0.65;
-        ctx.stroke();
-        // bright left specular edge on each icicle
-        ctx.strokeStyle = "rgba(255,255,255,0.9)";
-        ctx.lineWidth = 0.6;
-        ctx.beginPath();
-        ctx.moveTo(ix - w * 0.25, iy + 0.8);
-        ctx.lineTo(ix, iy + len * 0.78);
-        ctx.stroke();
-      };
-      // Bottom flat edge of flat-top hex is from P[1] (bottom-right) to P[2] (bottom-left), y = cy + R*sqrt(3)/2 ≈ 114.4
-      const by = cy + (R - 2.4) * Math.sqrt(3) / 2;
-      const icicles: [number, number, number, number][] = two
-        ? [
-            [cx - 31, by - 3.5, 4.4, 13.5],
-            [cx - 21, by - 0.5, 5.2, 18.0],
-            [cx - 10, by - 0.5, 3.8, 11.5],
-            [cx + 1,  by - 0.5, 5.6, 19.5],
-            [cx + 13, by - 0.5, 4.2, 13.0],
-            [cx + 24, by - 0.5, 5.0, 16.5],
-            [cx + 33, by - 4.0, 3.8, 11.0],
-          ]
-        : [
-            [cx - 24, by - 0.8, 4.0, 12.5],
-            [cx - 9,  by - 0.5, 3.4, 9.5],
-            [cx + 7,  by - 0.5, 4.4, 14.0],
-            [cx + 22, by - 0.8, 3.8, 11.0],
-          ];
-      for (const [ix, iy, w, len] of icicles) drawIcicle(ix, iy, w, len);
+      shape(outer); ctx.strokeStyle = "rgba(5,35,70,0.98)"; ctx.lineWidth = 3.2; ctx.stroke();
+      const rim: XY[] = outer.map(p => inward(p, 0.035));
+      shape(rim); ctx.strokeStyle = "rgba(222,248,255,0.98)"; ctx.lineWidth = 1.8; ctx.stroke();
+      line([lerp(rim[3], rim[4], 0.35), rim[4], rim[5], lerp(rim[5], rim[0], 0.55)], "#ffffff", 2.6);
+      glint(outer[4][0] + 5, outer[4][1] + 6, two ? 7 : 6);
+      glint(outer[1][0] - 5, outer[1][1] - 5, two ? 5 : 4);
+      if (two) glint(outer[3][0] + 5, outer[3][1] - 2, 4.5);
     });
   }
 
