@@ -17,7 +17,7 @@ import { openPassModal } from "../ui/passModal";
 import { getLayeredChapter, preloadLayeredChapter, createLayeredMap, LayeredMapHandle } from "./LayeredMap";
 
 /** Passed from a won level (v0.7.1) so the map can celebrate without a popup. */
-export interface WinReturn { id: number; stars: number; score: number; gold: number; xp: number; booster?: string; rankUp: number; boss: boolean; daily: boolean; chapterDone: boolean; allDone: boolean; relic?: string; hero?: string; }
+export interface WinReturn { id: number; stars: number; score: number; gold: number; xp: number; booster?: string; rankUp: number; boss: boolean; daily: boolean; chapterDone: boolean; allDone: boolean; relic?: string; hero?: string; monsterKills?: number; monsterGold?: number; }
 
 type AmbP = { img: Phaser.GameObjects.Image; kind: "drift" | "twinkle" | "mist" | "glint" | "lamp" | "spin"; x0: number; y0: number; vx: number; vy: number; ax: number; ay: number; ph: number; sp: number; a0: number; a1: number; s0: number; rot: number; wrapX: number; span: number };
 
@@ -651,7 +651,10 @@ export class MapScene extends Phaser.Scene {
     const { W } = this.v;
     const rankLine = wr.rankUp > 0;
     const note = !rankLine && (wr.chapterDone || wr.allDone);
-    const extras = [wr.relic ? "Relic won: " + wr.relic + "!" : "", wr.hero ? wr.hero + " joins your party!" : ""].filter(Boolean);
+    const extras = [
+      wr.monsterKills ? `${wr.monsterKills} monster${wr.monsterKills === 1 ? "" : "s"} slain: +${wr.monsterGold ?? 0} gold included` : "",
+      wr.relic ? "Relic won: " + wr.relic + "!" : "", wr.hero ? wr.hero + " joins your party!" : ""
+    ].filter(Boolean);
     const tw = 330, th = (rankLine || note ? 108 : 80) + extras.length * 24;
     const top = this.v.top + 6 + 54 + 22 + 15 + 10; // just under the chapter/star pill
     // scene-level (not inside the header container, whose panels would draw over it), pinned below the header while scrolling
@@ -698,7 +701,7 @@ export class MapScene extends Phaser.Scene {
     }
     extras.forEach((m, i) => {
       const y = (rankLine || note ? th / 2 - 44 : th / 2 - 20) - (extras.length - 1 - i) * 24;
-      const lt = text(this, 0, y, m, 13, { fontStyle: "900", color: i === 0 && wr.relic ? "#ffd0ff" : "#ffb98a", stroke: "#1a0b04", strokeThickness: 4 });
+      const lt = text(this, 0, y, m, 13, { fontStyle: "900", color: m.startsWith("Relic won:") ? "#ffd0ff" : m.includes(" slain:") ? "#ffe08a" : "#ffb98a", stroke: "#1a0b04", strokeThickness: 4 });
       if (lt.width > tw - 56) lt.setScale((tw - 56) / lt.width);
       c.add(lt);
     });

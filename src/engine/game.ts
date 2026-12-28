@@ -1,4 +1,5 @@
 import { Board, StepResult } from "./board";
+import { monsterBonus } from "./monsterBonus";
 import { Rng, shuffleInPlace } from "./rng";
 import { LevelDef, Pos, Special, key, unkey, BossAttackKind, BossPhase, Gem, GemKind } from "./types";
 import { hexDist } from "./hex";
@@ -164,7 +165,7 @@ export class Game {
     else {
       this.enemyHp -= damage;
       if (this.enemyHp <= 0) {
-        killed = true; this.kills++; this.score += 400;
+        killed = true; this.kills++; this.score += monsterBonus(this.def).score;
         for (let h = 0; h < 3; h++) if (!fromSpell) this.charge[h] = Math.min(CHARGE_MAX, this.charge[h] + 2);
         this.enemyIdx++; this.spawnEnemy();
       }
