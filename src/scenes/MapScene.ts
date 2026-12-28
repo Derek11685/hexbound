@@ -71,7 +71,8 @@ export class MapScene extends Phaser.Scene {
   preload() {
     const layered = getLayeredChapter(this.chapter);
     preloadLayeredChapter(this, this.chapter);
-    for (const c of Object.keys(CHAPTER_WORLD).map(Number)) if (layered || c !== this.chapter) for (const k of this.stripKeysFor(c)) if (this.textures.exists(k)) this.textures.remove(k);
+    const keep = new Set(layered?.baseStrips ?? []);
+    for (const c of Object.keys(CHAPTER_WORLD).map(Number)) if (layered || c !== this.chapter) for (const k of this.stripKeysFor(c)) if (!keep.has(k) && this.textures.exists(k)) this.textures.remove(k);
     if (!layered) for (const k of this.stripKeysFor(this.chapter)) if (!this.textures.exists(k)) this.load.image(k, "assets/v2/" + k + ".webp");
   }
 
