@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { setupView, text, goldText, View, tween, wait, buzz, shakeCam, punchCam, setCamFree, setCamRest, settleCam, camRest, camBusy, stopCamFx, goScene } from "../ui/view";
 import { openSettings } from "../ui/settings";
-import { panel, button, iconButton, drawBars, modal, ornateFrame, GOLD, circleTexture } from "../ui/widgets";
+import { panel, button, iconButton, drawPause, modal, ornateFrame, GOLD, circleTexture } from "../ui/widgets";
 import { addJaggedIceTrim, addRaggedWebTrim } from "../ui/frameTrim";
 import { alignInk, inkHeight, inkWidth, stackRows, modalWell, alignContainerText, distributeRows } from "../ui/textAlign";
 import { GEM_PAL } from "../ui/textures";
@@ -1746,9 +1746,7 @@ export class LevelScene extends Phaser.Scene {
     const { W } = this.v;
     const M = 8, cy = y0 + (this.unifiedDragon ? 23 : 28);
     // gameplay-redesign: round gold pause button (opens the level menu)
-    const pauseBtn = iconButton(this, M + 18, cy, 16, drawBars, () => this.openMenu());
-    const pIcon = (pauseBtn as any).icon as Phaser.GameObjects.Graphics;
-    pIcon.clear(); pIcon.fillStyle(0xf7e7c0, 1); pIcon.fillRoundedRect(-7.5, -8, 5.5, 16, 1.6); pIcon.fillRoundedRect(2, -8, 5.5, 16, 1.6);
+    const pauseBtn = iconButton(this, M + 18, cy, 16, drawPause, () => this.openMenu());
     this.lUi.add(pauseBtn);
     // level title with a guaranteed clear gap between "LEVEL" and the number
     const tx = M + 42;
