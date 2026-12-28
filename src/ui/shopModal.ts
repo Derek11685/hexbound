@@ -1,23 +1,26 @@
-// v0.9.0: Royal Match style Shop modal — Bundles, Gold Packs, Booster Packs (for Gold), and Restore Purchases.
+// Arcane Shop — Bundles, Lives, Gold Packs, Booster Packs, and Restore Purchases.
 import Phaser from "phaser";
 import { text, goldText } from "./view";
 import { alignInk, inkHeight, inkWidth, modalWell } from "./textAlign";
 import { button, modal, GOLD, ensureCoin } from "./widgets";
 import { StoreService, STORE_PRODUCTS, GOLD_BOOSTER_OFFERS } from "../services/store";
 import { save } from "../meta/save";
+import { buyLifeRefill, getLives, REFILL_GOLD_COST } from "../meta/lives";
 import { sfx } from "../audio/sfx";
 
-interface Opts { yOff?: number; depth?: number; tab?: "bundles" | "gold" | "boosters"; onClose?: () => void; onChanged?: () => void; }
+type Tab = "bundles" | "lives" | "gold" | "boosters";
+interface Opts { yOff?: number; depth?: number; tab?: Tab; onClose?: () => void; onChanged?: () => void; }
 
 export function openShopModal(scene: Phaser.Scene, W: number, H: number, o: Opts = {}) {
   const pw = Math.min(366, W - 20), ph = Math.min(680, H - 36);
   const m = modal(scene, W, H, pw, ph);
-  const { c, px, py } = m;
+  const { c, py } = m;
   c.y = o.yOff ?? 0;
   c.setDepth(o.depth ?? 130);
   ensureCoin(scene);
 
-  const tab: "bundles" | "gold" | "boosters" = o.tab ?? "bundles";
+  const tab: Tab = o.tab ?? "bundles";
+  const reopen = (next: Tab = tab) => m.close(() => openShopModal(scene, W, H, { ...o, tab: next }));
 
   const well = modalWell(py, pw, ph);
   const title = alignInk(goldText(text(scene, W / 2, 0, "Arcane Shop", 25, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 })));
@@ -25,7 +28,6 @@ export function openShopModal(scene: Phaser.Scene, W: number, H: number, o: Opts
   c.add(title);
   const pillY = well.top + 9 + inkHeight(title) + 12 + 14;
 
-  // Gold balance pill centered under title
   const gp = scene.add.graphics();
   gp.fillStyle(0x140a24, 0.92).fillRoundedRect(W / 2 - 70, pillY - 14, 140, 28, 14);
   gp.lineStyle(1.5, GOLD, 0.9).strokeRoundedRect(W / 2 - 70, pillY - 14, 140, 28, 14);
@@ -36,151 +38,150 @@ export function openShopModal(scene: Phaser.Scene, W: number, H: number, o: Opts
   goldTxt.setX(W / 2 - goldGroupW / 2 + 25 + inkWidth(goldTxt) / 2);
   c.add([gp, coin, goldTxt]);
 
-  // 3 clean centered tabs
-  const tabs: { id: "bundles" | "gold" | "boosters"; label: string }[] = [
+  const cardW = pw - 74;
+  const tabs: { id: Tab; label: string }[] = [
     { id: "bundles", label: "BUNDLES" },
+    { id: "lives", label: "LIVES" },
     { id: "gold", label: "GOLD" },
     { id: "boosters", label: "BOOSTERS" },
   ];
-  const tw = Math.floor((pw - 72 - 12) / 3);
+  // Give the longer labels a little more room while keeping the whole tab strip centered.
+  const tabGap = 5;
+  const weights = [1.16, 0.84, 0.84, 1.16];
+  const availableTabs = cardW - tabGap * 3;
   const tabY = pillY + 14 + 12 + 18;
+  let tx0 = W / 2 - cardW / 2;
   tabs.forEach((t, i) => {
-    const tx = W / 2 + (i - 1) * (tw + 6);
+    const tw = availableTabs * weights[i] / 4;
     const active = tab === t.id;
-    const tb = button(scene, tx, tabY, tw, 36, t.label, () => {
-      if (tab === t.id) return;
-      m.close(() => openShopModal(scene, W, H, { ...o, tab: t.id }));
-    }, active ? "gold" : "purple", 13.5);
-    if (!active) tb.setAlpha(0.75);
+    const tb = button(scene, tx0 + tw / 2, tabY, tw, 36, t.label, () => {
+      if (tab !== t.id) reopen(t.id);
+    }, active ? "gold" : "purple", 11.5);
+    tx0 += tw + tabGap;
+    if (!active) tb.setAlpha(0.8);
     c.add(tb);
   });
 
-  // Status banner
   const bottomY = well.bottom - 13 - 19;
   const statusTxt = text(scene, W / 2, bottomY - 19 - 12, "", 11, { fontStyle: "900", color: "#9dffb0", stroke: "#000", strokeThickness: 2 });
   c.add(statusTxt);
+  const showStatus = (message: string, ok = false) => {
+    statusTxt.setScale(1).setText(message).setColor(ok ? "#9dffb0" : "#ff9b9b");
+    if (statusTxt.width > cardW) statusTxt.setScale(cardW / statusTxt.width);
+  };
 
-  const cardW = pw - 76;
-  const listTop = tabY + 18 + 22;
+  const listTop = tabY + 18 + 12;
   const listBottom = bottomY - 19 - 24;
-  const gap = 18;
-  const cardH = Math.min(100, Math.floor((listBottom - listTop - 3 * gap) / 4));
+  const gap = 10;
+  const cardH = Math.min(108, Math.floor((listBottom - listTop - 3 * gap) / 4));
+  const rowGap = Math.max(gap, (listBottom - listTop - 4 * cardH) / 3);
 
-  const drawRow = (idx: number, title: string, sub: string, btnLabel: string, badge: string | undefined, owned: boolean, kind: "gold" | "purple", onBuy: () => void) => {
-    const rowGap = Math.max(gap, (listBottom - listTop - 4 * cardH) / 3);
+  const drawRow = (idx: number, name: string, sub: string, btnLabel: string, badge: string | undefined, disabled: boolean, onBuy: () => void) => {
     const ry = listTop + idx * (cardH + rowGap);
     const g = scene.add.graphics();
     g.fillStyle(0x160c29, 0.94).fillRoundedRect(W / 2 - cardW / 2, ry, cardW, cardH, 12);
     g.lineStyle(1.6, badge ? 0xffe08a : GOLD, 0.9).strokeRoundedRect(W / 2 - cardW / 2, ry, cardW, cardH, 12);
     c.add(g);
 
-    const leftX = W / 2 - cardW / 2 + 14;
-    const btnW = 76;
-    const fullW = cardW - 28;
-    const textMaxW = fullW - btnW - 10;
+    const fullW = cardW - 24;
+    const fit = (t: Phaser.GameObjects.Text, maxW: number) => {
+      alignInk(t);
+      const w = inkWidth(t);
+      if (w > maxW) t.setScale(t.scaleX * maxW / w, t.scaleY * maxW / w);
+      return t;
+    };
 
-    if (badge) {
-      const bt0 = text(scene, 0, 0, badge, 10, { fontStyle: "900", color: "#ffffff", stroke: "#2a0610", strokeThickness: 2 });
-      const bw = Math.max(74, bt0.width + 22), bhh = 18;
-      bt0.destroy();
-      const bg = scene.add.graphics();
-      bg.fillStyle(0xd93b5b, 1).fillRoundedRect(leftX, ry - bhh / 2, bw, bhh, bhh / 2);
-      bg.lineStyle(1.2, 0xffe08a, 1).strokeRoundedRect(leftX, ry - bhh / 2, bw, bhh, bhh / 2);
-      const bt = text(scene, leftX + bw / 2, ry, badge, 10, { fontStyle: "900", color: "#ffffff", stroke: "#2a0610", strokeThickness: 2 });
-      c.add([bg, bt]);
-    }
+    // Centered title and description above a centered purchase row; all content stays inside the card.
+    const tt = fit(goldText(text(scene, W / 2, 0, name, 16, { fontStyle: "900", stroke: "#1a0b04", strokeThickness: 3 })), fullW);
+    const st = fit(text(scene, W / 2, 0, sub.replace(/\s*\n\s*/g, " · "), 12, {
+      fontStyle: "700", color: "#e4dcf4", align: "center", stroke: "#000", strokeThickness: 2,
+    }), fullW);
 
-    const tt = goldText(text(scene, leftX, 0, title, 15.5, { fontStyle: "900", stroke: "#1a0b04", strokeThickness: 3 }).setOrigin(0, 0.5));
-    if (tt.width > textMaxW) tt.setScale(textMaxW / tt.width);
-    const subLine = sub.replace(/\s*\n\s*/g, "  ·  ");
-    const st = text(scene, leftX, 0, subLine, 12, { fontStyle: "700", color: "#e4dcf4", stroke: "#000", strokeThickness: 2, wordWrap: { width: fullW }, lineSpacing: 2 }).setOrigin(0, 0.5);
-    alignInk(tt); alignInk(st);
-    let btnH = Math.min(32, Math.max(26, cardH * 0.36));
-    const available = cardH - (badge ? 9 : 0) - 16;
-    let innerGap = 6;
-    if (btnH + innerGap + inkHeight(st) > available) {
-      btnH = Math.max(inkHeight(tt), 24);
-      innerGap = 4;
-      const remaining = Math.max(8, available - btnH - innerGap);
-      if (inkHeight(st) > remaining) st.setScale(remaining / inkHeight(st));
-    }
-    const subH = inkHeight(st);
-    const blockH = btnH + innerGap + subH;
-    const areaTop = ry + (badge ? 9 : 0), areaBottom = ry + cardH;
-    const top0 = (areaTop + areaBottom) / 2 - blockH / 2;
-    tt.setY(top0 + btnH / 2);
-    st.setY(top0 + btnH + innerGap + subH / 2);
+    const btnH = Math.min(34, Math.max(28, cardH * 0.32));
+    const btnW = 104;
+    const th = inkHeight(tt), sh = inkHeight(st);
+    const innerGap = Math.max(4, Math.min(9, (cardH - 14 - th - sh - btnH) / 2));
+    const blockH = th + sh + btnH + innerGap * 2;
+    let y = ry + cardH / 2 - blockH / 2;
+    tt.setY(y + th / 2); y += th + innerGap;
+    st.setY(y + sh / 2); y += sh + innerGap;
+    const by = y + btnH / 2;
     c.add([tt, st]);
 
-    const buyBtn = button(scene, W / 2 + cardW / 2 - btnW / 2 - 14, top0 + btnH / 2, btnW, btnH, owned ? "OWNED" : btnLabel, () => {
-      if (owned) return;
-      onBuy();
-    }, owned ? "purple" : kind, 12.5);
-    if (owned) buyBtn.setAlpha(0.55);
+    // If badged, center the badge + button pair as one group.
+    let badgeW = 0;
+    let bt: Phaser.GameObjects.Text | undefined;
+    if (badge) {
+      bt = text(scene, 0, by, badge, 10.5, { fontStyle: "900", color: "#ffffff", stroke: "#2a0610", strokeThickness: 2 });
+      alignInk(bt);
+      badgeW = Math.max(76, inkWidth(bt) + 18);
+    }
+    const pairGap = badge ? 10 : 0;
+    const pairW = badgeW + pairGap + btnW;
+    const pairX = W / 2 - pairW / 2;
+    if (bt) {
+      const bg = scene.add.graphics();
+      bg.fillStyle(0xa92c50, 1).fillRoundedRect(pairX, by - 11, badgeW, 22, 11);
+      bg.lineStyle(1.2, 0xffe08a, 1).strokeRoundedRect(pairX, by - 11, badgeW, 22, 11);
+      bt.setX(pairX + badgeW / 2);
+      c.add([bg, bt]);
+    }
+    const buyBtn = button(scene, pairX + badgeW + pairGap + btnW / 2, by, btnW, btnH, btnLabel, () => {
+      if (!disabled) onBuy();
+    }, disabled ? "purple" : "gold", 13);
+    if (disabled) buyBtn.setAlpha(0.55);
     c.add(buyBtn);
   };
 
+  const buyProduct = (id: string) => {
+    const p = STORE_PRODUCTS.find((x) => x.id === id)!;
+    StoreService.purchase(scene, p.id, { yOff: o.yOff, depth: (o.depth ?? 130) + 10 }).then((res) => {
+      if (res.ok) {
+        o.onChanged?.();
+        reopen();
+      }
+    });
+  };
+  const productRow = (id: string, i: number) => {
+    const p = STORE_PRODUCTS.find((x) => x.id === "com.hexbound.arcanematch." + id)!;
+    const owned = !!p.oneTime && StoreService.hasEntitlement(p.id);
+    drawRow(i, p.title, p.subtitle, owned ? "OWNED" : p.price, p.badge, owned, () => buyProduct(p.id));
+  };
+
   if (tab === "bundles") {
-    const ids = [
-      "com.hexbound.arcanematch.starter_pack",
-      "com.hexbound.arcanematch.arcane_pass",
-      "com.hexbound.arcanematch.chapter_bundle",
-      "com.hexbound.arcanematch.unlimited_lives_24h",
-    ];
-    ids.forEach((id, i) => {
-      const p = STORE_PRODUCTS.find((x) => x.id === id)!;
-      const owned = !!p.oneTime && StoreService.hasEntitlement(p.id);
-      drawRow(i, p.title, p.subtitle, p.price, p.badge, owned, "gold", () => {
-        StoreService.purchase(scene, p.id, { yOff: o.yOff, depth: (o.depth ?? 130) + 10 }).then((res) => {
-          if (res.ok) {
-            o.onChanged?.();
-            m.close(() => openShopModal(scene, W, H, { ...o, tab }));
-          }
-        });
-      });
+    ["starter_pack", "booster_bundle", "chapter_bundle", "arcane_pass"].forEach(productRow);
+  } else if (tab === "lives") {
+    const full = getLives().count >= 5;
+    drawRow(0, "Full Lives Refill", "Restore all 5 lives instantly", full ? "FULL" : REFILL_GOLD_COST + " G", undefined, full, () => {
+      const res = buyLifeRefill();
+      if (res === "ok") { sfx.coins(); o.onChanged?.(); reopen(); }
+      else if (res === "gold") { sfx.invalid(); showStatus("Not enough gold!"); }
+      else showStatus("Your lives are already full!", true);
     });
+    ["unlimited_lives_30m", "unlimited_lives_1h", "unlimited_lives_2h"].forEach((id, i) => productRow(id, i + 1));
   } else if (tab === "gold") {
-    const ids = [
-      "com.hexbound.arcanematch.gold_500",
-      "com.hexbound.arcanematch.gold_1500",
-      "com.hexbound.arcanematch.gold_4000",
-      "com.hexbound.arcanematch.gold_10000",
-    ];
-    ids.forEach((id, i) => {
-      const p = STORE_PRODUCTS.find((x) => x.id === id)!;
-      drawRow(i, p.title, p.subtitle, p.price, p.badge, false, "gold", () => {
-        StoreService.purchase(scene, p.id, { yOff: o.yOff, depth: (o.depth ?? 130) + 10 }).then((res) => {
-          if (res.ok) {
-            o.onChanged?.();
-            m.close(() => openShopModal(scene, W, H, { ...o, tab }));
-          }
-        });
-      });
-    });
+    ["gold_500", "gold_1500", "gold_4000", "gold_10000"].forEach(productRow);
   } else {
     GOLD_BOOSTER_OFFERS.forEach((offer, i) => {
-      drawRow(i, offer.title, offer.subtitle, offer.goldCost + " G", undefined, false, "gold", () => {
+      drawRow(i, offer.title, offer.subtitle, offer.goldCost + " G", undefined, false, () => {
         if (StoreService.buyGoldBoosterOffer(offer.id)) {
           o.onChanged?.();
-          m.close(() => openShopModal(scene, W, H, { ...o, tab }));
+          reopen();
         } else {
           sfx.invalid();
-          statusTxt.setText("Not enough gold!").setColor("#ff9b9b");
+          showStatus("Not enough gold!");
         }
       });
     });
   }
 
-  // Bottom row: Restore Purchases (Apple requirement) + Close
   const restoreBtn = button(scene, W / 2 - 60, bottomY, 108, 38, "RESTORE", () => {
     StoreService.restorePurchases().then((res) => {
-      statusTxt.setText(res.message).setColor(res.ok ? "#9dffb0" : "#ff9b9b");
-      if (statusTxt.width > pw - 76) statusTxt.setScale((pw - 76) / statusTxt.width);
+      showStatus(res.message, res.ok);
       o.onChanged?.();
     });
   }, "purple", 13);
   const closeBtn = button(scene, W / 2 + 60, bottomY, 108, 38, "CLOSE", () => m.close(o.onClose), "gold", 14);
   c.add([restoreBtn, closeBtn]);
-  void px;
   return m;
 }

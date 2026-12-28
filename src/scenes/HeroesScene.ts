@@ -121,8 +121,8 @@ export class HeroesScene extends Phaser.Scene {
         }
       };
       if (!unlocked) {
-        const locked = text(this, x0, r3, "🔒 Defeat Morwenna (level 200) to recruit", 12, { fontStyle: "900", color: "#e7d3a3" }).setOrigin(0, 0.5);
-        if (locked.width > cx1 - x0) locked.setScale((cx1 - x0) / locked.width);
+        const locked = alignInk(text(this, x0, r3, "Beat Morwenna (Lv 200) to recruit", 12, { fontStyle: "900", color: "#e7d3a3" }).setOrigin(0, 0.5));
+        if (inkWidth(locked) > cx1 - x0 - 2) locked.setScale((cx1 - x0 - 2) / inkWidth(locked));
         layoutCardText(locked);
         return;
       }
@@ -133,7 +133,7 @@ export class HeroesScene extends Phaser.Scene {
       if (statT.width > statMax) statT.setScale(statMax / statT.width);
       layoutCardText(statT);
       const maxed = lv >= 10, capped = lv >= maxHeroLevel();
-      const label = maxed ? "MAX" : capped ? "RANK " + (lv + 1) : "UPGRADE " + upgradeCost(lv);
+      const label = maxed ? "MAX" : capped ? "RANK " + (lv + 1) : "UPGRADE " + upgradeCost(lv).toLocaleString("en-US");
       const upgradeTop = r1 - inkHeight(nameT) / 2;
       const upgradeBottom = r3 - inkHeight(statT) / 2 - 5;
       const upgradeH = compact ? Math.min(bh, upgradeBottom - upgradeTop) : bh;

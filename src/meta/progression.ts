@@ -84,7 +84,12 @@ export function grantStarter() {
 export function partyRank(xp = save.xp) { return Math.min(10, 1 + Math.floor(Math.sqrt(xp / 60))); }
 export function rankXp(rank: number) { return 60 * (rank - 1) * (rank - 1); }
 export function maxHeroLevel() { return Math.min(10, partyRank() + 1); }
-export function upgradeCost(level: number) { return 100 * level; }
+/** Gold to advance from the indexed hero level (1-based) to the next. Early upgrades take a few wins; later ones are milestones. */
+const HERO_UPGRADE_COSTS = [200, 300, 450, 650, 900, 1200, 1600, 2100, 2700];
+export function upgradeCost(level: number) {
+  const i = Math.max(1, Math.min(HERO_UPGRADE_COSTS.length, Math.floor(level))) - 1;
+  return HERO_UPGRADE_COSTS[i];
+}
 export function canUpgrade(h: number) { const l = save.heroLevels[h]; return l < maxHeroLevel() && save.gold >= upgradeCost(l); }
 export function upgradeHero(h: number) {
   if (!canUpgrade(h)) return false;
@@ -122,8 +127,10 @@ export function openChest(id: string): { gold: number; boosters: BoosterId[] } |
   const pool: BoosterId[] = [...PRE_BOOSTERS, ...IN_BOOSTERS];
   const got: BoosterId[] = [];
   for (let i = 0; i < 3; i++) { const b = pool[Math.floor(Math.random() * pool.length)]; got.push(b); economy.boosters.grant(b, 1, "chest:" + id); }
-  save.chests.push(id); save.gold += 150; persist();
-  return { gold: 150, boosters: got };
+  const chapter = CHESTS.find((x) => x.id === id)?.chapter ?? 1;
+  const gold = 150 + 25 * (chapter - 1);
+  save.chests.push(id); save.gold += gold; persist();
+  return { gold, boosters: got };
 }
 
 // ---- daily challenge: a seeded level that changes every day ----
@@ -139,7 +146,7 @@ export function dailyLevel(): LevelDef {
   for (let r = 0; r < 7; r++) { let s = ""; for (let c = 0; c < 8; c++) s += r >= 1 && r <= 5 && rnd() < 0.22 ? k1 : "o"; rows.push(s); }
   const goal: GoalDef = k1 === "i" || k1 === "I" ? { type: "ice" } : k1 === "s" ? { type: "stone" } : k1 === "c" ? { type: "chain" } : { type: "corrupt" };
   const color = Math.floor(rnd() * 6);
-  return { id: DAILY_ID, chapter: 1 + Math.floor(rnd() * maxChapter(save.unlocked)), name: "Daily Trial", moves: 20, colors: 6, stars: [3000, 15000, 30000], goals: [goal, { type: "collect", color, count: 30 }], layout: rows, weak: color, runeBombs: rnd() < 0.4 ? { every: 18, timer: 10, max: 2 } : undefined } as LevelDef;
+  return { id: DAILY_ID, chapter: 1 + Math.floor(rnd() * maxChapter(save.unlocked)), name: "Daily Trial", moves: 20, colors: 6, stars: [3000, 12500, 24000], goals: [goal, { type: "collect", color, count: 30 }], layout: rows, weak: color, runeBombs: rnd() < 0.4 ? { every: 18, timer: 10, max: 2 } : undefined } as LevelDef;
 }
 export function claimDaily(): { gold: number; booster: BoosterId } | null {
   if (!dailyAvailable()) return null;

@@ -3,7 +3,7 @@ import { save, persist } from "./save";
 
 export const MAX_LIVES = 5;
 export const LIFE_REGEN_MS = 30 * 60 * 1000; // 30 minutes per life
-export const REFILL_GOLD_COST = 250;
+export const REFILL_GOLD_COST = 350;
 
 export interface LivesStatus {
   count: number;
@@ -78,6 +78,15 @@ export function refillLives(now = Date.now()): void {
   save.lives = MAX_LIVES;
   save.livesAt = now;
   persist();
+}
+
+/** Buy a full refill with gold. Never charges when lives are already full. */
+export function buyLifeRefill(): "ok" | "full" | "gold" {
+  if (getLives().count >= MAX_LIVES) return "full";
+  if (save.gold < REFILL_GOLD_COST) return "gold";
+  save.gold -= REFILL_GOLD_COST;
+  refillLives();
+  return "ok";
 }
 
 export function grantUnlimitedLives(minutes: number, now = Date.now()): void {
