@@ -88,6 +88,8 @@ export class LevelScene extends Phaser.Scene {
   private continueCount = 0;
   private adContinueUsed = false;
   private winExtra: { relic?: string; hero?: string } = {};
+  /** map-replay-scroll: true only when this win pushed save.unlocked past a brand-new highest level */
+  private advancedFrontier = false;
   private selected: Pos | null = null;
   private selRing!: Phaser.GameObjects.Image;
   private downCell: Pos | null = null; private downX = 0; private downY = 0; private swiped = false;
@@ -118,7 +120,7 @@ export class LevelScene extends Phaser.Scene {
     this.views = new Map(); this.iceV = new Map(); this.stoneV = new Map(); this.chainV = new Map(); this.corruptV = new Map(); this.webV = new Map(); this.cocoonV = new Map(); this.armorV = new Map(); this.swampV = new Map(); this.gearV = []; this.portalV = [];
     this.heroes = []; this.fx = {}; this.colorFx = []; this.hud = {}; this.busy = true; this.ended = false; this.selected = null; this.shownScore = 0; this.hintTweens = [];
     this.mode = "none"; this.boosterBtns = {}; this.modeText = undefined;
-    this.party = (save.party ?? [0, 1, 2]).slice(0, 3); this.cloudV = new Map(); this.currentV = []; this.winExtra = {};
+    this.party = (save.party ?? [0, 1, 2]).slice(0, 3); this.cloudV = new Map(); this.currentV = []; this.winExtra = {}; this.advancedFrontier = false;
   }
 
   get isBoss() { return !!this.def.boss; }
@@ -2569,7 +2571,10 @@ export class LevelScene extends Phaser.Scene {
     if (this.def.id === DAILY_ID) daily = claimDaily();
     else {
       const first = !(save.stars[this.def.id] > 0);
+      // map-replay-scroll: only a win on the current furthest unlocked level advances the frontier
+      const unlockedBefore = save.unlocked;
       recordWin(this.def.id, stars, this.g.score, ALL_LEVELS[ALL_LEVELS.length - 1].id);
+      this.advancedFrontier = save.unlocked > unlockedBefore;
       rewards = levelRewards(this.def, stars, this.g.kills, first, this.g.kinds.golden);
       // v0.8: first boss win drops its relic (one-time gold) and Morwenna's fall brings Valka to the party roster
       const relic = first && this.def.boss ? relicByBoss(this.def.id) : undefined;
@@ -2584,9 +2589,13 @@ export class LevelScene extends Phaser.Scene {
     await wait(this, 300);
     const nextDef = this.nextLevel();
     const isDaily = this.def.id === DAILY_ID;
-    const chapter = isDaily ? (save.chapter || this.def.chapter || 1) : nextDef ? (nextDef.chapter ?? 1) : (this.def.chapter ?? 1);
+    // map-replay-scroll: replaying an already-completed level (frontier not advanced) returns to THAT level's chapter/node
+    const replay = !isDaily && !this.advancedFrontier;
+    const chapter = isDaily ? (save.chapter || this.def.chapter || 1) : replay ? (this.def.chapter ?? 1) : nextDef ? (nextDef.chapter ?? 1) : (this.def.chapter ?? 1);
     this.go("Map", {
       chapter,
+      focusLevel: isDaily ? undefined : this.def.id,
+      advanced: this.advancedFrontier,
       winReturn: {
         id: this.def.id, stars, score: this.g.score,
         gold: daily ? daily.gold : rewards.gold, xp: daily ? 0 : rewards.xp,
@@ -2780,7 +2789,7 @@ export class LevelScene extends Phaser.Scene {
       this.tweens.add({ targets: fill, width: (bw - 2) * Math.max(0, Math.min(1, frac)), delay: 1600, duration: 700, ease: "Quad.out" });
       const nextDef = this.nextLevel();
       if (nextDef) c.add(button(this, W / 2 + 61, winRows[5], 112, 46, "NEXT ▸", () => this.go("Map", { chapter: nextDef.chapter ?? 1, autostart: nextDef.id }), "gold", 19));
-      c.add(button(this, nextDef ? W / 2 - 61 : W / 2, winRows[5], 112, 46, "MAP", () => this.go("Map", { chapter: this.def.chapter ?? 1 }), "purple", 18));
+      c.add(button(this, nextDef ? W / 2 - 61 : W / 2, winRows[5], 112, 46, "MAP", () => this.go("Map", { chapter: this.def.chapter ?? 1, focusLevel: this.def.id }), "purple", 18));
       if (!nextDef && this.def.id !== DAILY_ID) c.add(text(this, W / 2, (winRows[4] + winRows[5]) / 2, "All chapters complete! More regions coming soon.", 12, { color: "#ffe7a6", wordWrap: { width: pw - 60 }, align: "center" }));
     } else {
       const desc = alignInk(text(this, W / 2, 0, "You ran out of moves.", 15, { color: "#f7ead0" }));
@@ -2806,9 +2815,9 @@ export class LevelScene extends Phaser.Scene {
       c.add([desc, ...lines, tip]);
       c.add(button(this, W / 2 + 61, by, 112, 46, "RETRY", () => {
         if (!canStartLevel()) { openLivesModal(this, W, H, { depth: 200 }); return; }
-        this.go("Map", { chapter: this.def.chapter ?? 1, autostart: this.def.id });
+        this.go("Map", { chapter: this.def.chapter ?? 1, autostart: this.def.id, focusLevel: this.def.id });
       }, "gold", 19));
-      c.add(button(this, W / 2 - 61, by, 112, 46, "MAP", () => this.go("Map", { chapter: this.def.chapter ?? 1 }), "purple", 18));
+      c.add(button(this, W / 2 - 61, by, 112, 46, "MAP", () => this.go("Map", { chapter: this.def.chapter ?? 1, focusLevel: this.def.id }), "purple", 18));
     }
   }
   private nextLevel(): LevelDef | undefined {
@@ -2832,6 +2841,6 @@ export class LevelScene extends Phaser.Scene {
     c.add(button(this, W / 2, rows[1], pw - 76, 42, "RESUME", close, "gold", 18));
     c.add(button(this, W / 2, rows[2], pw - 76, 42, "SETTINGS", () => openSettings(this, W, H, { layer: this.lTop }), "purple", 17));
     c.add(button(this, W / 2, rows[3], pw - 76, 42, "RESTART", () => this.go("Level", { id: this.def.id }), "purple", 17));
-    c.add(button(this, W / 2, rows[4], pw - 76, 42, "WORLD MAP", () => this.go("Map", { chapter: this.def.chapter ?? 1 }), "purple", 17));
+    c.add(button(this, W / 2, rows[4], pw - 76, 42, "WORLD MAP", () => this.go("Map", { chapter: this.def.chapter ?? 1, focusLevel: this.def.id }), "purple", 17));
   }
 }
