@@ -14,6 +14,7 @@ export interface StoreProduct {
   id: string;
   title: string;
   subtitle: string;
+  details?: string;
   price: string;
   badge?: string;
   kind: ProductKind;
@@ -42,25 +43,38 @@ export interface NativeStoreAdapter {
   restore(): Promise<{ ok: boolean; productIds: string[]; error?: string }>;
 }
 
+const productId = (name: string) => "com.hexbound.arcanematch." + name;
+
+/** Gold pack bonus relative to the $0.99 entry pack, calculated from catalog prices. */
+function goldPack(id: string, title: string, price: string, gold: number, badge?: string): StoreProduct {
+  const bonus = Math.round((gold / (600 * Number(price.slice(1)) / 0.99) - 1) * 100);
+  return {
+    id: productId(id), title, price, badge, kind: "consumable",
+    subtitle: gold.toLocaleString("en-US") + " Gold" + (bonus > 0 ? "  ·  +" + bonus + "% Bonus Gold" : ""),
+    grant: { gold },
+  };
+}
+
 export const STORE_PRODUCTS: StoreProduct[] = [
   {
-    id: "com.hexbound.arcanematch.starter_pack",
+    id: productId("starter_pack"),
     title: "Starter Pack",
-    subtitle: "1,000 Gold · 2x Every Booster · 2h Inf. Lives",
+    subtitle: "1,000 Gold · 6 Boosters · 30m Unlimited Lives",
+    details: "1,000 Gold\n1x each of 6 boosters\n30 minutes of unlimited lives",
     price: "$1.99",
-    badge: "BEST VALUE",
+    badge: "ONE TIME",
     kind: "non_consumable",
     oneTime: true,
     grant: {
       gold: 1000,
-      boosters: { hammer: 2, swap: 2, shuffle: 2, startLine: 2, startBomb: 2, extraMoves: 2 },
-      unlimitedMinutes: 120,
+      boosters: { hammer: 1, swap: 1, shuffle: 1, startLine: 1, startBomb: 1, extraMoves: 1 },
+      unlimitedMinutes: 30,
     },
   },
   {
-    id: "com.hexbound.arcanematch.arcane_pass",
+    id: productId("arcane_pass"),
     title: "Arcane Pass",
-    subtitle: "Unlock Premium Track\n24 tiers of rewards",
+    subtitle: "Premium rewards across 24 tiers",
     price: "$4.99",
     badge: "SEASON",
     kind: "season_pass",
@@ -68,76 +82,75 @@ export const STORE_PRODUCTS: StoreProduct[] = [
     grant: { arcanePass: true },
   },
   {
-    id: "com.hexbound.arcanematch.chapter_bundle",
+    id: productId("chapter_bundle"),
     title: "Chapter Bundle",
-    subtitle: "1,200 Gold · 3x Boosters\n3h Unlimited Lives",
-    price: "$2.99",
+    subtitle: "1,800 Gold · 6 Boosters · 1h Unlimited",
+    details: "1,800 Gold\n2x Hammer, 2x Free Swap, 2x Shuffle\n1 hour of unlimited lives",
+    price: "$4.99",
     badge: "POPULAR",
     kind: "consumable",
     grant: {
-      gold: 1200,
-      boosters: { hammer: 3, swap: 3, shuffle: 3 },
-      unlimitedMinutes: 180,
+      gold: 1800,
+      boosters: { hammer: 2, swap: 2, shuffle: 2 },
+      unlimitedMinutes: 60,
     },
   },
   {
-    id: "com.hexbound.arcanematch.unlimited_lives_24h",
-    title: "24h Unlimited Lives",
-    subtitle: "Play nonstop for 24 hours!",
-    price: "$1.99",
-    badge: "NO WAIT",
-    kind: "consumable",
-    grant: { unlimitedMinutes: 24 * 60, refillLives: true },
-  },
-  {
-    id: "com.hexbound.arcanematch.gold_500",
-    title: "Pouch of Gold",
-    subtitle: "500 Gold",
-    price: "$0.99",
-    kind: "consumable",
-    grant: { gold: 500 },
-  },
-  {
-    id: "com.hexbound.arcanematch.gold_1500",
-    title: "Chest of Gold",
-    subtitle: "1,500 Gold (+10% Bonus)",
+    id: productId("booster_bundle"),
+    title: "Booster Bundle",
+    subtitle: "2x each of 6 boosters (12 total)",
     price: "$2.99",
     kind: "consumable",
-    grant: { gold: 1500 },
+    grant: {
+      boosters: { hammer: 2, swap: 2, shuffle: 2, startLine: 2, startBomb: 2, extraMoves: 2 },
+    },
   },
   {
-    id: "com.hexbound.arcanematch.gold_4000",
-    title: "Royal Vault",
-    subtitle: "4,000 Gold (+25% Bonus)",
-    price: "$6.99",
-    badge: "SAVE 25%",
+    id: productId("unlimited_lives_30m"),
+    title: "30 Min Unlimited",
+    subtitle: "30 minutes · Adds to active time",
+    price: "$0.99",
     kind: "consumable",
-    grant: { gold: 4000 },
+    grant: { unlimitedMinutes: 30 },
   },
   {
-    id: "com.hexbound.arcanematch.gold_10000",
-    title: "Dragon's Hoard",
-    subtitle: "10,000 Gold (+40% Bonus)",
-    price: "$14.99",
-    badge: "MAX VALUE",
+    id: productId("unlimited_lives_1h"),
+    title: "1 Hr Unlimited",
+    subtitle: "1 hour · Adds to active time",
+    price: "$1.99",
     kind: "consumable",
-    grant: { gold: 10000 },
+    grant: { unlimitedMinutes: 60 },
   },
+  {
+    id: productId("unlimited_lives_2h"),
+    title: "2 Hr Unlimited",
+    subtitle: "2 hours · Adds to active time",
+    price: "$2.99",
+    badge: "BEST VALUE",
+    kind: "consumable",
+    grant: { unlimitedMinutes: 120 },
+  },
+  // Existing gold product IDs are retained for store compatibility.
+  goldPack("gold_500", "Pouch of Gold", "$0.99", 600),
+  goldPack("gold_1500", "Chest of Gold", "$2.99", 2000),
+  goldPack("gold_4000", "Royal Vault", "$4.99", 3650, "POPULAR"),
+  goldPack("gold_10000", "Dragon's Hoard", "$9.99", 7850, "BEST VALUE"),
 ];
 
 export interface GoldBoosterOffer {
   id: string;
   title: string;
   subtitle: string;
+  details?: string;
   goldCost: number;
   boosters: Partial<Record<BoosterId, number>>;
 }
 
 export const GOLD_BOOSTER_OFFERS: GoldBoosterOffer[] = [
-  { id: "pack_hammer", title: "3x Hammer", subtitle: "Smash any tile on the board", goldCost: 250, boosters: { hammer: 3 } },
-  { id: "pack_swap", title: "3x Free Swap", subtitle: "Swap any two gems freely", goldCost: 250, boosters: { swap: 3 } },
-  { id: "pack_shuffle", title: "3x Shuffle", subtitle: "Reshuffle the board anytime", goldCost: 200, boosters: { shuffle: 3 } },
-  { id: "pack_pre", title: "Pre-Game Bundle", subtitle: "2x Line, 2x Bomb, 2x +3 Moves", goldCost: 400, boosters: { startLine: 2, startBomb: 2, extraMoves: 2 } },
+  { id: "pack_hammer", title: "3x Hammer", subtitle: "Smash any tile on the board", goldCost: 450, boosters: { hammer: 3 } },
+  { id: "pack_swap", title: "3x Free Swap", subtitle: "Swap any two gems freely", goldCost: 400, boosters: { swap: 3 } },
+  { id: "pack_shuffle", title: "3x Shuffle", subtitle: "Reshuffle the board anytime", goldCost: 300, boosters: { shuffle: 3 } },
+  { id: "pack_pre", title: "Pre-Game Bundle", subtitle: "2x Line, 2x Bomb, 2x +3 Moves", goldCost: 750, boosters: { startLine: 2, startBomb: 2, extraMoves: 2 } },
 ];
 
 const ENT_KEY = "hexbound.entitlements.v1";
@@ -285,7 +298,7 @@ class StoreServiceImpl {
       const kicker = alignInk(text(scene, W / 2, 0, "APP STORE SANDBOX", 11, { fontStyle: "900", color: "#9fe3ff", stroke: "#000", strokeThickness: 2 }));
       const title = alignInk(goldText(text(scene, W / 2, 0, prod.title, 22, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 })));
       if (title.width > pw - 96) title.setScale((pw - 96) / title.width);
-      const sub = alignInk(text(scene, W / 2, 0, prod.subtitle, 13, {
+      const sub = alignInk(text(scene, W / 2, 0, prod.details ?? prod.subtitle, 13, {
         color: "#f2e6cc", align: "center", wordWrap: { width: pw - 76 }, stroke: "#000", strokeThickness: 2,
       }));
       const note = alignInk(text(scene, W / 2, 0, "No real charge in PWA sandbox mode", 10, { color: "#b6a4d6" }));

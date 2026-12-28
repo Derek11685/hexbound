@@ -23,7 +23,7 @@ export const PASS_TIERS: PassTier[] = Array.from({ length: 24 }, (_, idx) => {
   const freePool: PassReward[] = [
     { kind: "gold", amount: 75 + tier * 10, label: `${75 + tier * 10} Gold` },
     { kind: "booster", id: "hammer", count: 1, label: "1x Hammer" },
-    { kind: "lives", minutes: 30, label: "30m Inf. Lives" },
+    { kind: "lives", minutes: 15, label: "15m Inf. Lives" },
     { kind: "booster", id: "swap", count: 1, label: "1x Free Swap" },
     { kind: "chest", gold: 200 + tier * 10, boosters: ["startLine", "shuffle"], label: "Arcane Chest" },
     { kind: "booster", id: "extraMoves", count: 1, label: "1x +3 Moves" },
@@ -31,7 +31,7 @@ export const PASS_TIERS: PassTier[] = Array.from({ length: 24 }, (_, idx) => {
   const premPool: PassReward[] = [
     { kind: "gold", amount: 200 + tier * 20, label: `${200 + tier * 20} Gold` },
     { kind: "booster", id: "hammer", count: 2, label: "2x Hammer" },
-    { kind: "lives", minutes: 120, label: "2h Inf. Lives" },
+    { kind: "lives", minutes: 30, label: "30m Inf. Lives" },
     { kind: "booster", id: "startBomb", count: 2, label: "2x Bomb Start" },
     { kind: "chest", gold: 450 + tier * 25, boosters: ["hammer", "swap", "startLine"], label: "Royal Chest" },
     { kind: "booster", id: "shuffle", count: 2, label: "2x Shuffle" },

@@ -33,9 +33,14 @@ for (const def of data.levels as LevelDef[]) {
   let w = 0;
   for (let i = 0; i < RUNS; i++) { const r = playFull(def, 9000 + i * 17); if (r.win) { w++; scores.push(r.score); } }
   scores.sort((a, b) => a - b);
-  const q = (p: number) => Math.round(scores[Math.floor(p * (scores.length - 1))] / 500) * 500;
-  def.stars = [500, q(0.45), q(0.85)] as any;
-  def.stars[0] = Math.max(500, Math.round(scores[0] * 0.6 / 500) * 500);
+  if (scores.length) {
+    const q = (p: number) => Math.round(scores[Math.floor(p * (scores.length - 1))] / 100) * 100;
+    const progress = Math.max(0, Math.min(1, (def.id - 1) / 319));
+    const t3 = Math.max(2500, q(def.id <= 3 ? 0.50 : 0.55 + 0.10 * progress));
+    const t2 = Math.max(1500, Math.min(q(0.22 + 0.08 * progress), Math.round(t3 * 0.85 / 100) * 100));
+    const t1 = Math.max(500, Math.min(Math.round(scores[0] * 0.6 / 100) * 100, Math.round(t2 * 0.55 / 100) * 100));
+    def.stars = [t1, t2, t3] as any;
+  }
   console.log(def.id, def.name, "moves", def.moves, "win", (w / RUNS * 100).toFixed(0) + "%", "stars", def.stars.join("/"));
 }
-fs.writeFileSync(path, JSON.stringify(data, null, 1));
+fs.writeFileSync(path, JSON.stringify(data, null, 2) + "\n");

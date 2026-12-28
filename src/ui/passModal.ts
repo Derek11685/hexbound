@@ -51,7 +51,7 @@ export function openPassModal(scene: Phaser.Scene, W: number, H: number, o: Opts
   const premCx = W / 2 + colW / 2 + 22;
   const hdrY = by + 24 + 18;
   c.add(text(scene, freeCx, hdrY, "FREE TRACK", 12, { fontStyle: "900", color: "#c9e2ff", stroke: "#000", strokeThickness: 2 }));
-  c.add(text(scene, premCx, hdrY, prem ? "PREMIUM (ACTIVE)" : "PREMIUM ($4.99)", 12, { fontStyle: "900", color: "#ffe08a", stroke: "#000", strokeThickness: 2 }));
+  c.add(text(scene, premCx, hdrY, prem ? "PREMIUM (ACTIVE)" : "PREMIUM (" + StoreService.getProduct("com.hexbound.arcanematch.arcane_pass")!.price + ")", 12, { fontStyle: "900", color: "#ffe08a", stroke: "#000", strokeThickness: 2 }));
 
   // 4 tier rows for current page
   const bottomY = well.bottom - 9 - 20;
@@ -114,11 +114,11 @@ export function openPassModal(scene: Phaser.Scene, W: number, H: number, o: Opts
   }
 
   // Pagination controls
-  const prevBtn = button(scene, W / 2 - 96, navY, 84, 34, "◀ PREV", () => {
+  const prevBtn = button(scene, W / 2 - 88, navY, 76, 34, "◀ PREV", () => {
     if (page > 0) m.close(() => openPassModal(scene, W, H, { ...o, page: page - 1 }));
   }, "purple", 12);
   if (page <= 0) prevBtn.setAlpha(0.45);
-  const nextBtn = button(scene, W / 2 + 96, navY, 84, 34, "NEXT ▶", () => {
+  const nextBtn = button(scene, W / 2 + 88, navY, 76, 34, "NEXT ▶", () => {
     if (page < maxPage) m.close(() => openPassModal(scene, W, H, { ...o, page: page + 1 }));
   }, "purple", 12);
   if (page >= maxPage) nextBtn.setAlpha(0.45);
@@ -126,7 +126,7 @@ export function openPassModal(scene: Phaser.Scene, W: number, H: number, o: Opts
 
   // Bottom action buttons: Unlock Premium Pass ($4.99) + Close
   if (!prem) {
-    c.add(button(scene, W / 2 - 45, bottomY, 150, 40, "UNLOCK PASS · $4.99", () => {
+    c.add(button(scene, W / 2 - 45, bottomY, 150, 40, "UNLOCK PASS · " + StoreService.getProduct("com.hexbound.arcanematch.arcane_pass")!.price, () => {
       StoreService.purchase(scene, "com.hexbound.arcanematch.arcane_pass", { yOff: o.yOff, depth: (o.depth ?? 130) + 10 }).then((res) => {
         if (res.ok) {
           o.onChanged?.();
