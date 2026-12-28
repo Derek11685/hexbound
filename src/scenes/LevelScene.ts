@@ -1,7 +1,9 @@
 import Phaser from "phaser";
 import { setupView, text, goldText, View, tween, wait, buzz, shakeCam, punchCam, setCamFree, setCamRest, settleCam, camRest, camBusy, stopCamFx, goScene } from "../ui/view";
 import { openSettings } from "../ui/settings";
-import { panel, button, iconButton, drawBars, modal, ornateFrame, GOLD } from "../ui/widgets";
+import { panel, button, iconButton, drawBars, modal, ornateFrame, GOLD, circleTexture } from "../ui/widgets";
+import { addJaggedIceTrim, addRaggedWebTrim } from "../ui/frameTrim";
+import { alignInk, inkHeight, inkWidth, stackRows, modalWell, alignContainerText, distributeRows } from "../ui/textAlign";
 import { GEM_PAL } from "../ui/textures";
 import { sfx } from "../audio/sfx";
 import { save, persist, recordWin, flushSave } from "../meta/save";
@@ -521,410 +523,14 @@ export class LevelScene extends Phaser.Scene {
     this.lGems.setMask(m.createGeometryMask());
   }
 
-  /** boss-hud-overlays-v13: AAA painterly crystalline frost, 3D ice shards & sculpted translucent icicles around the board frame. */
+  /** Compact, jagged dark-fantasy ice clinging to the weathered stone rim. */
   private addIceFrameTrim(r: { x: number; y: number; w: number; h: number }) {
-    const pad = 16, R = 3;
-    const lw = Math.round(r.w + pad * 2), lh = Math.round(r.h + pad * 2);
-    const k = "ice_frame_v13_" + lw + "x" + lh;
-    if (!this.textures.exists(k)) {
-      const tex = this.textures.createCanvas(k, lw * R, lh * R)!;
-      const c = tex.getContext();
-      c.scale(R, R); c.translate(pad, pad);
-      const W = r.w, H = r.h, ch = 14;
-      let s = 13379;
-      const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-
-      // 1) Soft frosty cyan-blue atmospheric mist hugging the outer stone perimeter
-      c.save();
-      c.shadowColor = "rgba(90, 200, 255, 0.55)";
-      c.shadowBlur = 12;
-      c.strokeStyle = "rgba(155, 226, 255, 0.42)";
-      c.lineWidth = 4;
-      c.beginPath();
-      c.moveTo(ch, 1); c.lineTo(W - ch, 1); c.lineTo(W - 1, ch);
-      c.lineTo(W - 1, H - ch); c.lineTo(W - ch, H - 1); c.lineTo(ch, H - 1);
-      c.lineTo(1, H - ch); c.lineTo(1, ch); c.closePath();
-      c.stroke();
-      c.restore();
-
-      // 2) Organic scalloped glacial frost crust along top, bottom, and side stone rails
-      const drawFrostCrust = (pts: [number, number][], inward: [number, number], depth: number) => {
-        c.save();
-        c.beginPath();
-        c.moveTo(pts[0][0], pts[0][1]);
-        for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
-        // Return along an organic jagged/scalloped icy inner edge
-        for (let i = pts.length - 1; i >= 0; i--) {
-          const t = i / Math.max(1, pts.length - 1);
-          const cornerBoost = 1 + 0.72 * Math.pow(Math.abs(t - 0.5) * 2, 1.8);
-          const d = depth * cornerBoost * (0.62 + 0.56 * rnd());
-          c.lineTo(pts[i][0] + inward[0] * d, pts[i][1] + inward[1] * d);
-        }
-        c.closePath();
-        const x0 = pts[0][0], y0 = pts[0][1];
-        const g = c.createLinearGradient(x0, y0, x0 + inward[0] * depth * 1.9, y0 + inward[1] * depth * 1.9);
-        g.addColorStop(0, "rgba(232, 249, 255, 0.86)");
-        g.addColorStop(0.28, "rgba(135, 214, 255, 0.64)");
-        g.addColorStop(0.68, "rgba(52, 148, 224, 0.34)");
-        g.addColorStop(1, "rgba(25, 95, 175, 0)");
-        c.fillStyle = g;
-        c.fill();
-        c.restore();
-      };
-
-      const sampleEdge = (x1: number, y1: number, x2: number, y2: number, n: number): [number, number][] =>
-        Array.from({ length: n + 1 }, (_, i) => [x1 + (x2 - x1) * (i / n), y1 + (y2 - y1) * (i / n)]);
-
-      drawFrostCrust(sampleEdge(ch - 2, 0.5, W - ch + 2, 0.5, 26), [0, 1], 8.5);
-      drawFrostCrust(sampleEdge(ch - 2, H - 0.5, W - ch + 2, H - 0.5, 26), [0, -1], 8.0);
-      drawFrostCrust(sampleEdge(0.5, ch - 2, 0.5, H - ch + 2, 24), [1, 0], 6.5);
-      drawFrostCrust(sampleEdge(W - 0.5, ch - 2, W - 0.5, H - ch + 2, 24), [-1, 0], 6.5);
-
-      // 3) Sculpted 3D translucent faceted ice crystal prisms growing from corners and stone ledges
-      const drawCrystal = (x: number, y: number, ang: number, len: number, wid: number, alpha = 0.88) => {
-        c.save();
-        c.translate(x, y);
-        c.rotate(ang);
-        // Drop shadow for real depth over stone
-        c.save();
-        c.translate(1.2, 1.8);
-        c.beginPath();
-        c.moveTo(0, -wid * 0.45);
-        c.lineTo(len * 0.72, -wid * 0.36);
-        c.lineTo(len, 0);
-        c.lineTo(len * 0.70, wid * 0.38);
-        c.lineTo(0, wid * 0.45);
-        c.closePath();
-        c.fillStyle = "rgba(4, 16, 40, 0.48)";
-        c.fill();
-        c.restore();
-
-        // Main translucent glacial body
-        const g = c.createLinearGradient(0, -wid * 0.5, len, wid * 0.5);
-        g.addColorStop(0, `rgba(218, 246, 255, ${alpha})`);
-        g.addColorStop(0.45, `rgba(104, 198, 255, ${alpha * 0.78})`);
-        g.addColorStop(1, `rgba(42, 128, 212, ${alpha * 0.52})`);
-        c.beginPath();
-        c.moveTo(0, -wid * 0.46);
-        c.lineTo(len * 0.72, -wid * 0.36);
-        c.lineTo(len, 0);
-        c.lineTo(len * 0.70, wid * 0.38);
-        c.lineTo(0, wid * 0.46);
-        c.closePath();
-        c.fillStyle = g;
-        c.fill();
-
-        // Upper lit facet (bright pale ice refraction)
-        c.beginPath();
-        c.moveTo(0, -wid * 0.46);
-        c.lineTo(len * 0.72, -wid * 0.36);
-        c.lineTo(len, 0);
-        c.lineTo(len * 0.58, -wid * 0.04);
-        c.lineTo(0, -wid * 0.08);
-        c.closePath();
-        c.fillStyle = `rgba(244, 252, 255, ${alpha * 0.52})`;
-        c.fill();
-
-        // Lower shadow facet (deep arctic teal)
-        c.beginPath();
-        c.moveTo(0, wid * 0.08);
-        c.lineTo(len * 0.58, wid * 0.05);
-        c.lineTo(len, 0);
-        c.lineTo(len * 0.70, wid * 0.38);
-        c.lineTo(0, wid * 0.46);
-        c.closePath();
-        c.fillStyle = `rgba(18, 72, 140, ${alpha * 0.42})`;
-        c.fill();
-
-        // Specular ridge + crisp crystal rim
-        c.strokeStyle = "rgba(255, 255, 255, 0.88)";
-        c.lineWidth = 0.75;
-        c.beginPath();
-        c.moveTo(1, -wid * 0.42); c.lineTo(len * 0.72, -wid * 0.34); c.lineTo(len, 0);
-        c.stroke();
-        c.strokeStyle = "rgba(215, 245, 255, 0.65)";
-        c.lineWidth = 0.6;
-        c.beginPath();
-        c.moveTo(len * 0.12, -wid * 0.04); c.lineTo(len * 0.88, 0);
-        c.stroke();
-        c.restore();
-      };
-
-      // Corner frost crystal clusters (hugging the chamfered stone corners)
-      const cornerCluster = (cx: number, cy: number, sx: number, sy: number) => {
-        const baseAng = Math.atan2(sy, sx);
-        const shards: [number, number, number, number, number][] = [
-          [-0.68, 22, 6.4, 0.90, 0], [-0.36, 17, 5.2, 0.84, 3], [0.02, 14, 4.8, 0.82, 4],
-          [0.38, 18, 5.4, 0.86, 2], [0.72, 23, 6.2, 0.90, 0], [-1.05, 13, 4.2, 0.76, -2], [1.05, 13, 4.2, 0.76, -2],
-        ];
-        for (const [da, len, wid, al, off] of shards) {
-          drawCrystal(cx + sx * off, cy + sy * off, baseAng + da, len, wid, al);
-        }
-      };
-      cornerCluster(6, 6, 1, 1);
-      cornerCluster(W - 6, 6, -1, 1);
-      cornerCluster(6, H - 6, 1, -1);
-      cornerCluster(W - 6, H - 6, -1, -1);
-
-      // Mid-rail crystal accents flanking the top/bottom/side stone runes
-      drawCrystal(W * 0.28, 1.5, 0.28, 16, 4.5, 0.78);
-      drawCrystal(W * 0.29, 2.0, 0.74, 11, 3.8, 0.72);
-      drawCrystal(W * 0.72, 1.5, Math.PI - 0.28, 16, 4.5, 0.78);
-      drawCrystal(W * 0.71, 2.0, Math.PI - 0.74, 11, 3.8, 0.72);
-      drawCrystal(W * 0.26, H - 1.5, -0.32, 14, 4.2, 0.75);
-      drawCrystal(W * 0.74, H - 1.5, Math.PI + 0.32, 14, 4.2, 0.75);
-
-      // 4) Delicate frost rime fern veins creeping inward from corners
-      const drawRime = (x: number, y: number, ang: number, len: number, depth: number) => {
-        if (depth <= 0 || len < 3.5) return;
-        const ex = x + Math.cos(ang) * len, ey = y + Math.sin(ang) * len;
-        c.strokeStyle = `rgba(225, 246, 255, ${0.18 + depth * 0.14})`;
-        c.lineWidth = 0.55 + depth * 0.2;
-        c.beginPath(); c.moveTo(x, y); c.lineTo(ex, ey); c.stroke();
-        drawRime(x + (ex - x) * 0.55, y + (ey - y) * 0.55, ang - 0.55, len * 0.55, depth - 1);
-        drawRime(x + (ex - x) * 0.65, y + (ey - y) * 0.65, ang + 0.55, len * 0.55, depth - 1);
-      };
-      drawRime(12, 12, 0.55, 24, 3);
-      drawRime(W - 12, 12, Math.PI - 0.55, 24, 3);
-      drawRime(12, H - 12, -0.55, 20, 3);
-      drawRime(W - 12, H - 12, Math.PI + 0.55, 20, 3);
-
-      // 5) Sculpted 3D translucent hanging icicles (rippled frozen-drip silhouette, drop shadow, refraction, specular edge)
-      const drawIcicle = (x: number, y: number, w: number, len: number) => {
-        const path = (ox = 0, oy = 0) => {
-          c.beginPath();
-          c.moveTo(x - w * 0.62 + ox, y + oy);
-          c.quadraticCurveTo(x - w * 0.42 + ox, y + len * 0.26 + oy, x - w * 0.24 + ox, y + len * 0.56 + oy);
-          c.quadraticCurveTo(x - w * 0.14 + ox, y + len * 0.78 + oy, x + ox, y + len + oy);
-          c.quadraticCurveTo(x + w * 0.18 + ox, y + len * 0.76 + oy, x + w * 0.28 + ox, y + len * 0.52 + oy);
-          c.quadraticCurveTo(x + w * 0.46 + ox, y + len * 0.24 + oy, x + w * 0.62 + ox, y + oy);
-          c.closePath();
-        };
-        // Dark-blue 3D drop shadow
-        path(1.3, 1.8);
-        c.fillStyle = "rgba(4, 16, 44, 0.55)";
-        c.fill();
-
-        // Translucent sculpted glacial body
-        const g = c.createLinearGradient(x - w * 0.5, y, x + w * 0.4, y + len);
-        g.addColorStop(0, "rgba(238, 252, 255, 0.94)");
-        g.addColorStop(0.24, "rgba(155, 224, 255, 0.86)");
-        g.addColorStop(0.62, "rgba(72, 168, 238, 0.68)");
-        g.addColorStop(0.88, "rgba(182, 236, 255, 0.56)");
-        g.addColorStop(1, "rgba(245, 253, 255, 0.78)");
-        path();
-        c.fillStyle = g;
-        c.fill();
-
-        // Right-side deep glacial teal rim shading
-        c.strokeStyle = "rgba(18, 78, 148, 0.55)";
-        c.lineWidth = 0.8;
-        c.stroke();
-
-        // Bright left-side specular highlight ridge
-        c.strokeStyle = "rgba(255, 255, 255, 0.94)";
-        c.lineWidth = 0.95;
-        c.lineCap = "round";
-        c.beginPath();
-        c.moveTo(x - w * 0.28, y + 1.5);
-        c.quadraticCurveTo(x - w * 0.16, y + len * 0.45, x - w * 0.03, y + len * 0.84);
-        c.stroke();
-
-        // Internal diagonal crystal refraction glint
-        c.strokeStyle = "rgba(225, 248, 255, 0.65)";
-        c.lineWidth = 0.65;
-        c.beginPath();
-        c.moveTo(x - w * 0.12, y + len * 0.28);
-        c.lineTo(x + w * 0.16, y + len * 0.46);
-        c.stroke();
-
-        // Frosted root collar where icicle fuses into stone crust
-        const rg = c.createRadialGradient(x, y + 1, 0.5, x, y + 1, w * 0.78);
-        rg.addColorStop(0, "rgba(248, 253, 255, 0.92)");
-        rg.addColorStop(0.6, "rgba(175, 230, 255, 0.55)");
-        rg.addColorStop(1, "rgba(130, 205, 255, 0)");
-        c.fillStyle = rg;
-        c.beginPath();
-        c.ellipse(x, y + 1, w * 0.78, 2.8, 0, 0, Math.PI * 2);
-        c.fill();
-      };
-
-      const topIcicles: [number, number, number, number][] = [
-        [18, 3, 5.2, 19], [26, 2, 7.6, 30], [36, 2, 4.8, 16], [46, 2, 6.2, 23], [58, 2, 4.4, 13], [76, 2, 4.6, 15],
-        [W * 0.34, 2, 4.6, 14], [W * 0.365, 2, 6.0, 20], [W * 0.635, 2, 5.8, 19], [W * 0.66, 2, 4.4, 13],
-        [W - 18, 3, 5.2, 20], [W - 27, 2, 7.8, 32], [W - 37, 2, 5.0, 17], [W - 47, 2, 6.4, 24], [W - 60, 2, 4.5, 14], [W - 78, 2, 4.6, 15],
-      ];
-      for (const [ix, iy, iw, il] of topIcicles) drawIcicle(ix, iy, iw, il);
-
-      // Compact sculpted icicles under the bottom stone corners (max 11px so hero cards stay completely clear)
-      const botIcicles: [number, number, number, number][] = [
-        [20, H - 1, 4.6, 9], [30, H - 1, 5.8, 11], [42, H - 1, 4.0, 7.5],
-        [W - 20, H - 1, 4.6, 9], [W - 30, H - 1, 5.8, 11], [W - 42, H - 1, 4.0, 7.5],
-      ];
-      for (const [ix, iy, iw, il] of botIcicles) drawIcicle(ix, iy, iw, il);
-
-      // 6) Crisp icy 4-point diamond glints on key crystal facets
-      const glint = (gx: number, gy: number, gr: number) => {
-        c.save();
-        c.translate(gx, gy);
-        const rg = c.createRadialGradient(0, 0, 0, 0, 0, gr * 1.4);
-        rg.addColorStop(0, "rgba(255, 255, 255, 0.95)");
-        rg.addColorStop(0.45, "rgba(170, 232, 255, 0.45)");
-        rg.addColorStop(1, "rgba(140, 220, 255, 0)");
-        c.fillStyle = rg;
-        c.beginPath(); c.arc(0, 0, gr * 1.4, 0, Math.PI * 2); c.fill();
-        c.fillStyle = "rgba(255, 255, 255, 0.96)";
-        c.beginPath();
-        c.moveTo(0, -gr); c.lineTo(gr * 0.22, -gr * 0.22); c.lineTo(gr, 0);
-        c.lineTo(gr * 0.22, gr * 0.22); c.lineTo(0, gr); c.lineTo(-gr * 0.22, gr * 0.22);
-        c.lineTo(-gr, 0); c.lineTo(-gr * 0.22, -gr * 0.22); c.closePath();
-        c.fill();
-        c.restore();
-      };
-      glint(14, 14, 4.8); glint(W - 15, 13, 5.2); glint(26, 22, 3.6); glint(W - 27, 24, 3.8);
-      glint(15, H - 14, 4.2); glint(W - 15, H - 14, 4.2); glint(W * 0.365, 14, 3.2); glint(W * 0.635, 13, 3.2);
-
-      tex.refresh();
-    }
-    this.lOver.add(this.add.image(r.x + r.w / 2, r.y + r.h / 2, k).setDisplaySize(lw, lh));
+    addJaggedIceTrim(this, this.lOver, r);
   }
 
-  /** boss-hud-overlays-v13: AAA organic, multi-layered asymmetrical cobweb silk with depth shadows & glistening dewdrops. */
+  /** Compact, torn and dusty cobwebs creeping along the weathered stone rim. */
   private addWebFrameTrim(r: { x: number; y: number; w: number; h: number }) {
-    const pad = 10, R = 3;
-    const lw = Math.round(r.w + pad * 2), lh = Math.round(r.h + pad * 2);
-    const k = "web_frame_v13_" + lw + "x" + lh;
-    if (!this.textures.exists(k)) {
-      const tex = this.textures.createCanvas(k, lw * R, lh * R)!;
-      const c = tex.getContext();
-      c.scale(R, R); c.translate(pad, pad);
-      const W = r.w, H = r.h;
-
-      const drawDew = (x: number, y: number, rad: number) => {
-        c.save();
-        c.fillStyle = "rgba(8, 6, 20, 0.45)";
-        c.beginPath(); c.arc(x + 0.5, y + 0.8, rad * 1.15, 0, Math.PI * 2); c.fill();
-        const g = c.createRadialGradient(x - rad * 0.3, y - rad * 0.3, 0, x, y, rad);
-        g.addColorStop(0, "rgba(255, 255, 255, 0.96)");
-        g.addColorStop(0.55, "rgba(210, 228, 255, 0.72)");
-        g.addColorStop(1, "rgba(130, 155, 200, 0.25)");
-        c.fillStyle = g;
-        c.beginPath(); c.arc(x, y, rad, 0, Math.PI * 2); c.fill();
-        c.restore();
-      };
-
-      const drawOrganicCornerWeb = (ox: number, oy: number, sx: number, sy: number, radX: number, radY: number, seed: number, alpha: number) => {
-        let s = seed >>> 0;
-        const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-
-        c.save();
-        c.translate(ox, oy);
-        c.scale(sx, sy);
-
-        // Soft misty cobweb dust tucked into the stone corner crevice
-        const haze = c.createRadialGradient(6, 6, 2, 16, 16, Math.max(radX, radY) * 0.65);
-        haze.addColorStop(0, `rgba(215, 226, 255, ${alpha * 0.26})`);
-        haze.addColorStop(0.5, `rgba(175, 192, 230, ${alpha * 0.10})`);
-        haze.addColorStop(1, "rgba(160, 180, 225, 0)");
-        c.fillStyle = haze;
-        c.beginPath(); c.arc(14, 14, Math.max(radX, radY) * 0.65, 0, Math.PI * 2); c.fill();
-
-        const hx = 4 + rnd() * 5, hy = 4 + rnd() * 5;
-        const baseAngles = [0.04, 0.22, 0.42, 0.63, 0.85, 1.08, 1.30, 1.50];
-        const spokes = baseAngles.map((a, i) => {
-          const jitter = (rnd() - 0.5) * 0.08;
-          const aa = a + jitter;
-          const reach = (i === 0 || i === baseAngles.length - 1) ? 1.08 : (0.78 + rnd() * 0.34);
-          return {
-            x: Math.cos(aa) * radX * reach,
-            y: Math.sin(aa) * radY * reach,
-            bow: (rnd() - 0.5) * 6,
-          };
-        });
-
-        const ringFracs = [0.18, 0.32, 0.47, 0.63, 0.79, 0.94];
-        const ringRadii = ringFracs.map((f) => spokes.map(() => f * (0.90 + rnd() * 0.18)));
-        const torn = ringFracs.map(() => spokes.map(() => rnd() < 0.12));
-        const dews: [number, number, number][] = [];
-
-        const strokeWeb = (ox2: number, oy2: number, col: string, lwMain: number, lwSpiral: number) => {
-          c.save();
-          c.translate(ox2, oy2);
-          c.strokeStyle = col;
-          c.lineCap = "round";
-          // Primary anchor spokes (slightly bowed organic silk)
-          c.lineWidth = lwMain;
-          for (const sp of spokes) {
-            const mx = (hx + sp.x) * 0.5 + sp.bow * 0.35;
-            const my = (hy + sp.y) * 0.5 - sp.bow * 0.35;
-            c.beginPath(); c.moveTo(hx, hy); c.quadraticCurveTo(mx, my, sp.x, sp.y); c.stroke();
-          }
-          // Sagging irregular catenary spirals
-          c.lineWidth = lwSpiral;
-          for (let ri = 0; ri < ringFracs.length; ri++) {
-            for (let i = 0; i < spokes.length - 1; i++) {
-              if (ri >= 3 && torn[ri][i]) continue; // occasional torn gap for organic realism
-              const fa = ringRadii[ri][i], fb = ringRadii[ri][i + 1];
-              const ax = hx + (spokes[i].x - hx) * fa, ay = hy + (spokes[i].y - hy) * fa;
-              const bx = hx + (spokes[i + 1].x - hx) * fb, by = hy + (spokes[i + 1].y - hy) * fb;
-              const sag = 0.78 - ri * 0.015;
-              const cx = hx + ((ax + bx) * 0.5 - hx) * sag;
-              const cy = hy + ((ay + by) * 0.5 - hy) * sag;
-              c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo(cx, cy, bx, by); c.stroke();
-              if (ox2 === 0 && oy2 === 0 && ri >= 2 && ri <= 4 && i % 2 === 1 && rnd() < 0.42) {
-                dews.push([ax, ay, 1.1 + rnd() * 0.9]);
-              }
-            }
-          }
-          // Delicate trailing wisps hanging off the outer edge
-          c.lineWidth = lwSpiral * 0.85;
-          for (let i = 1; i < spokes.length - 1; i += 2) {
-            const sp = spokes[i];
-            c.beginPath();
-            c.moveTo(sp.x * 0.82, sp.y * 0.82);
-            c.quadraticCurveTo(sp.x * 0.94 + 4, sp.y * 0.94 + 6, sp.x * 0.88 + 2, sp.y * 1.06 + 8);
-            c.stroke();
-          }
-          c.restore();
-        };
-
-        // Multi-pass silk rendering: dark 3D shadow -> soft misty halo -> silver-lavender base -> gossamer white core
-        strokeWeb(1.1, 1.5, `rgba(6, 4, 16, ${alpha * 0.62})`, 2.0, 1.55);
-        strokeWeb(0, 0, `rgba(190, 212, 255, ${alpha * 0.24})`, 3.1, 2.3);
-        strokeWeb(0, 0, `rgba(222, 234, 255, ${alpha * 0.78})`, 1.3, 0.98);
-        strokeWeb(0, 0, `rgba(255, 255, 255, ${alpha * 0.96})`, 0.62, 0.48);
-
-        for (const [dx, dy, dr] of dews) drawDew(dx, dy, dr);
-        c.restore();
-      };
-
-      // Sprawling asymmetrical webs in top corners + medium webs in bottom corners
-      drawOrganicCornerWeb(4, 4, 1, 1, 96, 86, 401, 0.84);
-      drawOrganicCornerWeb(W - 4, 4, -1, 1, 102, 82, 733, 0.86);
-      drawOrganicCornerWeb(4, H - 4, 1, -1, 68, 62, 919, 0.64);
-      drawOrganicCornerWeb(W - 4, H - 4, -1, -1, 74, 60, 1151, 0.66);
-
-      // Draped gossamer silk bridges along mid-top and side stone rails
-      const drawSilkDrape = (x1: number, y1: number, x2: number, y2: number, sagX: number, sagY: number, al: number) => {
-        const mx = (x1 + x2) * 0.5 + sagX, my = (y1 + y2) * 0.5 + sagY;
-        const pass = (ox: number, oy: number, col: string, lw2: number) => {
-          c.strokeStyle = col; c.lineWidth = lw2; c.lineCap = "round";
-          c.beginPath(); c.moveTo(x1 + ox, y1 + oy); c.quadraticCurveTo(mx + ox, my + oy, x2 + ox, y2 + oy); c.stroke();
-        };
-        pass(1, 1.4, `rgba(5, 4, 16, ${al * 0.55})`, 1.8);
-        pass(0, 0, `rgba(205, 222, 255, ${al * 0.48})`, 1.6);
-        pass(0, 0, `rgba(255, 255, 255, ${al * 0.90})`, 0.65);
-      };
-      drawSilkDrape(W * 0.24, 3, W * 0.44, 4, 2, 11, 0.62);
-      drawSilkDrape(W * 0.56, 4, W * 0.78, 3, -2, 12, 0.64);
-      drawSilkDrape(3, H * 0.34, 4, H * 0.58, 9, 2, 0.52);
-      drawSilkDrape(W - 3, H * 0.38, W - 4, H * 0.64, -10, 3, 0.54);
-      drawDew(W * 0.34, 9.2, 1.4);
-      drawDew(W * 0.67, 9.6, 1.5);
-
-      tex.refresh();
-    }
-    this.lOver.add(this.add.image(r.x + r.w / 2, r.y + r.h / 2, k).setDisplaySize(lw, lh));
+    addRaggedWebTrim(this, this.lOver, r);
   }
 
   /** boss-hud-overlays-v13: creeping thorny moss vines & glowing toxic spores on swamp levels. */
@@ -2541,8 +2147,19 @@ export class LevelScene extends Phaser.Scene {
     band.lineStyle(1, 0xffe08a, 0.5).lineBetween(-bx, y - 44, W + bx, y - 44).lineBetween(-bx, y + 44, W + bx, y + 44);
     const t = goldText(text(this, W / 2, y - (sub ? 10 : 0), main, 30, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 6 }));
     if (t.width > W - 30) t.setScale((W - 30) / t.width);
+    alignInk(t);
     c.add([band, t]);
-    if (sub) { const st = text(this, W / 2, y + 26, sub, 13, { color: "#e7d3a3", wordWrap: { width: W - 40 }, align: "center" }); c.add(st); }
+    if (sub) {
+      const st = alignInk(text(this, W / 2, y + 26, sub, 13, { color: "#e7d3a3", wordWrap: { width: W - 40 }, align: "center" }));
+      const available = 84;
+      if (inkHeight(t) + inkHeight(st) + 12 > available) {
+        const k = (available - inkHeight(t) - 12) / inkHeight(st);
+        st.setScale(Math.max(0.6, k));
+      }
+      const rows = distributeRows(y - 44, y + 44, [inkHeight(t), inkHeight(st)]);
+      t.setY(rows[0]); st.setY(rows[1]);
+      c.add(st);
+    }
     this.lTop.add(c);
     c.x = -W; sfx.whoosh();
     await tween(this, { targets: c, x: 0, duration: 320, ease: "Cubic.out" });
@@ -2553,7 +2170,7 @@ export class LevelScene extends Phaser.Scene {
   private toast(msg: string) {
     const { W } = this.v;
     const c = this.add.container(W / 2, this.boardRect.y + this.boardRect.h * 0.5);
-    const t = text(this, 0, 0, msg, 13, { color: "#fff4dc", wordWrap: { width: 280 }, align: "center" });
+    const t = alignInk(text(this, 0, 0, msg, 13, { color: "#fff4dc", wordWrap: { width: 280 }, align: "center" }));
     const tw = t.width + 44, th = Math.max(34, t.height + 24);
     const g = ornateFrame(this, -tw / 2, -th / 2, tw, th, "hud");
     c.add([g, t]); this.lTop.add(c);
@@ -2893,18 +2510,25 @@ export class LevelScene extends Phaser.Scene {
     }
     if (made.length || this.preBoosters.length) { sfx.create(); await wait(this, 400); }
   }
-  private showTutorial(title: string, body: string): Promise<void> {
+  private showTutorial(title: string, bodyText: string): Promise<void> {
     return new Promise((done) => {
       const { W, H } = this.v;
       const pw = 336, ph = 350;
       const m = modal(this, W, H, pw, ph, this.lTop);
-      const { px, py } = m;
-      const lumi = this.add.image(px + 46, py + 50, "hero_lumi").setDisplaySize(62, 62);
-      const t = goldText(text(this, W / 2 + 28, py + 50, title, 20, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 }));
-      if (t.width > pw - 120) t.setScale((pw - 120) / t.width);
-      const b = text(this, W / 2, py + 178, body, 14, { color: "#f7ead0", align: "center", wordWrap: { width: pw - 60 }, lineSpacing: 4, fontStyle: "700" });
-      const ok = button(this, W / 2, py + ph - 46, 160, 46, "GOT IT", () => m.close(done), "gold", 19);
-      m.c.add([lumi, t, b, ok]);
+      const { py } = m;
+      const lumi = this.add.image(0, 0, circleTexture(this, "hero_lumi")).setDisplaySize(48, 48);
+      const t = alignInk(goldText(text(this, 0, 0, title, 20, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 })));
+      if (t.width > pw - 152) t.setScale((pw - 152) / t.width);
+      const body = alignInk(text(this, W / 2, 0, bodyText, 14, { color: "#f7ead0", align: "center", wordWrap: { width: pw - 80 }, lineSpacing: 4, fontStyle: "700" }));
+      const rows = stackRows(py, pw, ph, [48, inkHeight(body), 44], 10);
+      const tw = inkWidth(t), groupW = 48 + 12 + tw;
+      lumi.setPosition(W / 2 - groupW / 2 + 24, rows[0]);
+      const ring = this.add.graphics();
+      ring.lineStyle(1.8, GOLD, 1).strokeCircle(lumi.x, lumi.y, 24);
+      t.setPosition(W / 2 - groupW / 2 + 48 + 12 + tw / 2, rows[0]);
+      body.setY(rows[1]);
+      const ok = button(this, W / 2, rows[2], 180, 44, "GOT IT", () => m.close(done), "gold", 19);
+      m.c.add([lumi, ring, t, body, ok]);
     });
   }
 
@@ -2992,31 +2616,53 @@ export class LevelScene extends Phaser.Scene {
     const m = modal(this, W, H, pw, ph, this.lTop);
     const { c, py } = m;
 
-    const title = goldText(text(this, W / 2, py + 38, "Out of Moves!", 25, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 }));
-    if (title.width > pw - 44) title.setScale((pw - 44) / title.width);
+    const title = alignInk(goldText(text(this, W / 2, 0, "Out of Moves!", 25, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 })));
+    if (title.width > pw - 112) title.setScale((pw - 112) / title.width);
     c.add(title);
 
     // Remaining goals summary
     const prog = this.g.goalProgress().filter((gp) => !gp.done).slice(0, 2);
-    prog.forEach((gp, i) => {
+    const goalLines = prog.map((gp) => {
       const line = gp.icon === "boss" ? "Boss HP left: " + gp.left.toLocaleString() : gp.label + ": " + gp.left.toLocaleString() + " to go";
-      const gt = text(this, W / 2, py + 72 + i * 20, line, 12.5, { fontStyle: "900", color: "#ffb8a8", stroke: "#000", strokeThickness: 2.5 });
-      if (gt.width > pw - 44) gt.setScale((pw - 44) / gt.width);
+      const gt = alignInk(text(this, W / 2, 0, line, 12.5, { fontStyle: "900", color: "#ffb8a8", stroke: "#000", strokeThickness: 2.5 }));
+      if (gt.width > pw - 80) gt.setScale((pw - 80) / gt.width);
       c.add(gt);
+      return gt;
     });
+    const goalH = goalLines.reduce((sum, gt) => sum + inkHeight(gt), 0) + Math.max(0, goalLines.length - 1) * 7;
+    const heights = [inkHeight(title), ...(goalLines.length ? [goalH] : []), 26, 44, 44, 44, 40];
+    const rows = stackRows(py, pw, ph, heights, 8);
+    let ri = 0;
+    title.setY(rows[ri++]);
+    if (goalLines.length) {
+      let gy = rows[ri++] - goalH / 2;
+      for (const gt of goalLines) { const gh = inkHeight(gt); gt.setY(gy + gh / 2); gy += gh + 7; }
+    }
+    const goldY = rows[ri++];
+    const actionY = rows.slice(ri);
 
     // Gold balance pill
     const gBoxW = 148;
     const gg = this.add.graphics();
-    gg.fillStyle(0x140a24, 0.92).fillRoundedRect(W / 2 - gBoxW / 2, py + 114, gBoxW, 26, 13);
-    gg.lineStyle(1.5, GOLD, 0.9).strokeRoundedRect(W / 2 - gBoxW / 2, py + 114, gBoxW, 26, 13);
+    gg.fillStyle(0x140a24, 0.92).fillRoundedRect(W / 2 - gBoxW / 2, goldY - 13, gBoxW, 26, 13);
+    gg.lineStyle(1.5, GOLD, 0.9).strokeRoundedRect(W / 2 - gBoxW / 2, goldY - 13, gBoxW, 26, 13);
     c.add(gg);
-    c.add(text(this, W / 2, py + 127, "GOLD: " + save.gold.toLocaleString(), 12, { fontStyle: "900", color: "#ffe08a", stroke: "#000", strokeThickness: 2 }));
+    const goldLabel = text(this, W / 2, goldY, "GOLD: " + save.gold.toLocaleString(), 12, { fontStyle: "900", color: "#ffe08a", stroke: "#000", strokeThickness: 2 });
+    c.add(goldLabel);
 
-    const msg = text(this, W / 2, py + 156, "", 11.5, { fontStyle: "900", color: "#ff9b9b", stroke: "#000", strokeThickness: 2 });
+    const msg = text(this, W / 2, goldY, "", 11.5, { fontStyle: "900", color: "#ff9b9b", stroke: "#000", strokeThickness: 2 });
     c.add(msg);
+    const noGold = () => {
+      sfx.invalid();
+      msg.setText("Not enough gold!");
+      goldLabel.setVisible(false);
+      this.time.delayedCall(1400, () => {
+        if (!c.active) return;
+        msg.setText(""); goldLabel.setVisible(true);
+      });
+    };
 
-    const bw = pw - 52;
+    const bw = pw - 72;
     const baseCost = this.continueCount === 0 ? 100 : this.continueCount === 1 ? 200 : 350;
     const packCost = baseCost + 80;
 
@@ -3035,15 +2681,15 @@ export class LevelScene extends Phaser.Scene {
     };
 
     // 1. +5 Moves for Gold
-    c.add(button(this, W / 2, py + 186, bw, 46, `+5 MOVES  ·  ${baseCost} GOLD`, () => {
-      if (save.gold < baseCost) { sfx.invalid(); msg.setText("Not enough gold!"); return; }
+    c.add(button(this, W / 2, actionY[0], bw, 44, `+5 MOVES  ·  ${baseCost} GOLD`, () => {
+      if (save.gold < baseCost) { noGold(); return; }
       save.gold -= baseCost; persist();
       resumeWith(5, false);
     }, "gold", 14.5));
 
     // 2. 1x optional Rewarded Ad for +3 Moves per level
     const adLabel = this.adContinueUsed ? "AD CONTINUE USED" : "+3 MOVES  ·  WATCH FREE AD";
-    const adBtn = button(this, W / 2, py + 240, bw, 46, adLabel, () => {
+    const adBtn = button(this, W / 2, actionY[1], bw, 44, adLabel, () => {
       if (this.adContinueUsed) return;
       AdService.showRewarded(this, "continue", "+3 Extra Moves", { depth: 200 }).then((ok) => {
         if (ok) {
@@ -3056,8 +2702,8 @@ export class LevelScene extends Phaser.Scene {
     c.add(adBtn);
 
     // 3. +5 Moves + Hammer pack for Gold
-    c.add(button(this, W / 2, py + 294, bw, 46, `+5 MOVES + HAMMER  ·  ${packCost} G`, () => {
-      if (save.gold < packCost) { sfx.invalid(); msg.setText("Not enough gold!"); return; }
+    c.add(button(this, W / 2, actionY[2], bw, 44, `+5 MOVES + HAMMER  ·  ${packCost} G`, () => {
+      if (save.gold < packCost) { noGold(); return; }
       save.gold -= packCost; persist();
       resumeWith(5, true);
     }, "gold", 13.5));
@@ -3065,7 +2711,7 @@ export class LevelScene extends Phaser.Scene {
     // 4. Give up -> costs 1 life (unless unlimited/beta) and shows Defeat panel
     // boss-hud-overlays-v13: lifted cleanly into the dark purple interior well above the ornate gold bottom border
     const lifeNote = getLives().unlimited ? "GIVE UP" : "GIVE UP  (-1 ♥)";
-    c.add(button(this, W / 2, py + 364, 176, 40, lifeNote, () => {
+    c.add(button(this, W / 2, actionY[3], bw, 40, lifeNote, () => {
       m.close(() => {
         consumeLife();
         this.resultPanel(false, 0, { gold: 0, xp: 0 });
@@ -3079,13 +2725,17 @@ export class LevelScene extends Phaser.Scene {
     const { c, px, py } = m;
     const titleStr = won ? (this.def.id === DAILY_ID ? "Trial Complete!" : this.isBoss ? "Victory!" : "Level " + this.def.id + " Complete") : "So Close!";
     const title = goldText(text(this, W / 2, py + 46, titleStr, won ? 24 : 28, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 }));
-    if (title.width > pw - 60) title.setScale((pw - 60) / title.width);
+    if (title.width > pw - 148) title.setScale((pw - 148) / title.width);
+    alignInk(title);
     c.add(title);
     if (won) {
-      const rays = this.add.image(W / 2, py + 122, "glow").setDisplaySize(300, 200).setTint(0xffd36b).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5);
+      const winRows = stackRows(py, pw, ph, [inkHeight(title), 84, 44, 22, 30, 46], 9);
+      title.setY(winRows[0]);
+      const starY = winRows[1] + 6;
+      const rays = this.add.image(W / 2, starY, "glow").setDisplaySize(300, 200).setTint(0xffd36b).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5);
       c.add(rays); this.tweens.add({ targets: rays, alpha: 0.2, duration: 900, yoyo: true, repeat: -1 });
       for (let i = 0; i < 3; i++) {
-        const big = i === 1; const sx = W / 2 + (i - 1) * 82, sy = py + 122 - (big ? 12 : 0); const size = big ? 84 : 66;
+        const big = i === 1; const sx = W / 2 + (i - 1) * 82, sy = starY - (big ? 12 : 0); const size = big ? 84 : 66;
         c.add(this.add.image(sx, sy, "ustar_p").setDisplaySize(size, size).setTint(0x2a2238).setAlpha(0.9));
         if (i < stars) {
           const st = this.add.image(sx, sy, "ustar_p").setDisplaySize(size, size);
@@ -3098,41 +2748,67 @@ export class LevelScene extends Phaser.Scene {
           } });
         }
       }
-      c.add(text(this, W / 2, py + 186, "SCORE", 12, { color: "#b9a2e0" }));
-      const sc = goldText(text(this, W / 2, py + 214, "0", 32, { fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 }));
+      c.add(text(this, W / 2, winRows[2] - 16, "SCORE", 12, { color: "#b9a2e0" }));
+      const sc = goldText(text(this, W / 2, winRows[2] + 8, "0", 32, { fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 }));
       c.add(sc);
-      this.tweens.addCounter({ from: 0, to: this.g.score, duration: 1200, ease: "Quad.out", onUpdate: (tw) => sc.setText(Math.round(tw.getValue() ?? 0).toLocaleString()) });
+      this.tweens.addCounter({ from: 0, to: this.g.score, duration: 1200, ease: "Quad.out", onUpdate: (tw) => { if (sc.active) sc.setText(Math.round(tw.getValue() ?? 0).toLocaleString()); } });
       // rewards
-      const ry = py + 262;
+      const ry = winRows[3];
       const goldIcon = this.add.image(W / 2 - 70, ry, "ustar_p").setDisplaySize(22, 22).setTint(0xffd36b);
       const goldT = text(this, W / 2 - 54, ry, "+0 gold", 15, { fontStyle: "900", color: "#ffe08a", stroke: "#000", strokeThickness: 3 }).setOrigin(0, 0.5);
       const xpT = text(this, W / 2 + 40, ry, rw.xp ? "+0 XP" : "", 15, { fontStyle: "900", color: "#b6e3ff", stroke: "#000", strokeThickness: 3 }).setOrigin(0, 0.5);
       c.add([goldIcon, goldT, xpT]);
+      const layoutRewards = () => {
+        const gw = inkWidth(goldT), xw = rw.xp ? inkWidth(xpT) : 0;
+        const total = 22 + 6 + gw + (rw.xp ? 18 + xw : 0);
+        const left = W / 2 - total / 2;
+        goldIcon.setX(left + 11);
+        goldT.setX(left + 28);
+        xpT.setX(left + 28 + gw + 18);
+      };
+      layoutRewards();
       this.time.delayedCall(1500, () => { if (rw.gold) sfx.coins(); });
-      this.tweens.addCounter({ from: 0, to: 1, delay: 1500, duration: 900, onUpdate: (tw) => { const v = tw.getValue() ?? 0; goldT.setText("+" + Math.round(rw.gold * v) + " gold"); if (rw.xp) xpT.setText("+" + Math.round(rw.xp * v) + " XP"); } });
+      this.tweens.addCounter({ from: 0, to: 1, delay: 1500, duration: 900, onUpdate: (tw) => { if (!goldT.active || !xpT.active) return; const v = tw.getValue() ?? 0; goldT.setText("+" + Math.round(rw.gold * v) + " gold"); if (rw.xp) xpT.setText("+" + Math.round(rw.xp * v) + " XP"); layoutRewards(); } });
       const rank = partyRank();
       const lo = rankXp(rank), hi = rankXp(rank + 1);
       const frac = rank >= 10 ? 1 : (save.xp - lo) / (hi - lo);
-      const bx = px + 50, bw = pw - 100, by = ry + 30;
+      const bx = px + 50, bw = pw - 100, by = winRows[4] - 10;
       const bar = this.add.graphics(); bar.fillStyle(0x000000, 0.7).fillRoundedRect(bx, by - 5, bw, 10, 5); bar.lineStyle(1.2, GOLD, 0.9).strokeRoundedRect(bx, by - 5, bw, 10, 5);
       const fill = this.add.rectangle(bx + 1, by, 0, 7, 0x6fc6ff).setOrigin(0, 0.5);
-      const rk = text(this, W / 2, by + 16, "Party Rank " + rank + (rank >= 10 ? " (max)" : ""), 11, { color: "#cbb7e8" });
+      const rk = text(this, W / 2, winRows[4] + 9, "Party Rank " + rank + (rank >= 10 ? " (max)" : ""), 11, { color: "#cbb7e8" });
       c.add([bar, fill, rk]);
       this.tweens.add({ targets: fill, width: (bw - 2) * Math.max(0, Math.min(1, frac)), delay: 1600, duration: 700, ease: "Quad.out" });
       const nextDef = this.nextLevel();
-      if (nextDef) c.add(button(this, W / 2 + 72, py + ph - 52, 136, 50, "NEXT ▸", () => this.go("Map", { chapter: nextDef.chapter ?? 1, autostart: nextDef.id }), "gold", 19));
-      c.add(button(this, nextDef ? W / 2 - 72 : W / 2, py + ph - 52, 124, 50, "MAP", () => this.go("Map", { chapter: this.def.chapter ?? 1 }), "purple", 18));
-      if (!nextDef && this.def.id !== DAILY_ID) c.add(text(this, W / 2, py + ph - 90, "All chapters complete! More regions coming soon.", 12, { color: "#ffe7a6", wordWrap: { width: pw - 60 }, align: "center" }));
+      if (nextDef) c.add(button(this, W / 2 + 61, winRows[5], 112, 46, "NEXT ▸", () => this.go("Map", { chapter: nextDef.chapter ?? 1, autostart: nextDef.id }), "gold", 19));
+      c.add(button(this, nextDef ? W / 2 - 61 : W / 2, winRows[5], 112, 46, "MAP", () => this.go("Map", { chapter: this.def.chapter ?? 1 }), "purple", 18));
+      if (!nextDef && this.def.id !== DAILY_ID) c.add(text(this, W / 2, (winRows[4] + winRows[5]) / 2, "All chapters complete! More regions coming soon.", 12, { color: "#ffe7a6", wordWrap: { width: pw - 60 }, align: "center" }));
     } else {
-      c.add(text(this, W / 2, py + 96, "You ran out of moves.", 15, { color: "#f7ead0" }));
+      const desc = alignInk(text(this, W / 2, 0, "You ran out of moves.", 15, { color: "#f7ead0" }));
       const prog = this.g.goalProgress();
-      prog.forEach((gp, i) => c.add(text(this, W / 2, py + 134 + i * 24, (gp.done ? "✓ " : "✗ ") + (gp.icon === "boss" ? "Boss HP left: " + gp.left : gp.label + (gp.done ? " done" : ": " + gp.left.toLocaleString() + " to go")), 14, { color: gp.done ? "#9dffb0" : "#ffb0a0" })));
-      c.add(text(this, W / 2, py + ph - 100, "Tip: level up heroes and bring boosters!", 12, { color: "#cbb7e8" }));
-      c.add(button(this, W / 2 + 72, py + ph - 52, 136, 50, "RETRY", () => {
+      const lines = prog.map((gp) => {
+        const t = alignInk(text(this, W / 2, 0, (gp.done ? "✓ " : "✗ ") + (gp.icon === "boss" ? "Boss HP left: " + gp.left : gp.label + (gp.done ? " done" : ": " + gp.left.toLocaleString() + " to go")), 14, { color: gp.done ? "#9dffb0" : "#ffb0a0" }));
+        if (t.width > pw - 80) t.setScale((pw - 80) / t.width);
+        return t;
+      });
+      const tip = alignInk(text(this, W / 2, 0, "Tip: level up heroes and bring boosters!", 12, { color: "#cbb7e8" }));
+      if (tip.width > pw - 80) tip.setScale((pw - 80) / tip.width);
+      const lineH = 20, groupH = lines.length ? (lines.length - 1) * lineH + inkHeight(lines[0]) : 0;
+      const rows = stackRows(py, pw, ph, [inkHeight(title), inkHeight(desc), ...(lines.length ? [groupH] : []), inkHeight(tip), 46], 10);
+      let i = 0;
+      title.setY(rows[i++]);
+      desc.setY(rows[i++]);
+      if (lines.length) {
+        const start = rows[i++] - groupH / 2 + inkHeight(lines[0]) / 2;
+        lines.forEach((t, j) => t.setY(start + j * lineH));
+      }
+      tip.setY(rows[i++]);
+      const by = rows[i++];
+      c.add([desc, ...lines, tip]);
+      c.add(button(this, W / 2 + 61, by, 112, 46, "RETRY", () => {
         if (!canStartLevel()) { openLivesModal(this, W, H, { depth: 200 }); return; }
         this.go("Map", { chapter: this.def.chapter ?? 1, autostart: this.def.id });
       }, "gold", 19));
-      c.add(button(this, W / 2 - 72, py + ph - 52, 124, 50, "MAP", () => this.go("Map", { chapter: this.def.chapter ?? 1 }), "purple", 18));
+      c.add(button(this, W / 2 - 61, by, 112, 46, "MAP", () => this.go("Map", { chapter: this.def.chapter ?? 1 }), "purple", 18));
     }
   }
   private nextLevel(): LevelDef | undefined {
@@ -3148,12 +2824,14 @@ export class LevelScene extends Phaser.Scene {
     const pw = 290, ph = 340;
     const m = modal(this, W, H, pw, ph, this.lTop);
     const { c, py } = m;
-    const t = goldText(text(this, W / 2, py + 46, "Paused", 26, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 }));
+    const t = alignInk(goldText(text(this, W / 2, 0, "Paused", 26, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 })));
+    const rows = stackRows(py, pw, ph, [inkHeight(t), 42, 42, 42, 42], 10);
+    t.setY(rows[0]);
     c.add(t);
     const close = () => m.close(() => { this.busy = wasBusy; this.resetIdle(); });
-    c.add(button(this, W / 2, py + 104, 210, 46, "RESUME", close, "gold", 18));
-    c.add(button(this, W / 2, py + 160, 210, 46, "SETTINGS", () => openSettings(this, W, H, { layer: this.lTop }), "purple", 17));
-    c.add(button(this, W / 2, py + 216, 210, 46, "RESTART", () => this.go("Level", { id: this.def.id }), "purple", 17));
-    c.add(button(this, W / 2, py + 272, 210, 46, "WORLD MAP", () => this.go("Map", { chapter: this.def.chapter ?? 1 }), "purple", 17));
+    c.add(button(this, W / 2, rows[1], pw - 76, 42, "RESUME", close, "gold", 18));
+    c.add(button(this, W / 2, rows[2], pw - 76, 42, "SETTINGS", () => openSettings(this, W, H, { layer: this.lTop }), "purple", 17));
+    c.add(button(this, W / 2, rows[3], pw - 76, 42, "RESTART", () => this.go("Level", { id: this.def.id }), "purple", 17));
+    c.add(button(this, W / 2, rows[4], pw - 76, 42, "WORLD MAP", () => this.go("Map", { chapter: this.def.chapter ?? 1 }), "purple", 17));
   }
 }

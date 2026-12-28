@@ -1,6 +1,7 @@
 // v0.9.0: Arcane Pass (Season Pass) modal — 24 tiers, Free + Premium ($4.99) tracks, paginated 4 tiers at a time for crisp iPhone readability.
 import Phaser from "phaser";
 import { text, goldText } from "./view";
+import { alignInk, inkHeight, modalWell } from "./textAlign";
 import { button, modal, GOLD } from "./widgets";
 import { PASS_TIERS, PASS_XP_PER_TIER, currentPassTier, isClaimed, canClaimPass, claimPassReward } from "../meta/pass";
 import { economy } from "../meta/economy";
@@ -23,11 +24,15 @@ export function openPassModal(scene: Phaser.Scene, W: number, H: number, o: Opts
   const maxPage = Math.ceil(PASS_TIERS.length / perPage) - 1;
   const page = Phaser.Math.Clamp(o.page ?? Math.min(maxPage, Math.floor(Math.max(0, curTier - 1) / perPage)), 0, maxPage);
 
-  c.add(goldText(text(scene, W / 2, py + 38, "Arcane Pass", 24, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 })));
+  const well = modalWell(py, pw, ph);
+  const title = alignInk(goldText(text(scene, W / 2, 0, "Arcane Pass", 24, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 })));
+  const titleH = inkHeight(title);
+  title.setY(well.top + 9 + titleH / 2);
+  c.add(title);
 
   // Tier & XP progress bar
-  const barW = pw - 44;
-  const bx = W / 2 - barW / 2, by = py + 62;
+  const barW = pw - 112;
+  const bx = W / 2 - barW / 2, by = well.top + 9 + titleH + 12;
   const bg = scene.add.graphics();
   bg.fillStyle(0x140a24, 0.92).fillRoundedRect(bx, by, barW, 24, 12);
   const inTierXp = xp % PASS_XP_PER_TIER;
@@ -41,23 +46,27 @@ export function openPassModal(scene: Phaser.Scene, W: number, H: number, o: Opts
   c.add(text(scene, W / 2, by + 12, xpLabel, 12, { fontStyle: "900", color: "#fff5dc", stroke: "#000", strokeThickness: 2.5 }));
 
   // Column headers: FREE vs PREMIUM
-  const colW = Math.floor((pw - 76) / 2);
-  const freeCx = W / 2 - colW / 2 - 20;
-  const premCx = W / 2 + colW / 2 + 20;
-  const hdrY = py + 102;
+  const colW = Math.floor((pw - 76 - 44) / 2);
+  const freeCx = W / 2 - colW / 2 - 22;
+  const premCx = W / 2 + colW / 2 + 22;
+  const hdrY = by + 24 + 18;
   c.add(text(scene, freeCx, hdrY, "FREE TRACK", 12, { fontStyle: "900", color: "#c9e2ff", stroke: "#000", strokeThickness: 2 }));
   c.add(text(scene, premCx, hdrY, prem ? "PREMIUM (ACTIVE)" : "PREMIUM ($4.99)", 12, { fontStyle: "900", color: "#ffe08a", stroke: "#000", strokeThickness: 2 }));
 
   // 4 tier rows for current page
-  const listTop = py + 118;
-  const rowH = Math.min(68, Math.floor((ph - 252) / perPage));
+  const bottomY = well.bottom - 9 - 20;
+  const navY = bottomY - 20 - 12 - 17;
+  const listTop = hdrY + 16;
+  const listEnd = navY - 17 - 12;
   const rowGap = 8;
+  const rowH = Math.min(68, Math.floor((listEnd - listTop - 3 * rowGap) / perPage));
+  const actualGap = (listEnd - listTop - perPage * rowH) / (perPage - 1);
 
   for (let i = 0; i < perPage; i++) {
     const idx = page * perPage + i;
     if (idx >= PASS_TIERS.length) break;
     const t = PASS_TIERS[idx];
-    const ry = listTop + i * (rowH + rowGap);
+    const ry = listTop + i * (rowH + actualGap);
     const unlocked = t.tier <= curTier;
 
     // Tier badge in center
@@ -79,13 +88,13 @@ export function openPassModal(scene: Phaser.Scene, W: number, H: number, o: Opts
       g.lineStyle(claimable ? 2.2 : 1.4, borderCol, locked ? 0.55 : 0.95).strokeRoundedRect(cx - colW / 2, ry, colW, rowH, 10);
       c.add(g);
 
-      const lt = text(scene, cx, ry + rowH * 0.34, label, 12, { fontStyle: "900", color: claimed ? "#8d82a8" : "#fff2d6", stroke: "#000", strokeThickness: 2 });
+      const lt = text(scene, cx, ry + rowH / 2 - 10, label, 12, { fontStyle: "900", color: claimed ? "#8d82a8" : "#fff2d6", stroke: "#000", strokeThickness: 2 });
       if (lt.width > colW - 14) lt.setScale((colW - 14) / lt.width);
       c.add(lt);
 
       const stateLabel = claimed ? "CLAIMED" : claimable ? "CLAIM" : locked ? "LOCKED" : "TIER " + t.tier;
       const stateCol = claimed ? "#8d82a8" : claimable ? "#7effa8" : locked ? "#ffd08a" : "#9c8ec0";
-      c.add(text(scene, cx, ry + rowH * 0.72, stateLabel, 11, { fontStyle: "900", color: stateCol, stroke: "#000", strokeThickness: 2 }));
+      c.add(text(scene, cx, ry + rowH / 2 + 10, stateLabel, 11, { fontStyle: "900", color: stateCol, stroke: "#000", strokeThickness: 2 }));
 
       if (claimable) {
         const hit = scene.add.zone(cx, ry + rowH / 2, colW, rowH).setInteractive({ useHandCursor: true });
@@ -105,7 +114,6 @@ export function openPassModal(scene: Phaser.Scene, W: number, H: number, o: Opts
   }
 
   // Pagination controls
-  const navY = py + ph - 108;
   const prevBtn = button(scene, W / 2 - 96, navY, 84, 34, "◀ PREV", () => {
     if (page > 0) m.close(() => openPassModal(scene, W, H, { ...o, page: page - 1 }));
   }, "purple", 12);
@@ -118,7 +126,7 @@ export function openPassModal(scene: Phaser.Scene, W: number, H: number, o: Opts
 
   // Bottom action buttons: Unlock Premium Pass ($4.99) + Close
   if (!prem) {
-    c.add(button(scene, W / 2 - 52, py + ph - 44, 186, 40, "UNLOCK PASS · $4.99", () => {
+    c.add(button(scene, W / 2 - 45, bottomY, 150, 40, "UNLOCK PASS · $4.99", () => {
       StoreService.purchase(scene, "com.hexbound.arcanematch.arcane_pass", { yOff: o.yOff, depth: (o.depth ?? 130) + 10 }).then((res) => {
         if (res.ok) {
           o.onChanged?.();
@@ -126,9 +134,9 @@ export function openPassModal(scene: Phaser.Scene, W: number, H: number, o: Opts
         }
       });
     }, "gold", 13));
-    c.add(button(scene, W / 2 + 96, py + ph - 44, 96, 40, "CLOSE", () => m.close(o.onClose), "purple", 13));
+    c.add(button(scene, W / 2 + 79, bottomY, 82, 40, "CLOSE", () => m.close(o.onClose), "purple", 13));
   } else {
-    c.add(button(scene, W / 2, py + ph - 44, 170, 42, "CLOSE", () => m.close(o.onClose), "gold", 15));
+    c.add(button(scene, W / 2, bottomY, 170, 40, "CLOSE", () => m.close(o.onClose), "gold", 15));
   }
 
   return m;

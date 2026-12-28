@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { text } from "./view";
+import { alignInk, alignContainerText } from "./textAlign";
 import { sfx } from "../audio/sfx";
 
 export const GOLD = 0xd9a94a, GOLD_HI = 0xffe08a, GOLD_DK = 0x7a5418, INK = 0x0d0818, PLUM = 0x1c1233;
@@ -45,7 +46,9 @@ export function button(scene: Phaser.Scene, x: number, y: number, w: number, h: 
   const bg = scene.add.nineslice(0, 0, key, undefined, w / s, th, 46, 46, 0, 0).setScale(s);
   if (kind === "red") bg.setTint(0xff8a80);
   const shine = scene.add.nineslice(0, 0, key, undefined, w / s, th, 46, 46, 0, 0).setScale(s).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
-  const t = text(scene, 0, -1, label, size, { color: kind === "gold" ? "#3a2104" : "#fff4e0", stroke: kind === "gold" ? "#ffe9b0" : "#1a0b2e", strokeThickness: 2.5 });
+  // The painted button face sits slightly above the texture centre because of its lower bevel.
+  const faceY = h * (kind === "gold" ? (47 / 97 - 0.5) : (43.5 / 91 - 0.5));
+  const t = alignInk(text(scene, 0, faceY, label, size, { color: kind === "gold" ? "#3a2104" : "#fff4e0", stroke: kind === "gold" ? "#ffe9b0" : "#1a0b2e", strokeThickness: 2.5 }));
   if (t.width > w - 30) t.setScale((w - 30) / t.width);
   c.add([shadow, bg, shine, t]);
   c.setSize(w, h);
@@ -112,7 +115,19 @@ export function modal(scene: Phaser.Scene, W: number, H: number, pw: number, ph:
   const dim = scene.add.rectangle(W / 2, H / 2, W + 300, H + 300, 0x05030c, 0.72).setInteractive();
   const px = (W - pw) / 2, py = (H - ph) / 2;
   const fr = panel(scene, px, py, pw, ph, "panel");
+  // Keep the entire top medallion inside the fixed slice so it does not stretch into the title.
+  if (ph / fr.scaleY >= 238) fr.setSlices(fr.width, fr.height, 110, 110, 124, 110);
   c.add([dim, fr]);
+  // Every label placed in a modal is aligned by its visible glyphs.
+  const add = c.add.bind(c);
+  c.add = ((child: Phaser.GameObjects.GameObject | Phaser.GameObjects.GameObject[]) => {
+    const result = add(child as Phaser.GameObjects.GameObject[]);
+    for (const o of Array.isArray(child) ? child : [child]) {
+      if (o instanceof Phaser.GameObjects.Text) alignInk(o);
+      else if (o instanceof Phaser.GameObjects.Container) alignContainerText(o);
+    }
+    return result;
+  }) as typeof c.add;
   c.setAlpha(0);
   scene.tweens.add({ targets: c, alpha: 1, duration: 200 });
   fr.setScale(fr.scaleX * 0.85);

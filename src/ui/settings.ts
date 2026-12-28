@@ -1,6 +1,7 @@
 import { lastMeasure } from "./viewport";
 import Phaser from "phaser";
 import { text, goldText } from "./view";
+import { alignInk, inkHeight, stackRows } from "./textAlign";
 import { button, modal, GOLD } from "./widgets";
 import { save, persist } from "../meta/save";
 import { sfx } from "../audio/sfx";
@@ -38,66 +39,85 @@ function slider(scene: Phaser.Scene, c: Phaser.GameObjects.Container, x0: number
 }
 
 export function openSettings(scene: Phaser.Scene, W: number, H: number, o: Opts = {}) {
-  const pw = Math.min(344, W - 24), ph = Math.min(556, H - 40);
+  const pw = Math.min(344, W - 24), ph = Math.min(590, H - 40);
   const m = modal(scene, W, H, pw, ph, o.layer);
   const { c, px, py } = m;
   c.y = o.yOff ?? 0; if (o.depth) c.setDepth(o.depth);
-  c.add(goldText(text(scene, W / 2, py + 42, "Settings", 26, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 })));
-  const lab = (s: string, y: number) => c.add(text(scene, px + 30, y, s, 13, { color: "#e7d3a3", stroke: "#000", strokeThickness: 2 }).setOrigin(0, 0.5));
+  const title = alignInk(goldText(text(scene, W / 2, 0, "Settings", 26, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 })));
+  const rows = stackRows(py, pw, ph, [inkHeight(title), 76, 64, 64, 28, 36, 36, 40, 22], 9);
+  title.setY(rows[0]);
+  c.add(title);
+  const inset = 42;
+  const lab = (s: string, y: number) => c.add(text(scene, px + inset, y, s, 13, { color: "#e7d3a3", stroke: "#000", strokeThickness: 2 }).setOrigin(0, 0.5));
   // screen shake
-  lab("Screen shake", py + 92);
+  const shakeTop = rows[1] - 38;
+  c.add(text(scene, W / 2, shakeTop + 6, "Screen shake", 13, { color: "#e7d3a3", stroke: "#000", strokeThickness: 2 }));
   const modes: ["off" | "low" | "full", string][] = [["off", "OFF"], ["low", "LOW"], ["full", "FULL"]];
   const segs: Phaser.GameObjects.Container[] = [];
-  const paint = () => segs.forEach((b, i) => { const on = save.shake === modes[i][0]; b.setAlpha(on ? 1 : 0.55); b.setScale(on ? 1.04 : 0.96); });
+  const paint = () => segs.forEach((b, i) => { const on = save.shake === modes[i][0]; b.setAlpha(on ? 1 : 0.55); b.setScale(1); });
   modes.forEach(([k, label], i) => {
-    const b = button(scene, W / 2 + (i - 1) * 98, py + 128, 90, 36, label, () => { save.shake = k; persist(); paint(); if (k !== "off") { import("./view").then((v) => v.shakeCam(scene, 400, 0.012)); } }, "gold", 14);
+    const b = button(scene, W / 2 + (i - 1) * 92, shakeTop + 40, 86, 36, label, () => { save.shake = k; persist(); paint(); if (k !== "off") { import("./view").then((v) => v.shakeCam(scene, 400, 0.012)); } }, "gold", 14);
     segs.push(b); c.add(b);
   });
   paint();
   const reduced = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  c.add(text(scene, W / 2, py + 162, reduced ? "Reduced motion is on in your device settings": "Also softens camera zoom punches", 12, { color: "#cfc3ea" }));
+  const motion = text(scene, W / 2, shakeTop + 70, reduced ? "Reduced motion is on in your device settings" : "Also softens camera zoom punches", 12, { color: "#cfc3ea" });
+  if (motion.width > pw - inset * 2) motion.setScale((pw - inset * 2) / motion.width);
+  c.add(motion);
   // volumes
   const row = (label: string, y: number, on: () => boolean, toggle: () => void, get: () => number, set: (v: number) => void, done: () => void) => {
     lab(label, y);
-    const tb = button(scene, px + pw - 62, y, 72, 28, on() ? "ON" : "OFF", () => { toggle(); (tb.list[3] as Phaser.GameObjects.Text).setText(on() ? "ON" : "OFF"); }, "purple", 12);
+    const tb = button(scene, px + pw - inset - 36, y, 72, 28, on() ? "ON" : "OFF", () => { toggle(); (tb.list[3] as Phaser.GameObjects.Text).setText(on() ? "ON" : "OFF"); }, "purple", 12);
     c.add(tb);
-    slider(scene, c, px + 36, px + pw - 36, y + 34, get, set, done);
+    slider(scene, c, px + inset + 15, px + pw - inset - 15, y + 35, get, set, done);
   };
-  row("Music", py + 206, () => save.music, () => sfx.setMusic(!save.music), () => save.musicVol, (v) => sfx.setMusicVol(v), () => {});
-  row("Sound effects", py + 284, () => save.sfx, () => sfx.setSfx(!save.sfx), () => save.sfxVol, (v) => sfx.setSfxVol(v), () => sfx.play("gem2", { vol: 0.8 }));
+  row("Music", rows[2] - 18, () => save.music, () => sfx.setMusic(!save.music), () => save.musicVol, (v) => sfx.setMusicVol(v), () => {});
+  row("Sound effects", rows[3] - 18, () => save.sfx, () => sfx.setSfx(!save.sfx), () => save.sfxVol, (v) => sfx.setSfxVol(v), () => sfx.play("gem2", { vol: 0.8 }));
   // v0.9.0: Beta Mode Unlimited Lives toggle so Derek is never blocked while playtesting
-  lab("Beta: Unlimited Lives", py + 344);
-  const betaBtn = button(scene, px + pw - 62, py + 344, 72, 28, save.betaUnlimitedLives ? "ON" : "OFF", () => {
+  lab("Beta: Unlimited Lives", rows[4]);
+  const betaBtn = button(scene, px + pw - inset - 36, rows[4], 72, 28, save.betaUnlimitedLives ? "ON" : "OFF", () => {
     save.betaUnlimitedLives = !save.betaUnlimitedLives;
     persist();
     (betaBtn.list[3] as Phaser.GameObjects.Text).setText(save.betaUnlimitedLives ? "ON" : "OFF");
   }, save.betaUnlimitedLives ? "gold" : "purple", 12);
   c.add(betaBtn);
 
-  c.add(button(scene, W / 2 - 76, py + 394, 144, 36, "BACK UP PROGRESS", () => openBackup(), "purple", 11.5));
-  c.add(button(scene, W / 2 + 76, py + 394, 144, 36, "RESTORE PROGRESS", () => openRestore(), "purple", 11.5));
-  c.add(button(scene, W / 2, py + 442, 190, 38, "CREDITS", () => openCredits(scene, W, H, o), "purple", 15));
-  c.add(button(scene, W / 2, py + 488, 190, 40, "DONE", () => m.close(o.onClose), "gold", 16));
+  c.add(button(scene, W / 2 - 71, rows[5], 132, 36, "BACK UP PROGRESS", () => openBackup(), "purple", 11.5));
+  c.add(button(scene, W / 2 + 71, rows[5], 132, 36, "RESTORE PROGRESS", () => openRestore(), "purple", 11.5));
+  c.add(button(scene, W / 2, rows[6], 200, 36, "CREDITS", () => openCredits(scene, W, H, o), "purple", 15));
+  c.add(button(scene, W / 2, rows[7], 200, 40, "DONE", () => m.close(o.onClose), "gold", 16));
   // tiny display diagnostics (helps check full-screen sizing on a real phone)
   const lm = lastMeasure, cv = scene.game.canvas.getBoundingClientRect(), sa = getComputedStyle(document.getElementById("safe")!);
   const diag = (lm ? "screen " + lm.screen.join("x") + " | view " + window.innerWidth + "x" + window.innerHeight + " | game " + Math.round(cv.width) + "x" + Math.round(cv.height) : "") + " | inset " + (parseFloat(sa.paddingTop) || 0) + "/" + (parseFloat(sa.paddingBottom) || 0) + (lm?.standalone ? " | app" : " | tab") + " | v0.10.2";
-  c.add(text(scene, W / 2, py + ph - 46, diag, 9.5, { color: "#a99cd0", fontStyle: "400", fontFamily: "Georgia, serif" }));
+  const diagParts = diag.split(" | ");
+  const diagLines = diagParts.length > 3 ? diagParts.slice(0, 2).join(" | ") + "\n" + diagParts.slice(2).join(" | ") : diag;
+  const diagText = text(scene, W / 2, rows[8], diagLines, 9.5, { color: "#a99cd0", fontStyle: "400", fontFamily: "Georgia, serif", align: "center", lineSpacing: 2 });
+  if (diagText.width > pw - 112) diagText.setScale((pw - 112) / diagText.width);
+  c.add(diagText);
   return m;
 }
 
 export function openCredits(scene: Phaser.Scene, W: number, H: number, o: Opts = {}) {
-  const pw = 344, ph = 500;
+  const pw = 344, ph = Math.min(650, H - 24);
   const m = modal(scene, W, H, pw, ph, o.layer);
   const { c, px, py } = m;
   c.y = o.yOff ?? 0; c.setDepth((o.depth ?? 0) + 5);
-  c.add(goldText(text(scene, W / 2, py + 42, "Credits", 26, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 })));
-  let y = py + 78;
-  for (const s of CREDITS_TEXT) {
-    const h = text(scene, W / 2, y, s.h.toUpperCase(), 11, { color: "#ffd36b", stroke: "#000", strokeThickness: 2 });
-    const t = text(scene, W / 2, y + 12, s.t, 11, { color: "#f2e6cc", align: "center", wordWrap: { width: pw - 70 }, lineSpacing: 2, fontStyle: "700" }).setOrigin(0.5, 0);
+  const title = alignInk(goldText(text(scene, W / 2, 0, "Credits", 26, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 })));
+  c.add(title);
+  const sections = CREDITS_TEXT.map((s) => {
+    const h = alignInk(text(scene, W / 2, 0, s.h.toUpperCase(), 11, { color: "#ffd36b", stroke: "#000", strokeThickness: 2 }));
+    const t = alignInk(text(scene, W / 2, 0, s.t, ph < 600 ? 10 : 10.5, { color: "#f2e6cc", align: "center", wordWrap: { width: pw - 76 }, lineSpacing: 2, fontStyle: "700" }));
     c.add([h, t]);
-    y += 12 + t.height + 14;
-  }
-  c.add(button(scene, W / 2, py + ph - 44, 170, 40, "BACK", () => m.close(), "gold", 16));
+    return { h, t, height: inkHeight(h) + 7 + inkHeight(t) };
+  });
+  const rows = stackRows(py, pw, ph, [inkHeight(title), ...sections.map((s) => s.height), 40], 9);
+  title.setY(rows[0]);
+  sections.forEach((s, i) => {
+    const top = rows[i + 1] - s.height / 2;
+    s.h.setY(top + inkHeight(s.h) / 2);
+    s.t.setY(top + inkHeight(s.h) + 7 + inkHeight(s.t) / 2);
+  });
+  c.add(button(scene, W / 2, rows[rows.length - 1], 170, 40, "BACK", () => m.close(), "gold", 16));
+  void px;
   return m;
 }

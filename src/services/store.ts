@@ -3,7 +3,8 @@ import Phaser from "phaser";
 import { save, persist } from "../meta/save";
 import { economy, BoosterId } from "../meta/economy";
 import { grantUnlimitedLives, refillLives } from "../meta/lives";
-import { text, goldText } from "../ui/view";
+import { text, goldText, DW, ZOOM } from "../ui/view";
+import { alignInk, inkHeight, stackRows } from "../ui/textAlign";
 import { button, modal, GOLD } from "../ui/widgets";
 import { sfx } from "../audio/sfx";
 
@@ -273,38 +274,39 @@ class StoreServiceImpl {
 
     // Polished PWA Sandbox Confirmation Modal so Derek can test every purchase on iPhone
     return new Promise((resolve) => {
-      const W = scene.scale.width, H = scene.scale.height;
-      const pw = Math.min(336, W - 28), ph = 290;
+      const view = (scene as Phaser.Scene & { v?: { W: number; H: number } }).v;
+      const W = view?.W ?? DW, H = view?.H ?? scene.scale.height / ZOOM;
+      const pw = Math.min(336, W - 28), ph = 370;
       const m = modal(scene, W, H, pw, ph);
       const { c, py } = m;
       c.y = opts.yOff ?? 0;
       c.setDepth((opts.depth ?? 150) + 20);
 
-      c.add(text(scene, W / 2, py + 32, "APP STORE SANDBOX", 11, { fontStyle: "900", color: "#9fe3ff", stroke: "#000", strokeThickness: 2 }));
-      const title = goldText(text(scene, W / 2, py + 62, prod.title, 22, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 }));
-      if (title.width > pw - 40) title.setScale((pw - 40) / title.width);
-      c.add(title);
-
-      const sub = text(scene, W / 2, py + 108, prod.subtitle, 13, {
-        color: "#f2e6cc", align: "center", wordWrap: { width: pw - 48 }, stroke: "#000", strokeThickness: 2,
-      });
-      c.add(sub);
+      const kicker = alignInk(text(scene, W / 2, 0, "APP STORE SANDBOX", 11, { fontStyle: "900", color: "#9fe3ff", stroke: "#000", strokeThickness: 2 }));
+      const title = alignInk(goldText(text(scene, W / 2, 0, prod.title, 22, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 })));
+      if (title.width > pw - 96) title.setScale((pw - 96) / title.width);
+      const sub = alignInk(text(scene, W / 2, 0, prod.subtitle, 13, {
+        color: "#f2e6cc", align: "center", wordWrap: { width: pw - 76 }, stroke: "#000", strokeThickness: 2,
+      }));
+      const note = alignInk(text(scene, W / 2, 0, "No real charge in PWA sandbox mode", 10, { color: "#b6a4d6" }));
+      const rows = stackRows(py, pw, ph, [inkHeight(kicker), inkHeight(title), inkHeight(sub), 32, inkHeight(note), 40], 10);
+      kicker.setY(rows[0]); title.setY(rows[1]); sub.setY(rows[2]); note.setY(rows[4]);
+      c.add([kicker, title, sub]);
 
       const pricePill = scene.add.graphics();
-      pricePill.fillStyle(0x140a24, 0.92).fillRoundedRect(W / 2 - 58, py + 144, 116, 32, 16);
-      pricePill.lineStyle(2, GOLD, 1).strokeRoundedRect(W / 2 - 58, py + 144, 116, 32, 16);
+      pricePill.fillStyle(0x140a24, 0.92).fillRoundedRect(W / 2 - 58, rows[3] - 16, 116, 32, 16);
+      pricePill.lineStyle(2, GOLD, 1).strokeRoundedRect(W / 2 - 58, rows[3] - 16, 116, 32, 16);
       c.add(pricePill);
-      c.add(text(scene, W / 2, py + 160, prod.price + " (TEST)", 13, { fontStyle: "900", color: "#ffe08a", stroke: "#000", strokeThickness: 2 }));
-
-      c.add(text(scene, W / 2, py + 194, "No real charge in PWA sandbox mode", 10, { color: "#b6a4d6" }));
+      c.add(text(scene, W / 2, rows[3], prod.price + " (TEST)", 13, { fontStyle: "900", color: "#ffe08a", stroke: "#000", strokeThickness: 2 }));
+      c.add(note);
 
       let done = false;
-      c.add(button(scene, W / 2 - 72, py + ph - 42, 132, 40, "CANCEL", () => {
+      c.add(button(scene, W / 2 - 60, rows[5], 110, 40, "CANCEL", () => {
         if (done) return; done = true;
         m.close(() => resolve({ ok: false, cancelled: true }));
       }, "purple", 14));
 
-      c.add(button(scene, W / 2 + 72, py + ph - 42, 132, 40, "CONFIRM", () => {
+      c.add(button(scene, W / 2 + 60, rows[5], 110, 40, "CONFIRM", () => {
         if (done) return; done = true;
         this.applyGrant(prod, {
           productId: prod.id,

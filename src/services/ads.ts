@@ -1,7 +1,8 @@
 // v0.9.0: Optional Rewarded Ads service ONLY (NO forced interstitial ads anywhere).
 // Ready for Capacitor AdMob / AppLovin native adapter, with polished PWA simulated reward flow.
 import Phaser from "phaser";
-import { text, goldText } from "../ui/view";
+import { text, goldText, DW, ZOOM } from "../ui/view";
+import { alignInk, inkHeight, stackRows } from "../ui/textAlign";
 import { button, modal, GOLD } from "../ui/widgets";
 import { sfx } from "../audio/sfx";
 
@@ -52,21 +53,25 @@ class AdServiceImpl {
 
     // Polished 3-second PWA simulated rewarded ad modal
     return new Promise((resolve) => {
-      const W = scene.scale.width, H = scene.scale.height;
-      const pw = Math.min(330, W - 28), ph = 264;
+      const view = (scene as Phaser.Scene & { v?: { W: number; H: number } }).v;
+      const W = view?.W ?? DW, H = view?.H ?? scene.scale.height / ZOOM;
+      const pw = Math.min(330, W - 28), ph = 320;
       const m = modal(scene, W, H, pw, ph);
       const { c, py } = m;
       c.y = opts.yOff ?? 0;
       c.setDepth((opts.depth ?? 160) + 20);
 
-      c.add(text(scene, W / 2, py + 32, "OPTIONAL REWARDED AD", 11, { fontStyle: "900", color: "#9fe3ff", stroke: "#000", strokeThickness: 2 }));
-      c.add(goldText(text(scene, W / 2, py + 64, rewardLabel, 21, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 })));
-
-      const status = text(scene, W / 2, py + 110, "Reward ready in 3s...", 13, { color: "#e9d6a8", stroke: "#000", strokeThickness: 2 });
+      const kicker = alignInk(text(scene, W / 2, 0, "OPTIONAL REWARDED AD", 11, { fontStyle: "900", color: "#9fe3ff", stroke: "#000", strokeThickness: 2 }));
+      const title = alignInk(goldText(text(scene, W / 2, 0, rewardLabel, 21, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 })));
+      if (title.width > pw - 96) title.setScale((pw - 96) / title.width);
+      const status = alignInk(text(scene, W / 2, 0, "Reward ready in 3s...", 13, { color: "#e9d6a8", stroke: "#000", strokeThickness: 2 }));
+      const rows = stackRows(py, pw, ph, [inkHeight(kicker), inkHeight(title), inkHeight(status), 16, 40], 10);
+      kicker.setY(rows[0]); title.setY(rows[1]); status.setY(rows[2]);
+      c.add([kicker, title]);
       c.add(status);
 
       // Animated progress bar
-      const bw = pw - 64, bx = W / 2 - bw / 2, by = py + 138;
+      const bw = pw - 76, bx = W / 2 - bw / 2, by = rows[3] - 8;
       const bg = scene.add.graphics();
       bg.fillStyle(0x0b0616, 0.9).fillRoundedRect(bx, by, bw, 16, 8);
       bg.lineStyle(1.5, GOLD, 0.9).strokeRoundedRect(bx, by, bw, 16, 8);
@@ -75,7 +80,7 @@ class AdServiceImpl {
 
       let finished = false;
       let ready = false;
-      const claimBtn = button(scene, W / 2 + 68, py + ph - 42, 134, 40, "WAIT...", () => {
+      const claimBtn = button(scene, W / 2 + 63, rows[4], 116, 40, "WAIT...", () => {
         if (!ready || finished) return;
         finished = true;
         sfx.coins();
@@ -84,7 +89,7 @@ class AdServiceImpl {
       claimBtn.setAlpha(0.5);
       c.add(claimBtn);
 
-      const skipBtn = button(scene, W / 2 - 68, py + ph - 42, 118, 40, "CANCEL", () => {
+      const skipBtn = button(scene, W / 2 - 63, rows[4], 116, 40, "CANCEL", () => {
         if (finished) return;
         finished = true;
         timer.remove(false);
@@ -110,8 +115,10 @@ class AdServiceImpl {
             timer.remove(false);
             ready = true;
             status.setText("Reward unlocked! Tap Claim.");
+            if (status.width > pw - 76) status.setScale((pw - 76) / status.width);
             claimBtn.setAlpha(1);
-            (claimBtn.list[3] as Phaser.GameObjects.Text).setText("CLAIM!");
+            const claimLabel = claimBtn.list[3] as Phaser.GameObjects.Text;
+            claimLabel.setText("CLAIM!"); claimLabel.setScale(1);
           }
         },
       });

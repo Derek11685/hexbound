@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { setupView, text, goldText, View, goScene, settleCam } from "../ui/view";
 import { button, iconButton, drawBack, panel, GOLD, circleTexture } from "../ui/widgets";
 import { save, persist } from "../meta/save";
+import { alignInk, alignContainerText, inkHeight, topbarWell, distributeRows } from "../ui/textAlign";
 import { sfx } from "../audio/sfx";
 import { HEROES, HERO_UNLOCK } from "../engine/game";
 
@@ -27,12 +28,17 @@ export class PartyScene extends Phaser.Scene {
     this.add.image(W / 2, H / 2, "vignette").setDisplaySize(W * 1.15, H * 1.05).setAlpha(0.9);
     this.add.particles(0, 0, "spark", { x: { min: 0, max: W }, y: { min: 0, max: H }, lifespan: 4000, speed: { min: 4, max: 14 }, scale: { start: 0.3, end: 0 }, alpha: { start: 0.9, end: 0 }, tint: [0xffd36b, 0xc77dff], blendMode: "ADD", frequency: 120 });
     const top = this.v.top + 4;
-    panel(this, 52, top, W - 104, 64, "topbar");
-    goldText(text(this, W / 2, top + 24, "Choose Your Party", 20, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 }));
-    const sub = text(this, W / 2, top + 55, "", 12.5, { color: "#e7d3a3" });
-    iconButton(this, 28, top + 32, 17, drawBack, () => this.leave());
+    const HH = 76, HS = 0.17;
+    panel(this, 52, top, W - 104, HH, "topbar", HS);
+    const headerTitle = alignInk(goldText(text(this, W / 2, top + 24, "Choose Your Party", 18, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 })));
+    if (headerTitle.width > W - 164) headerTitle.setScale((W - 164) / headerTitle.width);
+    const sub = alignInk(text(this, W / 2, top + 55, this.pick.length + " / 3 heroes chosen", 12, { color: "#e7d3a3" }));
+    const hw = topbarWell(top, W - 104, HH, HS);
+    const hr = distributeRows(hw.top, hw.bottom, [inkHeight(headerTitle), inkHeight(sub)]);
+    headerTitle.setY(hr[0]); sub.setY(hr[1]);
+    iconButton(this, 28, top + HH / 2, 17, drawBack, () => this.leave());
     // 2x2 grid of hero cards (v0.9: reserve 154px at bottom so "YOUR PARTY" never overlaps row 2 on iPhone SE)
-    const gy0 = top + 78, bottomY = H - this.v.bottom - 10;
+    const gy0 = top + HH + 12, bottomY = H - this.v.bottom - 10;
     const cw = (W - 30) / 2, chh = Math.min(244, (bottomY - 154 - gy0) / 2 - 6);
     const cards: { c: Phaser.GameObjects.Container; frame: Phaser.GameObjects.Graphics; badge: Phaser.GameObjects.Container; i: number }[] = [];
     const confirm = button(this, W / 2, bottomY - 26, 220, 46, "CONFIRM", () => this.confirm(), "gold", 19);
@@ -57,7 +63,7 @@ export class PartyScene extends Phaser.Scene {
         const g = this.add.graphics(); g.fillStyle(0x140a24, 0.95).fillCircle(0, 0, 27); g.lineStyle(2.5, h === undefined ? 0x6a5a88 : GOLD, 1).strokeCircle(0, 0, 27);
         s.add(g);
         if (h !== undefined) s.add(this.add.image(0, 0, circleTexture(this, HERO_KEYS[h])).setDisplaySize(48, 48));
-        else s.add(text(this, 0, 0, "?", 20, { fontStyle: "900", color: "#6a5a88" }));
+        else s.add(alignInk(text(this, 0, 0, "?", 20, { fontStyle: "900", color: "#6a5a88" })));
       });
     };
     HEROES.forEach((hero, i) => {
@@ -68,6 +74,7 @@ export class PartyScene extends Phaser.Scene {
       back.fillStyle(0x000000, 0.45).fillRoundedRect(-cw / 2 + 3, -chh / 2 + 6, cw, chh, 16);
       back.fillGradientStyle(0x2a1648, 0x2a1648, 0x120a22, 0x120a22, 0.96, 0.96, 0.96, 0.96).fillRoundedRect(-cw / 2, -chh / 2, cw, chh, 16);
       const ps = Math.max(54, Math.min(cw - 50, chh - 94));
+      const portraitY = -chh / 2 + 14 + ps / 2;
       const glow = this.add.image(0, -chh / 2 + 14 + ps / 2, "glow").setDisplaySize(ps * 1.6, ps * 1.6).setTint(hero.tint).setBlendMode(Phaser.BlendModes.ADD).setAlpha(unlocked ? 0.45 : 0.1);
       const ring = this.add.graphics(); ring.fillStyle(0x140a24, 1).fillCircle(0, -chh / 2 + 14 + ps / 2, ps / 2 + 4); ring.lineStyle(3, unlocked ? GOLD : 0x4a3f5e, 1).strokeCircle(0, -chh / 2 + 14 + ps / 2, ps / 2 + 4);
       const face = this.add.image(0, -chh / 2 + 14 + ps / 2, circleTexture(this, HERO_KEYS[i])).setDisplaySize(ps, ps);
@@ -86,9 +93,16 @@ export class PartyScene extends Phaser.Scene {
         const lt = text(this, 0, ny + lineStep * 3, "Defeat Morwenna to recruit", 10.5, { color: "#ffb98a" }); if (lt.width > cw - 14) lt.setScale((cw - 14) / lt.width);
         c.add([lk, lt]);
       }
+      const labels = c.list.filter((o): o is Phaser.GameObjects.Text => o instanceof Phaser.GameObjects.Text);
+      labels.forEach((o) => alignInk(o));
+      const cardRows = distributeRows(-chh / 2 + 6, chh / 2 - 6, [ps + 8, ...labels.map((o) => inkHeight(o))]);
+      const shift = cardRows[0] - portraitY;
+      glow.y += shift; ring.y += shift; face.y += shift;
+      c.list.forEach((o) => { if (o instanceof Phaser.GameObjects.Image && o.texture.key === "lock") o.y += shift; });
+      labels.forEach((o, j) => o.setY(cardRows[j + 1]));
       const badge = this.add.container(cw / 2 - 20, -chh / 2 + 20);
       const bgc = this.add.graphics(); bgc.fillStyle(0xffd36b, 1).fillCircle(0, 0, 14); bgc.lineStyle(2, 0x1a0b04, 1).strokeCircle(0, 0, 14);
-      badge.add([bgc, text(this, 0, 0, "1", 15, { fontStyle: "900", color: "#1a0b04" })]);
+      badge.add([bgc, alignInk(text(this, 0, 0, "1", 15, { fontStyle: "900", color: "#1a0b04" }))]);
       c.add(badge);
       c.setSize(cw, chh).setInteractive({ useHandCursor: true });
       c.on("pointerup", () => {
@@ -102,7 +116,7 @@ export class PartyScene extends Phaser.Scene {
       c.setAlpha(0).setScale(0.9);
       this.tweens.add({ targets: c, alpha: 1, scale: 1, delay: 80 + i * 70, duration: 320, ease: "Back.out" });
     });
-    text(this, W / 2, sy - 40, "YOUR PARTY", 12.5, { fontStyle: "900", color: "#e7d3a3", stroke: "#000", strokeThickness: 2 });
+    alignInk(text(this, W / 2, sy - 40, "YOUR PARTY", 12.5, { fontStyle: "900", color: "#e7d3a3", stroke: "#000", strokeThickness: 2 }));
     refresh();
     this.cameras.main.fadeIn(300, 5, 3, 12);
   }

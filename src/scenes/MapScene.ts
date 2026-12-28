@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { setupView, text, goldText, View, shakeCam, goScene, settleCam } from "../ui/view";
 import { button, iconButton, drawBack, drawGear, drawSword, panel, modal, ornateFrame, GOLD, ensureCoin, circleTexture } from "../ui/widgets";
 import { openSettings } from "../ui/settings";
+import { alignInk, alignContainerText, inkHeight, inkWidth, stackRows, topbarWell, distributeRows } from "../ui/textAlign";
 import { save, totalStars, persist } from "../meta/save";
 import { sfx } from "../audio/sfx";
 import { economy, BoosterId } from "../meta/economy";
@@ -41,6 +42,7 @@ export class MapScene extends Phaser.Scene {
   private roadAt: ((L: number) => Phaser.Math.Vector2) | null = null;
   private nodeLen: number[] = [];
   private goldText!: Phaser.GameObjects.Text;
+  private goldCoin?: Phaser.GameObjects.Image;
   private livesText?: Phaser.GameObjects.Text;
   private livesTimerText?: Phaser.GameObjects.Text;
   private passDot?: Phaser.GameObjects.Arc;
@@ -244,8 +246,8 @@ export class MapScene extends Phaser.Scene {
     // v0.7.2: taller banner so the chapter name sits centred with even padding inside the painted frame
     const M = 8, top = this.v.top + 6, BH = 64, br = 17, bcx = M + br * 1.15;
     const bx0 = bcx + br * 1.15 + 6, bw = W - 2 * bx0;
-    const hp = panel(this, bx0, top, bw, BH, "topbar");
-    const title = goldText(text(this, W / 2, top + BH / 2, ch.name.toUpperCase(), 18, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 }));
+    const hp = panel(this, bx0, top, bw, BH, "topbar", 0.21);
+    const title = alignInk(goldText(text(this, W / 2, topbarWell(top, bw, BH, 0.21).center, ch.name.toUpperCase(), 18, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 })));
     if (title.width > bw - 70) title.setScale((bw - 70) / title.width);
     const back = iconButton(this, bcx, top + BH / 2, br, drawBack, () => this.go("Title"));
     const snd = iconButton(this, W - bcx, top + BH / 2, br, drawGear, () => { if (this.popup) return; const mm = openSettings(this, W, H, { yOff: this.scrollY, depth: 120, onClose: () => (this.popup = null) }); this.popup = mm.c; });
@@ -254,16 +256,17 @@ export class MapScene extends Phaser.Scene {
     const totalMax = CHAPTERS.reduce((a, c) => a + c.levels.length * 3, 0);
     const ry = top + BH + 22;
     const pill = this.add.container(W / 2, ry);
-    const chT = text(this, 0, 0.5, "CHAPTER " + this.chapter, 12, { fontStyle: "900", color: "#e9dcff" }).setOrigin(0, 0.5);
+    const chT = alignInk(text(this, 0, 0, "CHAPTER " + this.chapter, 12, { fontStyle: "900", color: "#e9dcff" }).setOrigin(0, 0.5));
     const stI = this.add.image(0, 0, "ustar_p").setDisplaySize(20, 20);
-    const stT = text(this, 0, 0.5, totalStars() + " / " + totalMax, 15, { fontStyle: "900", color: "#ffe08a", stroke: "#1a0b04", strokeThickness: 3 }).setOrigin(0, 0.5);
-    const pw = 14 + chT.width + 16 + 20 + 5 + stT.width + 14;
-    chT.x = -pw / 2 + 14; stI.x = chT.x + chT.width + 16 + 10; stT.x = stI.x + 15;
+    const stT = alignInk(text(this, 0, 0, totalStars() + " / " + totalMax, 15, { fontStyle: "900", color: "#ffe08a", stroke: "#1a0b04", strokeThickness: 3 }).setOrigin(0, 0.5));
+    const chW = inkWidth(chT), stW = inkWidth(stT);
+    const pw = 14 + chW + 16 + 20 + 5 + stW + 14;
+    chT.x = -pw / 2 + 14; stI.x = chT.x + chW + 16 + 10; stT.x = stI.x + 15;
     const pg = this.add.graphics();
     pg.fillStyle(0x000000, 0.4).fillRoundedRect(-pw / 2 + 1, -15 + 2, pw, 30, 15);
     pg.fillStyle(0x140a24, 0.94).fillRoundedRect(-pw / 2, -15, pw, 30, 15);
     pg.lineStyle(2, GOLD, 1).strokeRoundedRect(-pw / 2, -15, pw, 30, 15);
-    pg.lineStyle(1, 0xffffff, 0.18).lineBetween(chT.x + chT.width + 8, -8, chT.x + chT.width + 8, 8);
+    pg.lineStyle(1, 0xffffff, 0.18).lineBetween(chT.x + chW + 8, -8, chT.x + chW + 8, 8);
     pill.add([pg, chT, stI, stT]);
     this.header.add(pill);
     // chapter arrows, clear of the pill
@@ -304,10 +307,10 @@ export class MapScene extends Phaser.Scene {
       lg.fillStyle(0x000000, 0.42).fillRoundedRect(-lw / 2 + 1, -lh / 2 + 2, lw, lh, 17);
       lg.fillStyle(0x1a0b2e, 0.94).fillRoundedRect(-lw / 2, -lh / 2, lw, lh, 17);
       lg.lineStyle(1.8, GOLD, 0.95).strokeRoundedRect(-lw / 2, -lh / 2, lw, lh, 17);
-      const heart = text(this, -lw / 2 + 16, 0, "♥", 17, { fontStyle: "900", color: "#ff5c84", stroke: "#2b0512", strokeThickness: 3 });
-      this.livesText = text(this, -lw / 2 + 30, -5, "5", 13, { fontStyle: "900", color: "#ffffff", stroke: "#000", strokeThickness: 2.5 }).setOrigin(0, 0.5);
-      this.livesTimerText = text(this, -lw / 2 + 30, 8, "FULL", 9, { fontStyle: "900", color: "#a8ffb8", stroke: "#000", strokeThickness: 2 }).setOrigin(0, 0.5);
-      const plus = text(this, lw / 2 - 13, 0, "+", 15, { fontStyle: "900", color: "#ffe08a", stroke: "#1a0b04", strokeThickness: 2.5 });
+      const heart = alignInk(text(this, -lw / 2 + 16, 0, "♥", 17, { fontStyle: "900", color: "#ff5c84", stroke: "#2b0512", strokeThickness: 3 }));
+      this.livesText = alignInk(text(this, 0, -7, "5", 13, { fontStyle: "900", color: "#ffffff", stroke: "#000", strokeThickness: 2.5 }));
+      this.livesTimerText = alignInk(text(this, 0, 7, "FULL", 9, { fontStyle: "900", color: "#a8ffb8", stroke: "#000", strokeThickness: 2 }));
+      const plus = alignInk(text(this, lw / 2 - 16, 0, "+", 15, { fontStyle: "900", color: "#ffe08a", stroke: "#1a0b04", strokeThickness: 2.5 }));
       lc.add([lg, heart, this.livesText, this.livesTimerText, plus]);
       lc.setSize(lw, lh).setInteractive({ useHandCursor: true });
       lc.on("pointerup", () => { sfx.click(); openLives(); });
@@ -333,16 +336,17 @@ export class MapScene extends Phaser.Scene {
 
     // bottom bar: [gold (tappable -> Shop)] [HEROES] [DAILY] on the same grid, above the home indicator
     const BBH = 64, by = H - Math.max(this.v.bottom, 10) - 6 - BBH / 2;
-    const bp = panel(this, M - 2, by - BBH / 2, W - 2 * (M - 2), BBH, "topbar");
+    const bp = panel(this, M - 2, by - BBH / 2 + 2, W - 2 * (M - 2), BBH, "topbar", 0.2);
     ensureCoin(this);
     const gw = 104, gx = M + 12;
     const gpl = this.add.graphics(); gpl.fillStyle(0x0d0818, 0.85).fillRoundedRect(gx, by - 15, gw, 30, 15); gpl.lineStyle(1.5, GOLD, 0.9).strokeRoundedRect(gx, by - 15, gw, 30, 15);
-    const coin = this.add.image(gx + 15, by, "coin_ui").setDisplaySize(24, 24);
-    this.goldText = text(this, gx + 32, by, save.gold.toLocaleString(), 15, { fontStyle: "900", color: "#ffe08a", stroke: "#000", strokeThickness: 3 }).setOrigin(0, 0.5);
+    const coin = this.add.image(gx + 15, by, "coin_ui").setDisplaySize(22, 22);
+    this.goldText = alignInk(text(this, gx + 32, by, save.gold.toLocaleString(), 15, { fontStyle: "900", color: "#ffe08a", stroke: "#000", strokeThickness: 3 }).setOrigin(0, 0.5));
     if (this.goldText.width > gw - 40) this.goldText.setScale((gw - 40) / this.goldText.width);
     const goldHit = this.add.zone(gx + gw / 2, by, gw, 34).setInteractive({ useHandCursor: true });
     goldHit.on("pointerup", () => { sfx.click(); openShop("gold"); });
     this.header.add(goldHit);
+    this.goldCoin = coin;
     this.refreshHudBalances();
     this.time.addEvent({ delay: 1000, loop: true, callback: () => this.refreshHudBalances() });
     const hbw = 132;
@@ -351,7 +355,12 @@ export class MapScene extends Phaser.Scene {
     const pr = this.add.graphics(); pr.fillStyle(0x140a24, 1).fillCircle(-hbw / 2 + 22, -1, 15); pr.lineStyle(2, GOLD, 1).strokeCircle(-hbw / 2 + 22, -1, 15);
     const face = this.add.image(-hbw / 2 + 22, -1, circleTexture(this, "hero_aldric")).setDisplaySize(26, 26);
     heroes.add([pr, face]);
-    (heroes.list[3] as Phaser.GameObjects.Text).x = 14;
+    const heroLabel = heroes.list[3] as Phaser.GameObjects.Text;
+    const heroStart = -(30 + 8 + inkWidth(heroLabel)) / 2;
+    const heroCenter = heroStart + 15;
+    pr.setPosition(heroCenter - (-hbw / 2 + 22), heroLabel.y + 1);
+    face.setPosition(heroCenter, heroLabel.y);
+    heroLabel.x = heroStart + 38 + inkWidth(heroLabel) / 2;
     const daily = button(this, W - M - 12 - 50, by, 100, 44, "DAILY", () => this.openDaily(), "gold", 16);
     this.header.add([bp, gpl, coin, this.goldText, heroes, daily]);
     if (dailyAvailable()) { const dot = this.add.circle(42, -15, 7, 0xff3b3b).setStrokeStyle(2, 0xffffff); daily.add(dot); this.tweens.add({ targets: dot, scale: 1.3, duration: 500, yoyo: true, repeat: -1 }); }
@@ -450,7 +459,7 @@ export class MapScene extends Phaser.Scene {
       this.tweens.add({ targets: ring, alpha: 0.15, duration: 1100, yoyo: true, repeat: -1 });
       // v0.8: BOSS ribbon sits under the portrait (below its stars) so the hero marker above never stacks on it
       const rib = this.add.graphics(); rib.fillStyle(0x2a0040, 0.92).fillRoundedRect(-28, r + 22, 56, 20, 10); rib.lineStyle(1.5, 0xd9a0ff, 1).strokeRoundedRect(-28, r + 22, 56, 20, 10);
-      c.add([rib, text(this, 0, r + 32, "BOSS", 12, { fontStyle: "900", color: "#ffd0ff", stroke: "#2a0040", strokeThickness: 3 })]);
+      c.add([rib, alignInk(text(this, 0, r + 32, "BOSS", 12, { fontStyle: "900", color: "#ffd0ff", stroke: "#2a0040", strokeThickness: 3 }))]);
     } else {
       const done = (save.stars[def.id] ?? 0) > 0;
       const img = this.add.image(0, 0, unlocked ? "node" : "node_locked").setDisplaySize(r * 2.3, r * 2.3);
@@ -460,14 +469,14 @@ export class MapScene extends Phaser.Scene {
       c.add(img);
       if (unlocked) {
         const nt = goldText(text(this, 0, 0, String(def.id), def.id >= 100 ? 15 : 17, { fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 }));
-        c.add(nt);
+        c.add(alignInk(nt));
       }
       if (def.difficulty && unlocked) {
         const bgCol = def.difficulty === "super" ? 0xa81232 : 0x5a1f96;
         const bd = this.add.graphics();
         bd.fillStyle(bgCol, 0.95).fillRoundedRect(-20, -r - 9, 40, 14, 7);
         bd.lineStyle(1.2, 0xffe08a, 0.95).strokeRoundedRect(-20, -r - 9, 40, 14, 7);
-        c.add([bd, text(this, 0, -r - 2, def.difficulty === "super" ? "SUPER" : "HARD", 8, { fontStyle: "900", color: "#fff2d0", stroke: "#000", strokeThickness: 2 })]);
+        c.add([bd, alignInk(text(this, 0, -r - 2, def.difficulty === "super" ? "SUPER" : "HARD", 8, { fontStyle: "900", color: "#fff2d0", stroke: "#000", strokeThickness: 2 }))]);
       }
     }
     const st = save.stars[def.id] ?? 0;
@@ -494,10 +503,11 @@ export class MapScene extends Phaser.Scene {
     const img = this.add.image(0, 0, state === "open" ? "chest_open" : "chest").setDisplaySize(state === "open" ? 50 : 56, state === "open" ? 50 : 48);
     if (state === "locked") img.setTint(0x8a8090);
     // requirement label on a dark backing plate so it reads over the painted map
-    const lbl = text(this, 0, 35, state === "open" ? "OPENED" : String(need), state === "open" ? 11 : 14, { fontStyle: "900", color: state === "ready" ? "#ffe08a" : "#f3eaff", stroke: "#000", strokeThickness: 3 });
+    const lbl = alignInk(text(this, 0, 35, state === "open" ? "OPENED" : String(need), state === "open" ? 11 : 14, { fontStyle: "900", color: state === "ready" ? "#ffe08a" : "#f3eaff", stroke: "#000", strokeThickness: 3 }));
     const si = this.add.image(0, 35, "ustar_p").setDisplaySize(16, 16).setVisible(state !== "open");
-    const lw = lbl.width + (state === "open" ? 18 : 34);
-    if (state !== "open") { si.x = -lw / 2 + 15; lbl.x = si.x + 10 + lbl.width / 2; }
+    const labelW = inkWidth(lbl);
+    const lw = labelW + (state === "open" ? 18 : 34);
+    if (state !== "open") { si.x = -lw / 2 + 15; lbl.x = si.x + 10 + labelW / 2; }
     const plate = this.add.graphics(); plate.fillStyle(0x0d0818, 0.88).fillRoundedRect(-lw / 2, 35 - 12, lw, 24, 12); plate.lineStyle(1.5, state === "ready" ? 0xffe08a : GOLD, 0.95).strokeRoundedRect(-lw / 2, 35 - 12, lw, 24, 12);
     c.add([glow, img, plate, si, lbl]);
     if (state === "ready") {
@@ -525,41 +535,53 @@ export class MapScene extends Phaser.Scene {
     const res = openChest(cn.id); if (!res) return;
     sfx.chest(); shakeCam(this, 200, 0.006);
     const { W, H } = this.v;
-    const m = modal(this, W, H, 320, 330);
+    const m = modal(this, W, H, 320, 396);
     m.c.y = this.scrollY; m.c.setDepth(120); this.popup = m.c;
     const py = m.py;
-    m.c.add(goldText(text(this, W / 2, py + 44, "Star Chest!", 26, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 })));
-    const glow = this.add.image(W / 2, py + 120, "glow").setDisplaySize(220, 220).setTint(0xffd36b).setBlendMode(Phaser.BlendModes.ADD);
-    const chest = this.add.image(W / 2, py + 120, "chest_open").setDisplaySize(110, 110);
+    const chestTitle = alignInk(goldText(text(this, W / 2, 0, "Star Chest!", 26, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 })));
+    const chestGold = alignInk(text(this, W / 2, 0, "+" + res.gold + " gold", 15, { fontStyle: "900", color: "#ffe08a", stroke: "#000", strokeThickness: 3 }));
+    const chestLabels = res.boosters.map((b) => alignInk(text(this, 0, 0, BOOSTERS[b].name, 11, { color: "#f7ead0" })));
+    const labelH = Math.max(0, ...chestLabels.map((l) => inkHeight(l)));
+    const rewardH = 46 + 5 + labelH;
+    const chestRows = stackRows(py, 320, 396, [inkHeight(chestTitle), 96, rewardH, inkHeight(chestGold), 42], 10);
+    chestTitle.setY(chestRows[0]); chestGold.setY(chestRows[3]);
+    m.c.add(chestTitle);
+    const glow = this.add.image(W / 2, chestRows[1], "glow").setDisplaySize(220, 220).setTint(0xffd36b).setBlendMode(Phaser.BlendModes.ADD);
+    const chest = this.add.image(W / 2, chestRows[1], "chest_open").setDisplaySize(96, 96);
     m.c.add([glow, chest]);
     this.tweens.add({ targets: glow, angle: 360, duration: 6000, repeat: -1 });
-    chest.setScale(0); this.tweens.add({ targets: chest, scale: 110 / 241, duration: 450, ease: "Back.out" });
-    const em = this.add.particles(W / 2, py + 110, "ustar", { speed: { min: 120, max: 300 }, lifespan: 1000, scale: { start: 0.45, end: 0.1 }, gravityY: 500, emitting: false });
+    chest.setScale(0); this.tweens.add({ targets: chest, scale: 96 / 241, duration: 450, ease: "Back.out" });
+    const em = this.add.particles(W / 2, chestRows[1], "ustar", { speed: { min: 120, max: 300 }, lifespan: 1000, scale: { start: 0.45, end: 0.1 }, gravityY: 500, emitting: false });
     m.c.add(em); em.explode(24);
     res.boosters.forEach((b, i) => {
-      const x = W / 2 + (i - 1) * 76, y = py + 214;
+      const x = W / 2 + (i - (res.boosters.length - 1) / 2) * 76, y = chestRows[2] - rewardH / 2 + 23;
       const ic = this.add.image(x, y, BOOSTERS[b].icon).setDisplaySize(46, 46).setScale(0);
       m.c.add(ic);
       this.tweens.add({ targets: ic, scale: 46 / (ic.width || 160), delay: 400 + i * 200, duration: 300, ease: "Back.out", onStart: () => sfx.star(i) });
-      m.c.add(text(this, x, y + 32, BOOSTERS[b].name, 11, { color: "#f7ead0" }));
+      m.c.add(chestLabels[i].setPosition(x, y + 23 + 5 + labelH / 2));
     });
-    m.c.add(text(this, W / 2, py + 262, "+" + res.gold + " gold", 15, { fontStyle: "900", color: "#ffe08a", stroke: "#000", strokeThickness: 3 }));
-    m.c.add(button(this, W / 2, py + 300, 150, 42, "GREAT!", () => m.close(() => { this.popup = null; this.scene.restart({ chapter: this.chapter }); }), "gold", 17));
+    m.c.add(chestGold);
+    m.c.add(button(this, W / 2, chestRows[4], 170, 42, "GREAT!", () => m.close(() => { this.popup = null; this.scene.restart({ chapter: this.chapter }); }), "gold", 17));
   }
 
   private openDaily() {
     const { W, H } = this.v;
-    const m = modal(this, W, H, 320, 300);
+    const m = modal(this, W, H, 344, 320);
     m.c.y = this.scrollY; m.c.setDepth(120); this.popup = m.c;
     const py = m.py;
-    m.c.add(goldText(text(this, W / 2, py + 44, "Daily Trial", 26, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 })));
+    const dailyTitle = alignInk(goldText(text(this, W / 2, 0, "Daily Trial", 26, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 })));
+    m.c.add(dailyTitle);
     const avail = dailyAvailable();
-    m.c.add(text(this, W / 2, py + 110, avail ? "A new challenge board every day.\nWin it for 200 gold and a random booster!" : "You've conquered today's trial.\nCome back tomorrow for a new one!", 14, { color: "#f7ead0", align: "center", wordWrap: { width: 260 }, lineSpacing: 4 }));
+    const dailyDesc = alignInk(text(this, W / 2, 0, avail ? "A new challenge board every day.\nWin it for 200 gold\nand a random booster!" : "You've conquered today's trial.\nCome back tomorrow for a new one!", 13, { color: "#f7ead0", align: "center", wordWrap: { width: 260 }, lineSpacing: 4 }));
+    m.c.add(dailyDesc);
     const d = levelById(DAILY_ID)!;
-    m.c.add(text(this, W / 2, py + 170, d.goals.map((g) => g.type === "collect" ? "Collect " + g.count + " " + COLORS[g.color] : g.type === "ice" ? "Shatter all ice" : g.type === "stone" ? "Break every stone" : g.type === "chain" ? "Break the chains" : g.type === "corrupt" ? "Purge the corruption" : "").filter(Boolean).join("  ·  "), 12, { color: "#cbb7e8", wordWrap: { width: 280 }, align: "center" }));
+    const dailyGoals = alignInk(text(this, W / 2, 0, d.goals.map((g) => g.type === "collect" ? "Collect " + g.count + " " + COLORS[g.color] : g.type === "ice" ? "Shatter all ice" : g.type === "stone" ? "Break every stone" : g.type === "chain" ? "Break the chains" : g.type === "corrupt" ? "Purge the corruption" : "").filter(Boolean).join("  ·  "), 12, { color: "#cbb7e8", wordWrap: { width: 244 }, align: "center" }));
+    m.c.add(dailyGoals);
+    const dailyRows = stackRows(py, 344, 320, [inkHeight(dailyTitle), inkHeight(dailyDesc), inkHeight(dailyGoals), 44], 10);
+    dailyTitle.setY(dailyRows[0]); dailyDesc.setY(dailyRows[1]); dailyGoals.setY(dailyRows[2]);
     const close = () => m.close(() => (this.popup = null));
-    if (avail) m.c.add(button(this, W / 2 + 64, py + 244, 130, 48, "PLAY", () => { this.popup = null; this.go("Level", { id: DAILY_ID }); }, "gold", 19));
-    m.c.add(button(this, avail ? W / 2 - 70 : W / 2, py + 244, 110, 48, "CLOSE", close, "purple", 16));
+    if (avail) m.c.add(button(this, W / 2 + 57, dailyRows[3], 106, 44, "PLAY", () => { this.popup = null; this.go("Level", { id: DAILY_ID }); }, "gold", 19));
+    m.c.add(button(this, avail ? W / 2 - 57 : W / 2, dailyRows[3], 106, 44, "CLOSE", close, "purple", 16));
   }
 
   private markerOffset(def: LevelDef) { const nr = def.boss ? 38 : 25; return nr + 30 + (def.boss ? 18 : 0); }
@@ -624,12 +646,18 @@ export class MapScene extends Phaser.Scene {
     const g = ornateFrame(this, -tw / 2, -th / 2, tw, th, "hud");
     c.add(g);
     const titleStr = wr.daily ? "Trial Complete!" : wr.boss ? "Boss Defeated!" : "Level " + wr.id + " Complete!";
-    const title = goldText(text(this, wr.daily ? 0 : -34, -th / 2 + 20, titleStr, 17, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 }));
+    const title = alignInk(goldText(text(this, 0, -th / 2 + 20, titleStr, 17, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 })));
     if (title.width > (wr.daily ? tw - 30 : 190)) title.setScale((wr.daily ? tw - 30 : 190) / title.width);
     c.add(title);
-    if (!wr.daily) for (let i = 0; i < 3; i++) {
-      const sx = tw / 2 - 66 + i * 22, sy = -th / 2 + 20 - (i === 1 ? 2 : 0);
-      c.add(this.add.image(sx, sy, "ustar_p").setDisplaySize(i === 1 ? 22 : 19, i === 1 ? 22 : 19).setTint(i < wr.stars ? 0xffffff : 0x2a2238));
+    const toastStars: Phaser.GameObjects.Image[] = [];
+    if (!wr.daily) {
+      const titleW = inkWidth(title), starsW = 66, groupW = titleW + 12 + starsW;
+      title.x = -groupW / 2 + titleW / 2;
+      for (let i = 0; i < 3; i++) {
+        const sx = -groupW / 2 + titleW + 12 + 11 + i * 22, sy = -th / 2 + 20 - (i === 1 ? 2 : 0);
+        const star = this.add.image(sx, sy, "ustar_p").setDisplaySize(i === 1 ? 22 : 19, i === 1 ? 22 : 19).setTint(i < wr.stars ? 0xffffff : 0x2a2238);
+        c.add(star); toastStars.push(star);
+      }
     }
     this.ensureCoin();
     const ry = -th / 2 + 50;
@@ -637,11 +665,12 @@ export class MapScene extends Phaser.Scene {
     const coin = this.add.image(0, ry, "coin_ui").setDisplaySize(18, 18);
     const goldT = text(this, 0, ry, "+" + wr.gold, 14, { fontStyle: "900", color: "#ffe08a", stroke: "#000", strokeThickness: 3 }).setOrigin(0, 0.5);
     const xpT = text(this, 0, ry, wr.xp ? "+" + wr.xp + " XP" : wr.booster ? "+1 " + wr.booster : "", 13, { fontStyle: "900", color: "#b6e3ff", stroke: "#000", strokeThickness: 3 }).setOrigin(0, 0.5);
-    const gap = 12, total = scoreT.width + gap + 18 + 3 + goldT.width + (xpT.text ? gap + xpT.width : 0);
+    [scoreT, goldT, xpT].forEach((o) => alignInk(o));
+    const gap = 12, total = inkWidth(scoreT) + gap + 18 + 3 + inkWidth(goldT) + (xpT.text ? gap + inkWidth(xpT) : 0);
     let x = -total / 2;
-    scoreT.x = x; x += scoreT.width + gap;
+    scoreT.x = x; x += inkWidth(scoreT) + gap;
     coin.x = x + 9; x += 18 + 3;
-    goldT.x = x; x += goldT.width + gap;
+    goldT.x = x; x += inkWidth(goldT) + gap;
     xpT.x = x;
     c.add([scoreT, coin, goldT, xpT]);
     if (rankLine) c.add(goldText(text(this, 0, th / 2 - 18, "★ Party Rank " + wr.rankUp + "! ★", 15, { fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 })));
@@ -658,6 +687,14 @@ export class MapScene extends Phaser.Scene {
       if (lt.width > tw - 56) lt.setScale((tw - 56) / lt.width);
       c.add(lt);
     });
+    alignContainerText(c);
+    const extraLabels = c.list.filter((o): o is Phaser.GameObjects.Text =>
+      o instanceof Phaser.GameObjects.Text && o !== title && o !== scoreT && o !== goldT && o !== xpT);
+    const toastRows = distributeRows(-th / 2 + 10, th / 2 - 10, [22, 18, ...extraLabels.map((o) => inkHeight(o))]);
+    title.setY(toastRows[0]);
+    toastStars.forEach((star, i) => star.setY(toastRows[0] - (i === 1 ? 1 : 0)));
+    [scoreT, coin, goldT, xpT].forEach((o) => o.setY(toastRows[1]));
+    extraLabels.sort((a, b) => a.y - b.y).forEach((o, i) => o.setY(toastRows[i + 2]));
     (this as any).rewardBanner = c;
     c.setScale(0.85);
     this.tweens.add({ targets: c, alpha: 1, scale: 1, duration: 280, ease: "Back.out" });
@@ -681,13 +718,14 @@ export class MapScene extends Phaser.Scene {
     const c = m.c; c.y = this.scrollY; c.setDepth(100);
     this.popup = c;
     const { px, py } = m;
-    const t1 = goldText(text(this, W / 2, py + 44, def.boss ? "Boss Battle" : "Level " + def.id, 26, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 }));
+    const t1 = alignInk(goldText(text(this, W / 2, py + 44, def.boss ? "Boss Battle" : "Level " + def.id, 26, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 })));
     const diffTag = def.difficulty === "super" ? " · SUPER HARD" : def.difficulty === "hard" ? " · HARD" : "";
-    const t2 = text(this, W / 2, py + 76, def.name + diffTag, 14, { color: def.difficulty === "super" ? "#ff98a8" : def.difficulty === "hard" ? "#d9b0ff" : "#e7d3a3" });
-    if (t2.width > pw - 44) t2.setScale((pw - 44) / t2.width);
+    const t2 = alignInk(text(this, W / 2, py + 76, def.name + diffTag, 14, { color: def.difficulty === "super" ? "#ff98a8" : def.difficulty === "hard" ? "#d9b0ff" : "#e7d3a3" }));
+    if (t2.width > pw - 96) t2.setScale((pw - 96) / t2.width);
     c.add([t1, t2]);
     const st = save.stars[def.id] ?? 0;
-    for (let i = 0; i < 3; i++) { const s = this.add.image(W / 2 + (i - 1) * 40, py + 112 - (i === 1 ? 6 : 0), "ustar_p").setDisplaySize(i === 1 ? 40 : 32, i === 1 ? 40 : 32); if (i >= st) s.setTint(0x2a2238); c.add(s); }
+    const startStars: Phaser.GameObjects.Image[] = [];
+    for (let i = 0; i < 3; i++) { const s = this.add.image(W / 2 + (i - 1) * 40, 0, "ustar_p").setDisplaySize(i === 1 ? 40 : 32, i === 1 ? 40 : 32); if (i >= st) s.setTint(0x2a2238); c.add(s); startStars.push(s); }
     const goals = def.goals.map((gd) => {
       switch (gd.type) {
         case "score": return "Reach " + gd.target.toLocaleString() + " points";
@@ -706,20 +744,37 @@ export class MapScene extends Phaser.Scene {
         case "boss": return "Defeat " + (def.boss?.name ?? "the boss");
       }
     });
-    goals.forEach((s, i) => c.add(text(this, W / 2, py + 150 + i * 20, s, 14, { color: "#fff1d0" })));
-    c.add(text(this, W / 2, py + 152 + goals.length * 20, def.moves + " moves", 12, { color: "#b9a2e0" }));
+    const goalTexts = goals.map((s) => { const t = alignInk(text(this, W / 2, 0, s, 14, { color: "#fff1d0" })); if (t.width > pw - 80) t.setScale((pw - 80) / t.width); c.add(t); return t; });
+    const movesT = alignInk(text(this, W / 2, 0, def.moves + " moves", 12, { color: "#b9a2e0" }));
+    c.add(movesT);
     // pre-level boosters
-    c.add(text(this, W / 2, py + 228, "BOOSTERS", 12, { color: "#b9a2e0" }));
+    const boosterTitle = alignInk(text(this, W / 2, 0, "BOOSTERS", 12, { color: "#b9a2e0" }));
+    c.add(boosterTitle);
+    const h1 = inkHeight(t1), h2 = inkHeight(t2);
+    const headerH = h1 + 9 + h2;
+    const goalH = goalTexts.length * 20 + inkHeight(movesT);
+    const boosterH = 12 + 10 + 56 + 6 + 10;
+    const rows = stackRows(py, pw, ph, [headerH, 40, goalH, boosterH, 48], 9);
+    const headerTop = rows[0] - headerH / 2;
+    t1.setY(headerTop + h1 / 2);
+    t2.setY(headerTop + h1 + 9 + h2 / 2);
+    startStars.forEach((star, i) => star.setY(rows[1] + (i === 1 ? 0 : 4)));
+    const goalTop = rows[2] - goalH / 2;
+    goalTexts.forEach((t, i) => t.setY(goalTop + inkHeight(t) / 2 + i * 20));
+    movesT.setY(rows[2] + goalH / 2 - inkHeight(movesT) / 2);
+    const boosterTop = rows[3] - boosterH / 2;
+    boosterTitle.setY(boosterTop + 6);
+    const boosterY = boosterTop + 12 + 10 + 28;
     const chosen = new Set<BoosterId>();
     PRE_BOOSTERS.forEach((b, i) => {
-      const x = W / 2 + (i - 1) * 84, y = py + 272;
+      const x = W / 2 + (i - (PRE_BOOSTERS.length - 1) / 2) * 84, y = boosterY;
       const n = economy.boosters.count(b);
       const bc = this.add.container(x, y);
       const ring = this.add.image(0, 0, "iconbtn").setDisplaySize(56, 56);
       const sel = this.add.image(0, 0, "glow").setDisplaySize(90, 90).setTint(0x7dff9a).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
       const ic = this.add.image(0, 0, BOOSTERS[b].icon).setDisplaySize(b === "extraMoves" ? 34 : 38, b === "extraMoves" ? 34 : 38);
       const cnt = text(this, 18, 18, String(n), 12, { fontStyle: "900", color: "#ffffff", stroke: "#000", strokeThickness: 3 });
-      const lbl = text(this, 0, 38, BOOSTERS[b].name, 10, { color: "#e7d3a3" });
+      const lbl = text(this, 0, 39, BOOSTERS[b].name, 10, { color: "#e7d3a3" });
       const check = text(this, -18, -18, "✓", 16, { fontStyle: "900", color: "#7dff9a", stroke: "#000", strokeThickness: 3 }).setVisible(false);
       bc.add([sel, ring, ic, cnt, lbl, check]);
       if (b === "extraMoves") bc.add(text(this, 0, 1, "+3", 14, { fontStyle: "900", color: "#ffe08a", stroke: "#000", strokeThickness: 3 }));
@@ -734,7 +789,7 @@ export class MapScene extends Phaser.Scene {
       });
       c.add(bc);
     });
-    const play = button(this, W / 2, py + ph - 52, 190, 56, "PLAY", () => {
+    const play = button(this, W / 2, rows[4], 200, 48, "PLAY", () => {
       if (!canStartLevel()) {
         sfx.invalid();
         m.close(() => {
@@ -760,6 +815,12 @@ export class MapScene extends Phaser.Scene {
       this.goldText.setText(save.gold.toLocaleString());
       this.goldText.setScale(1);
       if (this.goldText.width > 64) this.goldText.setScale(64 / this.goldText.width);
+      if (this.goldCoin?.active) {
+        const gw = 104, gx = 8 + 12, icon = 22, gap = 5;
+        const total = icon + gap + inkWidth(this.goldText);
+        this.goldCoin.x = gx + gw / 2 - total / 2 + icon / 2;
+        this.goldText.x = gx + gw / 2 - total / 2 + icon + gap;
+      }
     }
     const st = getLives();
     if (this.livesText && this.livesText.active) {
