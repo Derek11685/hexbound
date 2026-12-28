@@ -124,6 +124,16 @@ export class LevelScene extends Phaser.Scene {
   }
 
   get isBoss() { return !!this.def.boss; }
+  private get unifiedDragon() { return this.isBoss && (this.def.boss?.art ?? "boss_dragon") === "boss_dragon" && this.textures.exists("arena_boss_ch1"); }
+
+  /** Soft light over the painted dragon; the unified arena itself remains opaque and full-bleed. */
+  private dragonGlow(color: number, alpha = 0.32, duration = 260) {
+    const e = this.enemy;
+    if (!e) return;
+    const glow = this.add.image(e.x, e.y + 8, "glow").setDisplaySize(210, 130).setTint(color).setBlendMode(Phaser.BlendModes.ADD).setAlpha(alpha);
+    e.box.add(glow);
+    this.tweens.add({ targets: glow, alpha: 0, duration, ease: "Quad.out", onComplete: () => glow.destroy() });
+  }
 
   create() {
     // se-compact-scale-v12: on short/compact screens (e.g. iPhone SE 375x667, rawH ~694), zoom out the
@@ -209,7 +219,7 @@ export class LevelScene extends Phaser.Scene {
     const { W, H } = this.v;
     const bx = this.v.bleedX ?? 0;
     const fullW = W + 2 * bx;
-    const k = this.isBoss ? (this.def.boss?.bg ?? (this.def.boss?.art === "boss_wyrm" ? "frost_bg" : "level_bg")) : bgKey;
+    const k = this.unifiedDragon ? "arena_forest" : this.isBoss ? (this.def.boss?.bg ?? (this.def.boss?.art === "boss_wyrm" ? "frost_bg" : "level_bg")) : bgKey;
     // Lower full-screen backdrop (behind the board and hero cards)
     const bg = this.add.image(W / 2, H / 2, k);
     bg.setScale(Math.max(fullW / bg.width, H / bg.height) * 1.04);
@@ -242,6 +252,7 @@ export class LevelScene extends Phaser.Scene {
     const motes = this.add.particles(0, 0, "spark", { x: { min: -bx, max: W + bx }, y: { min: 0, max: H }, lifespan: 5000, speedY: { min: -12, max: -4 }, speedX: { min: -6, max: 6 }, scale: { start: 0.25, end: 0 }, alpha: { start: 0.6, end: 0 }, frequency: 260, blendMode: "ADD", tint: (CHAPTER_STYLE[this.def.chapter ?? 1] ?? CHAPTER_STYLE[1]).levelMotes });
     this.lBg.add(motes);
     const vig = this.add.image(W / 2, H / 2, "vignette").setDisplaySize(fullW * 1.1, H * 1.06).setAlpha(0.75);
+    if (this.unifiedDragon) vig.setAlpha(0.4);
     this.lBg.add(vig);
   }
 
@@ -1025,7 +1036,71 @@ export class LevelScene extends Phaser.Scene {
     const feetY = by - NPH / 2 - (isAerial ? 26 : 10);
     const stageTop = y0 + (this.v.H >= 800 ? 38 : this.v.H >= 720 ? 28 : 16);
     const accent = (CHAPTER_STYLE[this.def.chapter ?? 1] ?? CHAPTER_STYLE[1]).accent;
-    if (this.isBoss) {
+    if (this.unifiedDragon) {
+      // One opaque painting contains both the Shadow Dragon and its Emberwood Vale arena.
+      const bleed = this.v.bleedX ?? 0;
+      const fullW = W + 2 * bleed;
+      const arenaH = this.boardRect.y + 4;
+      const overscan = 12;
+      const dragonKey = "arena_boss_ch1";
+      const topFrac = 0.475, bottomFrac = 0.638, faceX = 0.503, faceY = 0.542;
+      const crestClear = y0 + 23 + (bleed > 5 ? 16 : 23);
+      const lowerClear = by - 33 - 11.5 - 4;
+      img = this.add.image(x, 0, dragonKey).setOrigin(faceX, faceY);
+      const cover = Math.max((fullW + 2 * overscan) / img.width, (arenaH + 2 * overscan) / img.height);
+      const fit = Math.max(60, lowerClear - crestClear) / ((bottomFrac - topFrac) * img.height);
+      img.setScale(Math.max(cover, fit));
+      const dw = img.displayWidth, dh = img.displayHeight;
+      const dragonH = (bottomFrac - topFrac) * dh;
+      let top = crestClear + Math.max(0, (lowerClear - crestClear - dragonH) * 0.85) - topFrac * dh;
+      top = Math.min(-overscan, Math.max(arenaH + overscan - dh, top));
+      let left = W / 2 - faceX * dw;
+      left = Math.min(-bleed - overscan, Math.max(W + bleed + overscan - dw, left));
+      x = left + faceX * dw;
+      y = top + faceY * dh;
+      img.setPosition(x, y);
+      h = dragonH;
+      const mask = this.make.graphics({}, false);
+      mask.fillStyle(0xffffff).fillRect(-bleed, 0, fullW, arenaH);
+      img.setMask(mask.createGeometryMask());
+      shadow = this.add.image(x, feetY, "glow").setVisible(false);
+
+      // Continue the same painting below the arena and blend it gradually into the forest floor,
+      // avoiding a hard horizontal cut along the side margins of wider screens.
+      const R = 2;
+      const key = "arena_boss_ch1_full_" + Math.round(fullW) + "_" + Math.round(this.v.H) + "_" + Math.round(this.boardRect.y);
+      if (!this.textures.exists(key)) {
+        const tex = this.textures.createCanvas(key, Math.ceil(fullW * R), Math.ceil(this.v.H * R))!;
+        const c = tex.getContext();
+        c.scale(R, R);
+        const forest = this.textures.get("forest_bg2").getSourceImage() as HTMLImageElement;
+        const fs = Math.max(fullW / forest.width, this.v.H / forest.height);
+        c.drawImage(forest, (fullW - forest.width * fs) / 2, (this.v.H - forest.height * fs) / 2, forest.width * fs, forest.height * fs);
+        c.fillStyle = "rgba(7,4,17,0.30)";
+        c.fillRect(0, 0, fullW, this.v.H);
+
+        const layer = document.createElement("canvas");
+        layer.width = tex.width; layer.height = tex.height;
+        const lc = layer.getContext("2d")!;
+        lc.scale(R, R);
+        lc.drawImage(this.textures.get(dragonKey).getSourceImage() as HTMLImageElement, left + bleed, top, dw, dh);
+        lc.globalCompositeOperation = "destination-in";
+        const fadeStart = this.boardRect.y - 18;
+        const fadeEnd = Math.min(top + dh - 2, this.boardRect.y + 120);
+        const grad = lc.createLinearGradient(0, fadeStart, 0, fadeEnd);
+        grad.addColorStop(0, "rgba(0,0,0,1)");
+        grad.addColorStop(1, "rgba(0,0,0,0)");
+        lc.fillStyle = grad;
+        lc.fillRect(0, 0, fullW, this.v.H);
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        c.drawImage(layer, 0, 0);
+        tex.refresh();
+      }
+      const full = this.add.image(-bleed, 0, key).setOrigin(0).setDisplaySize(fullW, this.v.H);
+      const base = this.lBg.list;
+      const vigIndex = base.findIndex(o => (o as Phaser.GameObjects.Image).texture?.key === "vignette");
+      this.lBg.addAt(full, vigIndex >= 0 ? vigIndex : base.length);
+    } else if (this.isBoss) {
       // boss-hud-overlays-v13: boss paintings are 960x540 full-bleed widescreen scenes with dark vignette borders.
       // Scale them full-size to span the full upper clearing width & height cleanly (no narrow horizontal squishing!),
       // masked cleanly at the top of the stone board so they never bleed below the clearing.
@@ -1118,7 +1193,16 @@ export class LevelScene extends Phaser.Scene {
       silk.beginPath(); silk.moveTo(x + 14, 0); silk.lineTo(x + 8, y - h * 0.68); silk.strokePath();
       box.add(silk);
     }
-    if (this.isBoss) {
+    if (this.unifiedDragon) {
+      this.tweens.killTweensOf(aura);
+      aura.destroy();
+      contact.destroy();
+      const bleed = this.v.bleedX ?? 0;
+      const fade = this.add.graphics();
+      fade.fillGradientStyle(0x070411, 0x070411, 0x070411, 0x070411, 0, 0, 0.65, 0.65);
+      fade.fillRect(-bleed, this.boardRect.y - 22, W + 2 * bleed, 26);
+      box.add([img, fade]);
+    } else if (this.isBoss) {
       const bleed = this.v.bleedX ?? 0;
       const fullW = W + 2 * bleed;
       const arenaH = this.boardRect.y + 4;
@@ -1138,13 +1222,14 @@ export class LevelScene extends Phaser.Scene {
     const plateRight = M + NW + 2 + 24;
     const plate = this.makeNameplate(plateX, by - NPH / 2, plateRight - plateX, NPH);
 
-    // Keep the weakness label and its gem together inside the nameplate, clear of the monster and board.
-    const weakLbl = alignInk(text(this, 0, by, "WEAK", 10.5, { fontFamily: "Arial, Helvetica, sans-serif", fontStyle: "900", color: "#fff8df" }));
+    // The weakness pill sits above the left side of the nameplate, opposite the boss attack status.
+    const weakY = by - 33;
+    const weakLbl = alignInk(text(this, 0, weakY, "WEAK", 11, { fontFamily: "Arial, Helvetica, sans-serif", fontStyle: "900", color: "#fff8df" }));
     const labelW = Math.ceil(inkWidth(weakLbl));
     const badgeH = 23;
-    const badgeW = labelW + 27;
-    const badgeRight = plateRight - 6;
-    const badgeX = badgeRight - badgeW;
+    const badgePad = 8, badgeGap = 5, gemSize = 16;
+    const badgeW = badgePad * 2 + labelW + badgeGap + gemSize;
+    const badgeX = plateX;
     const badgeKey = "weak_badge_" + badgeW;
     if (!this.textures.exists(badgeKey)) {
       const R = 4, pad = 1;
@@ -1158,12 +1243,12 @@ export class LevelScene extends Phaser.Scene {
       c.lineWidth = 0.9; c.strokeStyle = "#e5bd65"; c.stroke();
       tex.refresh();
     }
-    const weakBadge = this.add.image(badgeX - 1, by - badgeH / 2 - 1, badgeKey).setOrigin(0).setDisplaySize(badgeW + 2, badgeH + 2);
-    weakLbl.setPosition(badgeX + 4.5 + labelW / 2, by);
-    const weakX = badgeRight - 11;
-    const weakIcon = this.add.image(weakX, by, "gem" + this.g.weak).setDisplaySize(16, 16);
-    const nameLeft = plateX + 9, nameRight = badgeX - 4;
-    const name = alignInk(text(this, (nameLeft + nameRight) / 2, by + 0.5, "", 12, { fontStyle: "900", color: "#ffe7a6", stroke: "#000", strokeThickness: 3 }));
+    const weakBadge = this.add.image(badgeX - 1, weakY - badgeH / 2 - 1, badgeKey).setOrigin(0).setDisplaySize(badgeW + 2, badgeH + 2);
+    weakLbl.setPosition(badgeX + badgePad + labelW / 2, weakY);
+    const weakX = badgeX + badgePad + labelW + badgeGap + gemSize / 2;
+    const weakIcon = this.add.image(weakX, weakY, "gem" + this.g.weak).setDisplaySize(gemSize, gemSize);
+    const nameLeft = plateX + 9, nameRight = plateRight - 9;
+    const name = alignInk(text(this, (plateX + plateRight) / 2, by, "", 13, { fontStyle: "900", color: "#ffe7a6", stroke: "#000", strokeThickness: 3 }));
     this.hud.nameMaxWidth = nameRight - nameLeft;
     this.lUi.add([plate, name, weakBadge, weakIcon, weakLbl]);
     this.hud.weakIcon = weakIcon;
@@ -1196,6 +1281,14 @@ export class LevelScene extends Phaser.Scene {
     const e = this.enemy;
     for (const t of e.idle) t.stop();
     const sx = e.img.scaleX, sy = e.img.scaleY;
+    if (this.unifiedDragon) {
+      const glow = this.add.image(e.x, e.y + 8, "glow").setDisplaySize(170, 100).setTint(0x9b5cff).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.03);
+      e.box.add(glow);
+      const tw = this.tweens.add({ targets: glow, alpha: 0.10, duration: 1800, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+      tw.once("stop", () => glow.destroy());
+      e.idle = [tw];
+      return;
+    }
     const aerial = !this.isBoss && (e.id === "spider" || e.id === "webwraith" || e.id === "stormwisp" || e.id === "puffer");
     if (aerial) {
       e.idle = [
@@ -1256,11 +1349,18 @@ export class LevelScene extends Phaser.Scene {
     const e = this.enemy;
     sfx.enemyHit(weak);
     const img = e.img;
+    const dir = Math.random() < 0.5 ? -1 : 1;
+    if (this.unifiedDragon) {
+      this.dragonGlow(weak ? 0xffc890 : 0xc9a0ff, weak ? 0.38 : 0.28);
+      this.tweens.killTweensOf(e.box);
+      e.box.setPosition(0, 0).setAngle(0);
+      this.tweens.add({ targets: e.box, x: dir * (weak ? 5 : 3), duration: 60, yoyo: true, ease: "Quad.out", onComplete: () => { e.box.setPosition(0, 0).setAngle(0); } });
+    } else {
     img.setTintFill(0xffffff);
     this.time.delayedCall(60, () => img.active && img.setTint(weak ? 0xff9a7a : 0xffb0b0));
     this.time.delayedCall(170, () => img.active && img.clearTint());
-    const dir = Math.random() < 0.5 ? -1 : 1;
     this.tweens.add({ targets: e.box, x: dir * (weak ? 9 : 5), y: -4, angle: dir * (this.isBoss ? 0.8 : 3), duration: 60, yoyo: true, ease: "Quad.out", onComplete: () => { e.box.setPosition(0, 0).setAngle(0); } });
+    }
     const hx = e.x + (Math.random() - 0.5) * 80, hy = this.isBoss ? e.y - 10 : e.y - e.h * 0.6;
     this.burst(this.colorFx[color], 6, hx, hy);
     this.burst(this.fx.glow, 4, hx, hy);
@@ -1276,6 +1376,12 @@ export class LevelScene extends Phaser.Scene {
   }
   private enemyDeath() {
     const e = this.enemy;
+    if (this.unifiedDragon) {
+      for (const t of e.idle) t.stop();
+      this.dragonGlow(0xd6b0ff, 0.5, 800);
+      this.burst(this.fx.shadow, 30, e.x, e.y);
+      return;
+    }
     const old = e.img, oldShadow = e.shadow;
     for (const t of e.idle) t.stop();
     sfx.enemyDie(); buzz(30);
@@ -1381,7 +1487,7 @@ export class LevelScene extends Phaser.Scene {
   /** Left of the enemy: menu button + level title. Right: in-level boosters with count badges. */
   private buildBoosters(y0: number, _boardTop: number) {
     const { W } = this.v;
-    const M = 8, cy = y0 + 28;
+    const M = 8, cy = y0 + (this.unifiedDragon ? 23 : 28);
     // gameplay-redesign: round gold pause button (opens the level menu)
     const pauseBtn = iconButton(this, M + 18, cy, 16, drawBars, () => this.openMenu());
     const pIcon = (pauseBtn as any).icon as Phaser.GameObjects.Graphics;
@@ -2142,7 +2248,8 @@ export class LevelScene extends Phaser.Scene {
     const e = this.enemy;
     sfx.roar(this.def.boss?.roar ?? "roar_dragon"); buzz([80, 40, 80]);
     shakeCam(this, 500, 0.008);
-    this.tweens.add({ targets: e.img, scale: e.img.scale * 1.06, duration: 200, yoyo: true });
+    if (this.unifiedDragon) this.dragonGlow(0xb77cff, 0.42, 500);
+    else this.tweens.add({ targets: e.img, scale: e.img.scale * 1.06, duration: 200, yoyo: true });
     this.burst(this.fx.shadow, 20, e.x, e.y);
     await this.banner("Phase " + (this.g.phase + 1) + ": " + ph.name, ph.text ?? "", 900);
     this.refreshEnemy();
@@ -2398,6 +2505,11 @@ export class LevelScene extends Phaser.Scene {
   }
   private freezeBoss() {
     const img = this.enemy.img;
+    if (this.unifiedDragon) {
+      this.dragonGlow(0x9fdcff, 0.4, 900);
+      this.fx.frost.explode(20, this.enemy.x, this.enemy.y);
+      return;
+    }
     img.setTint(0x9fdcff);
     this.fx.frost.explode(20, this.enemy.x, this.enemy.y);
     this.time.delayedCall(900, () => img.active && img.clearTint());
@@ -2423,9 +2535,17 @@ export class LevelScene extends Phaser.Scene {
     sfx.roar(this.def.boss?.roar ?? "roar_dragon"); buzz([60, 40, 80]);
     if (K === "web") sfx.webSpin(); else if (K === "armor") sfx.gear(); else if (K === "swamp" || K === "bombs") sfx.bubble();
     shakeCam(this, 600, 0.01);
-    img.setTint(L.tint);
-    await tween(this, { targets: e.box, y: -10, duration: 260, yoyo: true, ease: "Quad.out" });
-    img.clearTint();
+    if (this.unifiedDragon) {
+      this.dragonGlow(L.orb, 0.4, 520);
+      this.tweens.killTweensOf(e.box);
+      e.box.setPosition(0, 0).setAngle(0);
+      await tween(this, { targets: e.box, y: -5, duration: 260, yoyo: true, ease: "Quad.out" });
+      e.box.setPosition(0, 0).setAngle(0);
+    } else {
+      img.setTint(L.tint);
+      await tween(this, { targets: e.box, y: -10, duration: 260, yoyo: true, ease: "Quad.out" });
+      img.clearTint();
+    }
     await this.banner(L.title, L.sub, 450);
     if (att.portals?.length) {
       sfx.portal();
@@ -2498,6 +2618,13 @@ export class LevelScene extends Phaser.Scene {
     await wait(this, 250);
     // move the boss above the overlay for the reveal
     const spot = this.add.image(e.x, e.y, e.img.texture.key).setScale(e.img.scaleX).setTint(0x000000);
+    if (this.unifiedDragon) {
+      spot.setOrigin(e.img.originX, e.img.originY).setScale(e.img.scaleX, e.img.scaleY);
+      const bleed = this.v.bleedX ?? 0;
+      const mask = this.make.graphics({}, false);
+      mask.fillStyle(0xffffff).fillRect(-bleed, 0, W + 2 * bleed, this.boardRect.y + 4);
+      spot.setMask(mask.createGeometryMask());
+    }
     this.lTop.add(spot);
     cam.pan(W / 2, e.y, 700, "Sine.easeInOut"); this.tweens.add({ targets: cam, zoom: z * 1.25, duration: 700, ease: "Sine.inOut" });
     await wait(this, 500);
@@ -2567,8 +2694,12 @@ export class LevelScene extends Phaser.Scene {
     if (this.isBoss) {
       for (const t of e.idle) t.stop();
       this.burst(this.fx.shadow, 40, e.x, e.y); this.burst(this.fx.stars, 30, e.x, e.y); this.burst(this.fx.fire, 30, e.x, e.y);
-      e.img.setTintFill(0xffffff);
-      this.tweens.add({ targets: e.img, alpha: 0, scale: e.img.scale * 1.2, duration: 1000 });
+      if (this.unifiedDragon) {
+        this.dragonGlow(0xd6b0ff, 0.5, 1000);
+      } else {
+        e.img.setTintFill(0xffffff);
+        this.tweens.add({ targets: e.img, alpha: 0, scale: e.img.scale * 1.2, duration: 1000 });
+      }
       shakeCam(this, 900, 0.014);
       sfx.enemyDie();
     }
@@ -2636,7 +2767,8 @@ export class LevelScene extends Phaser.Scene {
   private async lose() {
     if (this.ended) return; this.ended = true; this.busy = true; this.stopHint();
     sfx.lose(); hooks.levelLose(this.def.id);
-    this.tweens.add({ targets: this.enemy.box, y: -12, duration: 160, yoyo: true, repeat: 2 });
+    if (this.unifiedDragon) this.dragonGlow(0x9b3dff, 0.35, 700);
+    else this.tweens.add({ targets: this.enemy.box, y: -12, duration: 160, yoyo: true, repeat: 2 });
     await this.banner("Out of Moves", "", 550);
     if (hooks.canOfferContinue()) {
       this.openContinueModal();
