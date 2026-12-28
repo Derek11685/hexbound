@@ -211,6 +211,8 @@ export class MapScene extends Phaser.Scene {
       }
       // v0.9.9: Ch1 75-star chest sits on the rocky ledge left of the road beside node 30, not over the waterfall on the right
       if (cdef.id === "c1c") best = { x: Phaser.Math.Clamp(p.x - 92, 52, W - 52), y: p.y - 8, d: best.d };
+      // Ch2 195-star chest sits on the snowy rocky ledge left of the road beside node 70, not over the frozen waterfall on the right
+      if (cdef.id === "c2c") best = { x: Phaser.Math.Clamp(p.x - 108, 60, W - 60), y: p.y - 26, d: best.d };
       this.makeChest(best.x, best.y, cdef.id, cdef.stars);
     }
 
