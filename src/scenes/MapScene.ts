@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { setupView, text, goldText, View, shakeCam, goScene, settleCam } from "../ui/view";
+import { installMapInput } from "../ui/mapInput";
 import { button, iconButton, drawBack, drawGear, drawSword, panel, modal, ornateFrame, GOLD, ensureCoin, circleTexture } from "../ui/widgets";
 import { openSettings } from "../ui/settings";
 import { alignInk, alignContainerText, inkHeight, inkWidth, stackRows, topbarWell, distributeRows } from "../ui/textAlign";
@@ -384,18 +385,17 @@ export class MapScene extends Phaser.Scene {
     const anchor = stayIdx >= 0 ? pts[stayIdx] : cur;
     this.scrollY = Phaser.Math.Clamp(anchor.y - H * 0.55, 0, this.scrollMax);
     this.applyScroll();
-    let downY = 0, startScroll = 0, moved = 0, vel = 0, lastY = 0, dragging = false;
-    this.input.on("pointerdown", (p: Phaser.Input.Pointer) => { if (this.popup) return; dragging = true; downY = p.y; lastY = p.y; startScroll = this.scrollY; moved = 0; vel = 0; });
-    this.input.on("pointermove", (p: Phaser.Input.Pointer) => {
-      if (!dragging || !p.isDown) return;
-      const dy = (p.y - downY) / this.v.z; moved = Math.max(moved, Math.abs(dy));
-      vel = (p.y - lastY) / this.v.z; lastY = p.y;
-      this.scrollY = Phaser.Math.Clamp(startScroll - dy, 0, this.scrollMax); this.applyScroll();
-    });
-    this.input.on("pointerup", (p: Phaser.Input.Pointer) => {
-      if (!dragging) return; dragging = false;
-      if (moved < 8) { this.tap(p.worldX, p.worldY); return; }
-      this.tweens.addCounter({ from: vel * 14, to: 0, duration: 500, ease: "Quad.out", onUpdate: (tw) => { this.scrollY = Phaser.Math.Clamp(this.scrollY - (tw.getValue() ?? 0) * 0.12, 0, this.scrollMax); this.applyScroll(); } });
+    installMapInput(this, {
+      header: this.header,
+      popup: () => this.popup,
+      zoom: () => this.v.z,
+      scroll: () => this.scrollY,
+      setScroll: (y) => { this.scrollY = Phaser.Math.Clamp(y, 0, this.scrollMax); this.applyScroll(); },
+      tap: (x, y) => this.tap(x, y),
+      hudPanels: [
+        new Phaser.Geom.Rectangle(-200, -400, W + 400, 400 + this.headerCut),
+        new Phaser.Geom.Rectangle(-200, by - BBH / 2, W + 400, H - (by - BBH / 2) + 400),
+      ],
     });
     this.cameras.main.fadeIn(400, 5, 3, 12);
     const wr = this.winReturn; this.winReturn = null;
