@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { LayeredChapterDef, LayeredWaterfallDef, LAYERED_CHAPTERS } from "../data/layeredCh1";
+import { LAYERED_CH2 } from "../data/layeredCh2";
 
 interface SwaySprite { img: Phaser.GameObjects.Image; y: number; s0x: number; s0y: number; ph: number; sp: number; }
 interface SpinSprite { img: Phaser.GameObjects.Image; y: number; degPerSec: number; }
@@ -27,12 +28,13 @@ export interface LayeredMapHandle {
   update(time: number, delta: number, scrollY: number, viewH: number): void;
 }
 
+const ALL_LAYERED_CHAPTERS: Record<number, LayeredChapterDef> = { ...LAYERED_CHAPTERS, 2: LAYERED_CH2 };
 export function getLayeredChapter(chapter: number): LayeredChapterDef | undefined {
-  return LAYERED_CHAPTERS[chapter];
+  return ALL_LAYERED_CHAPTERS[chapter];
 }
 
 export function preloadLayeredChapter(scene: Phaser.Scene, activeChapter: number) {
-  for (const [chStr, def] of Object.entries(LAYERED_CHAPTERS)) {
+  for (const [chStr, def] of Object.entries(ALL_LAYERED_CHAPTERS)) {
     const ch = Number(chStr);
     if (ch === activeChapter) continue;
     for (const k of def.baseStrips) if (scene.textures.exists(k)) scene.textures.remove(k);
@@ -42,7 +44,7 @@ export function preloadLayeredChapter(scene: Phaser.Scene, activeChapter: number
       if (!seen.has(tk)) { seen.add(tk); if (scene.textures.exists(tk)) scene.textures.remove(tk); }
     }
   }
-  const def = LAYERED_CHAPTERS[activeChapter];
+  const def = ALL_LAYERED_CHAPTERS[activeChapter];
   if (!def) return;
   for (const k of def.baseStrips) {
     if (!scene.textures.exists(k)) scene.load.image(k, "assets/v2/" + k + ".webp");
@@ -494,7 +496,7 @@ function ensureAtmosTextures(scene: Phaser.Scene) {
   });
 }
 
-function createAtmosphere(scene: Phaser.Scene, _def: LayeredChapterDef, cx: AtmosCtx) {
+function createAtmosphere(scene: Phaser.Scene, def: LayeredChapterDef, cx: AtmosCtx) {
   ensureAtmosTextures(scene);
   const { bgS } = cx;
   const parts: AtmosParticle[] = [];
@@ -519,6 +521,102 @@ function createAtmosphere(scene: Phaser.Scene, _def: LayeredChapterDef, cx: Atmo
     return p;
   };
   const ADD = Phaser.BlendModes.ADD;
+
+  if (def.chapter === 2) {
+    // Frostfang Peaks (Chapter 2): crisp alpine mist, chimney smoke, drifting snowflakes & crystal frost motes
+    const winterFog: [number, number, string, number][] = [
+      [0.68, 0.98, "lm_fog_cool", 0.11],
+      [0.34, 0.68, "lm_fog_cool", 0.14],
+      [0.10, 0.34, "lm_fog_cool", 0.17],
+      [0.00, 0.10, "lm_fog_storm", 0.20],
+    ];
+    for (const [n0, n1, tex, al] of winterFog) {
+      const count = Math.round((n1 - n0) * 10) + 1;
+      for (let i = 0; i < count; i++) {
+        const ny = n0 + (n1 - n0) * ((i + 0.5) / count);
+        const y = wy(ny);
+        const dir = i % 2 ? -1 : 1;
+        add(tex, K_FOG, left + rnd() * mapW, y, 520 + rnd() * 240, 140 + rnd() * 60, 9.1, {
+          a: dir * (8 + rnd() * 9) * bgS, alpha: al * (0.8 + rnd() * 0.4), yMin: y - 120, yMax: y + 120,
+          blend: tex === "lm_fog_storm" ? Phaser.BlendModes.NORMAL : Phaser.BlendModes.SCREEN,
+        });
+      }
+    }
+    // Cozy rising chimney smoke from alpine village chalets
+    for (const [nx, ny] of cx.chimneys) {
+      for (let k = 0; k < 6; k++) {
+        const x = wx(nx), y = wy(ny);
+        add("lm_smoke", K_SMOKE, x, y, 22, 22, 9.2, {
+          ph: k / 6, sp: 0.16, a: 28 * bgS, b: 110 * bgS, alpha: 0.54, yMin: y - 160, yMax: y + 40,
+        });
+      }
+    }
+    // Gently falling snowflakes across the entire mountain (denser toward the high glacier & summit)
+    for (let i = 0; i < 42; i++) {
+      const ny = 0.01 + rnd() * 0.97;
+      const y = wy(ny);
+      const sz = 5 + rnd() * 6;
+      add("lm_drop", K_LEAF, left + rnd() * mapW, y, sz, sz, 9.3, {
+        tint: i % 5 === 0 ? 0xd8f4ff : 0xffffff,
+        a: 320 * bgS, b: (20 + rnd() * 18) * bgS, c: (10 + rnd() * 14) * bgS,
+        alpha: 0.78 + rnd() * 0.2, sp: 0.55 + rnd() * 0.65, yMin: y - 260, yMax: y + 260,
+      });
+    }
+    // Shimmering cyan/violet crystal frost motes in Crystal Chasm, Rune Tower & Frost Arena
+    for (const [nx, ny, rx, ry, n, tA, tB] of [
+      [0.50, 0.55, 0.42, 0.08, 16, 0x70e8ff, 0xc098ff],
+      [0.72, 0.40, 0.20, 0.04, 10, 0xffdc78, 0x80e8ff],
+      [0.50, 0.05, 0.40, 0.05, 18, 0x60f0ff, 0xd8f8ff],
+    ] as number[][]) {
+      for (let i = 0; i < n; i++) {
+        const x = wx(nx + (rnd() - 0.5) * rx * 2), y = wy(ny + (rnd() - 0.5) * ry * 2);
+        add("spark", K_RUNE, x, y, 7 + rnd() * 4, 7 + rnd() * 4, 9.3, {
+          blend: ADD, tint: i % 2 ? tA : tB, ph: rnd(), sp: 0.14 + rnd() * 0.12,
+          b: 140 * bgS, a: 16 * bgS, alpha: 0.80, yMin: y - 180, yMax: y + 40,
+        });
+      }
+    }
+    // Lightweight update loop reusing the shared particle kinds
+    const updateCh2 = (t: number, yLo: number, yHi: number) => {
+      const span = mapW + 360 * bgS;
+      for (let i = 0; i < parts.length; i++) {
+        const p = parts[i];
+        const vis = p.yMax >= yLo && p.yMin <= yHi;
+        if (p.img.visible !== vis) p.img.setVisible(vis);
+        if (!vis) continue;
+        const img = p.img;
+        if (p.kind === K_FOG) {
+          let x = p.x0 + t * p.a;
+          x = left - 180 * bgS + (((x - left + 180 * bgS) % span) + span) % span;
+          img.x = x;
+          img.y = p.y0 + Math.sin(t * 0.23 + p.ph * 6.28) * 10 * bgS;
+          img.setAlpha(p.alpha * (0.75 + 0.25 * Math.sin(t * 0.31 + p.ph * 6.28)));
+        } else if (p.kind === K_SMOKE) {
+          const u = (p.ph + t * p.sp) % 1;
+          img.y = p.y0 - u * p.b;
+          img.x = p.x0 + Math.sin(u * 5 + p.ph * 6.28) * p.a * 0.5 + u * p.a;
+          const sc = 0.5 + u * 1.5;
+          img.setScale(p.s0 * sc, p.s0 * sc);
+          img.setAlpha(p.alpha * Math.sin(u * Math.PI) * (1 - u * 0.5));
+        } else if (p.kind === K_LEAF) {
+          // Gentle falling snowflake
+          const u = (p.ph + t * 0.040 * p.sp) % 1;
+          img.y = p.y0 - 220 * bgS + u * 440 * bgS;
+          let x = p.x0 + Math.sin(t * p.sp + p.ph * 6.28) * p.b + t * p.c;
+          x = left - 20 + (((x - left + 20) % (mapW + 40)) + mapW + 40) % (mapW + 40);
+          img.x = x;
+          img.setAlpha(p.alpha * Math.min(1, Math.sin(u * Math.PI) * 2));
+        } else if (p.kind === K_RUNE) {
+          const u = (p.ph + t * p.sp) % 1;
+          img.y = p.y0 - u * p.b;
+          img.x = p.x0 + Math.sin(u * 6 + p.ph * 6.28) * p.a;
+          img.setAlpha(p.alpha * Math.sin(u * Math.PI));
+        }
+      }
+    };
+    return { update: updateCh2 };
+  }
+
 
   // 1) Subtle non-milky biome-tinted drifting fog ribbons
   const fogBands: [number, number, string, number][] = [

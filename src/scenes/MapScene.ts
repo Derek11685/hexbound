@@ -71,7 +71,8 @@ export class MapScene extends Phaser.Scene {
   preload() {
     const layered = getLayeredChapter(this.chapter);
     preloadLayeredChapter(this, this.chapter);
-    for (const c of Object.keys(CHAPTER_WORLD).map(Number)) if (layered || c !== this.chapter) for (const k of this.stripKeysFor(c)) if (this.textures.exists(k)) this.textures.remove(k);
+    const keep = new Set(layered?.baseStrips ?? []);
+    for (const c of Object.keys(CHAPTER_WORLD).map(Number)) if (layered || c !== this.chapter) for (const k of this.stripKeysFor(c)) if (!keep.has(k) && this.textures.exists(k)) this.textures.remove(k);
     if (!layered) for (const k of this.stripKeysFor(this.chapter)) if (!this.textures.exists(k)) this.load.image(k, "assets/v2/" + k + ".webp");
   }
 
@@ -186,6 +187,8 @@ export class MapScene extends Phaser.Scene {
     for (let L = 0; L <= total + 0.1; L += 17) {
       const p = atLen(L);
       if (pts.some((q, qi) => Math.hypot(q.x - p.x, q.y - p.y) < (qi === n - 1 ? 44 : 29))) continue; // never under a node
+      const nyDot = p.y / WH;
+      if (ldef?.archBands?.some(([y0, y1]) => nyDot >= y0 && nyDot <= y1)) continue; // pass cleanly under painted arches
       const glow = this.add.image(p.x, p.y, "glow").setDisplaySize(20, 20).setTint(0xffc94a).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setDepth(10);
       const img = this.add.image(p.x, p.y, "mapdot").setDepth(10);
       this.dots.push({ L, img, glow });
@@ -210,6 +213,8 @@ export class MapScene extends Phaser.Scene {
       }
       // v0.9.9: Ch1 75-star chest sits on the rocky ledge left of the road beside node 30, not over the waterfall on the right
       if (cdef.id === "c1c") best = { x: Phaser.Math.Clamp(p.x - 92, 52, W - 52), y: p.y - 8, d: best.d };
+      // Ch2 195-star chest sits on the snowy rocky ledge left of the road beside node 70, not over the frozen waterfall on the right
+      if (cdef.id === "c2c") best = { x: Phaser.Math.Clamp(p.x - 108, 60, W - 60), y: p.y - 26, d: best.d };
       this.makeChest(best.x, best.y, cdef.id, cdef.stars);
     }
 

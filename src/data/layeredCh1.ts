@@ -53,6 +53,8 @@ export interface LayeredChapterDef {
   glows: LayeredGlowDef[];
   waterfalls: LayeredWaterfallDef[];
   bossAura?: { nx: number; ny: number; r: number; tint: number };
+  /** Normalized [nyMin, nyMax] arch/tunnel roof bands where trail dots pass underneath and are occluded. */
+  archBands?: [number, number][];
 }
 
 const ROAD_PTS = spline.roadPoints as [number, number][];
