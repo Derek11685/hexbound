@@ -509,116 +509,496 @@ export class LevelScene extends Phaser.Scene {
     ];
     this.lSlots.add([sh2, sh, t, glow, ...gems]);
     this.hud.tabletGlow = glow;
-    // gameplay-redesign-v2: themed board-frame accents — frosted ice + icicles on ice levels, corner cobwebs on web levels
+    // boss-hud-overlays-v13: AAA painterly dark-fantasy board-frame hazard overlays
     const cells = this.g.board.all();
     if (cells.some((c) => c.ice > 0)) this.addIceFrameTrim(r);
     if (cells.some((c) => c.web)) this.addWebFrameTrim(r);
+    if (cells.some((c) => c.swamp)) this.addSwampFrameTrim(r);
+    if (cells.some((c) => c.corrupt)) this.addCorruptFrameTrim(r);
     // mask so spawning gems above the board are hidden
     const m = this.make.graphics({}, false);
     m.fillStyle(0xffffff).fillRect(0, r.y + 10, this.v.W, r.h + 600);
     this.lGems.setMask(m.createGeometryMask());
   }
 
-  /** gameplay-redesign-v2: frosted ice trim & hanging icicles along the board frame on ice levels (Image 3). */
+  /** boss-hud-overlays-v13: AAA painterly crystalline frost, 3D ice shards & sculpted translucent icicles around the board frame. */
   private addIceFrameTrim(r: { x: number; y: number; w: number; h: number }) {
-    const pad = 10, R = 2;
+    const pad = 16, R = 3;
     const lw = Math.round(r.w + pad * 2), lh = Math.round(r.h + pad * 2);
-    const k = "ice_frame_" + lw + "x" + lh;
+    const k = "ice_frame_v13_" + lw + "x" + lh;
     if (!this.textures.exists(k)) {
       const tex = this.textures.createCanvas(k, lw * R, lh * R)!;
       const c = tex.getContext();
       c.scale(R, R); c.translate(pad, pad);
       const W = r.w, H = r.h, ch = 14;
-      // Frosted snow/ice crust along top & bottom edges + corners
-      const frostBand = (y0: number, h: number, flip: boolean) => {
-        const g = c.createLinearGradient(0, y0, 0, y0 + (flip ? -h : h));
-        g.addColorStop(0, "rgba(235,249,255,0.88)");
-        g.addColorStop(0.45, "rgba(170,224,255,0.58)");
-        g.addColorStop(1, "rgba(130,200,250,0)");
-        c.fillStyle = g;
+      let s = 13379;
+      const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+
+      // 1) Soft frosty cyan-blue atmospheric mist hugging the outer stone perimeter
+      c.save();
+      c.shadowColor = "rgba(90, 200, 255, 0.55)";
+      c.shadowBlur = 12;
+      c.strokeStyle = "rgba(155, 226, 255, 0.42)";
+      c.lineWidth = 4;
+      c.beginPath();
+      c.moveTo(ch, 1); c.lineTo(W - ch, 1); c.lineTo(W - 1, ch);
+      c.lineTo(W - 1, H - ch); c.lineTo(W - ch, H - 1); c.lineTo(ch, H - 1);
+      c.lineTo(1, H - ch); c.lineTo(1, ch); c.closePath();
+      c.stroke();
+      c.restore();
+
+      // 2) Organic scalloped glacial frost crust along top, bottom, and side stone rails
+      const drawFrostCrust = (pts: [number, number][], inward: [number, number], depth: number) => {
+        c.save();
         c.beginPath();
-        c.moveTo(ch, y0);
-        c.lineTo(W - ch, y0);
-        c.lineTo(W - 3, y0 + (flip ? -ch * 0.7 : ch * 0.7));
-        c.lineTo(W - 3, y0 + (flip ? -h : h));
-        c.lineTo(3, y0 + (flip ? -h : h));
-        c.lineTo(3, y0 + (flip ? -ch * 0.7 : ch * 0.7));
+        c.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+        // Return along an organic jagged/scalloped icy inner edge
+        for (let i = pts.length - 1; i >= 0; i--) {
+          const t = i / Math.max(1, pts.length - 1);
+          const cornerBoost = 1 + 0.72 * Math.pow(Math.abs(t - 0.5) * 2, 1.8);
+          const d = depth * cornerBoost * (0.62 + 0.56 * rnd());
+          c.lineTo(pts[i][0] + inward[0] * d, pts[i][1] + inward[1] * d);
+        }
         c.closePath();
+        const x0 = pts[0][0], y0 = pts[0][1];
+        const g = c.createLinearGradient(x0, y0, x0 + inward[0] * depth * 1.9, y0 + inward[1] * depth * 1.9);
+        g.addColorStop(0, "rgba(232, 249, 255, 0.86)");
+        g.addColorStop(0.28, "rgba(135, 214, 255, 0.64)");
+        g.addColorStop(0.68, "rgba(52, 148, 224, 0.34)");
+        g.addColorStop(1, "rgba(25, 95, 175, 0)");
+        c.fillStyle = g;
+        c.fill();
+        c.restore();
+      };
+
+      const sampleEdge = (x1: number, y1: number, x2: number, y2: number, n: number): [number, number][] =>
+        Array.from({ length: n + 1 }, (_, i) => [x1 + (x2 - x1) * (i / n), y1 + (y2 - y1) * (i / n)]);
+
+      drawFrostCrust(sampleEdge(ch - 2, 0.5, W - ch + 2, 0.5, 26), [0, 1], 8.5);
+      drawFrostCrust(sampleEdge(ch - 2, H - 0.5, W - ch + 2, H - 0.5, 26), [0, -1], 8.0);
+      drawFrostCrust(sampleEdge(0.5, ch - 2, 0.5, H - ch + 2, 24), [1, 0], 6.5);
+      drawFrostCrust(sampleEdge(W - 0.5, ch - 2, W - 0.5, H - ch + 2, 24), [-1, 0], 6.5);
+
+      // 3) Sculpted 3D translucent faceted ice crystal prisms growing from corners and stone ledges
+      const drawCrystal = (x: number, y: number, ang: number, len: number, wid: number, alpha = 0.88) => {
+        c.save();
+        c.translate(x, y);
+        c.rotate(ang);
+        // Drop shadow for real depth over stone
+        c.save();
+        c.translate(1.2, 1.8);
+        c.beginPath();
+        c.moveTo(0, -wid * 0.45);
+        c.lineTo(len * 0.72, -wid * 0.36);
+        c.lineTo(len, 0);
+        c.lineTo(len * 0.70, wid * 0.38);
+        c.lineTo(0, wid * 0.45);
+        c.closePath();
+        c.fillStyle = "rgba(4, 16, 40, 0.48)";
+        c.fill();
+        c.restore();
+
+        // Main translucent glacial body
+        const g = c.createLinearGradient(0, -wid * 0.5, len, wid * 0.5);
+        g.addColorStop(0, `rgba(218, 246, 255, ${alpha})`);
+        g.addColorStop(0.45, `rgba(104, 198, 255, ${alpha * 0.78})`);
+        g.addColorStop(1, `rgba(42, 128, 212, ${alpha * 0.52})`);
+        c.beginPath();
+        c.moveTo(0, -wid * 0.46);
+        c.lineTo(len * 0.72, -wid * 0.36);
+        c.lineTo(len, 0);
+        c.lineTo(len * 0.70, wid * 0.38);
+        c.lineTo(0, wid * 0.46);
+        c.closePath();
+        c.fillStyle = g;
+        c.fill();
+
+        // Upper lit facet (bright pale ice refraction)
+        c.beginPath();
+        c.moveTo(0, -wid * 0.46);
+        c.lineTo(len * 0.72, -wid * 0.36);
+        c.lineTo(len, 0);
+        c.lineTo(len * 0.58, -wid * 0.04);
+        c.lineTo(0, -wid * 0.08);
+        c.closePath();
+        c.fillStyle = `rgba(244, 252, 255, ${alpha * 0.52})`;
+        c.fill();
+
+        // Lower shadow facet (deep arctic teal)
+        c.beginPath();
+        c.moveTo(0, wid * 0.08);
+        c.lineTo(len * 0.58, wid * 0.05);
+        c.lineTo(len, 0);
+        c.lineTo(len * 0.70, wid * 0.38);
+        c.lineTo(0, wid * 0.46);
+        c.closePath();
+        c.fillStyle = `rgba(18, 72, 140, ${alpha * 0.42})`;
+        c.fill();
+
+        // Specular ridge + crisp crystal rim
+        c.strokeStyle = "rgba(255, 255, 255, 0.88)";
+        c.lineWidth = 0.75;
+        c.beginPath();
+        c.moveTo(1, -wid * 0.42); c.lineTo(len * 0.72, -wid * 0.34); c.lineTo(len, 0);
+        c.stroke();
+        c.strokeStyle = "rgba(215, 245, 255, 0.65)";
+        c.lineWidth = 0.6;
+        c.beginPath();
+        c.moveTo(len * 0.12, -wid * 0.04); c.lineTo(len * 0.88, 0);
+        c.stroke();
+        c.restore();
+      };
+
+      // Corner frost crystal clusters (hugging the chamfered stone corners)
+      const cornerCluster = (cx: number, cy: number, sx: number, sy: number) => {
+        const baseAng = Math.atan2(sy, sx);
+        const shards: [number, number, number, number, number][] = [
+          [-0.68, 22, 6.4, 0.90, 0], [-0.36, 17, 5.2, 0.84, 3], [0.02, 14, 4.8, 0.82, 4],
+          [0.38, 18, 5.4, 0.86, 2], [0.72, 23, 6.2, 0.90, 0], [-1.05, 13, 4.2, 0.76, -2], [1.05, 13, 4.2, 0.76, -2],
+        ];
+        for (const [da, len, wid, al, off] of shards) {
+          drawCrystal(cx + sx * off, cy + sy * off, baseAng + da, len, wid, al);
+        }
+      };
+      cornerCluster(6, 6, 1, 1);
+      cornerCluster(W - 6, 6, -1, 1);
+      cornerCluster(6, H - 6, 1, -1);
+      cornerCluster(W - 6, H - 6, -1, -1);
+
+      // Mid-rail crystal accents flanking the top/bottom/side stone runes
+      drawCrystal(W * 0.28, 1.5, 0.28, 16, 4.5, 0.78);
+      drawCrystal(W * 0.29, 2.0, 0.74, 11, 3.8, 0.72);
+      drawCrystal(W * 0.72, 1.5, Math.PI - 0.28, 16, 4.5, 0.78);
+      drawCrystal(W * 0.71, 2.0, Math.PI - 0.74, 11, 3.8, 0.72);
+      drawCrystal(W * 0.26, H - 1.5, -0.32, 14, 4.2, 0.75);
+      drawCrystal(W * 0.74, H - 1.5, Math.PI + 0.32, 14, 4.2, 0.75);
+
+      // 4) Delicate frost rime fern veins creeping inward from corners
+      const drawRime = (x: number, y: number, ang: number, len: number, depth: number) => {
+        if (depth <= 0 || len < 3.5) return;
+        const ex = x + Math.cos(ang) * len, ey = y + Math.sin(ang) * len;
+        c.strokeStyle = `rgba(225, 246, 255, ${0.18 + depth * 0.14})`;
+        c.lineWidth = 0.55 + depth * 0.2;
+        c.beginPath(); c.moveTo(x, y); c.lineTo(ex, ey); c.stroke();
+        drawRime(x + (ex - x) * 0.55, y + (ey - y) * 0.55, ang - 0.55, len * 0.55, depth - 1);
+        drawRime(x + (ex - x) * 0.65, y + (ey - y) * 0.65, ang + 0.55, len * 0.55, depth - 1);
+      };
+      drawRime(12, 12, 0.55, 24, 3);
+      drawRime(W - 12, 12, Math.PI - 0.55, 24, 3);
+      drawRime(12, H - 12, -0.55, 20, 3);
+      drawRime(W - 12, H - 12, Math.PI + 0.55, 20, 3);
+
+      // 5) Sculpted 3D translucent hanging icicles (rippled frozen-drip silhouette, drop shadow, refraction, specular edge)
+      const drawIcicle = (x: number, y: number, w: number, len: number) => {
+        const path = (ox = 0, oy = 0) => {
+          c.beginPath();
+          c.moveTo(x - w * 0.62 + ox, y + oy);
+          c.quadraticCurveTo(x - w * 0.42 + ox, y + len * 0.26 + oy, x - w * 0.24 + ox, y + len * 0.56 + oy);
+          c.quadraticCurveTo(x - w * 0.14 + ox, y + len * 0.78 + oy, x + ox, y + len + oy);
+          c.quadraticCurveTo(x + w * 0.18 + ox, y + len * 0.76 + oy, x + w * 0.28 + ox, y + len * 0.52 + oy);
+          c.quadraticCurveTo(x + w * 0.46 + ox, y + len * 0.24 + oy, x + w * 0.62 + ox, y + oy);
+          c.closePath();
+        };
+        // Dark-blue 3D drop shadow
+        path(1.3, 1.8);
+        c.fillStyle = "rgba(4, 16, 44, 0.55)";
+        c.fill();
+
+        // Translucent sculpted glacial body
+        const g = c.createLinearGradient(x - w * 0.5, y, x + w * 0.4, y + len);
+        g.addColorStop(0, "rgba(238, 252, 255, 0.94)");
+        g.addColorStop(0.24, "rgba(155, 224, 255, 0.86)");
+        g.addColorStop(0.62, "rgba(72, 168, 238, 0.68)");
+        g.addColorStop(0.88, "rgba(182, 236, 255, 0.56)");
+        g.addColorStop(1, "rgba(245, 253, 255, 0.78)");
+        path();
+        c.fillStyle = g;
+        c.fill();
+
+        // Right-side deep glacial teal rim shading
+        c.strokeStyle = "rgba(18, 78, 148, 0.55)";
+        c.lineWidth = 0.8;
+        c.stroke();
+
+        // Bright left-side specular highlight ridge
+        c.strokeStyle = "rgba(255, 255, 255, 0.94)";
+        c.lineWidth = 0.95;
+        c.lineCap = "round";
+        c.beginPath();
+        c.moveTo(x - w * 0.28, y + 1.5);
+        c.quadraticCurveTo(x - w * 0.16, y + len * 0.45, x - w * 0.03, y + len * 0.84);
+        c.stroke();
+
+        // Internal diagonal crystal refraction glint
+        c.strokeStyle = "rgba(225, 248, 255, 0.65)";
+        c.lineWidth = 0.65;
+        c.beginPath();
+        c.moveTo(x - w * 0.12, y + len * 0.28);
+        c.lineTo(x + w * 0.16, y + len * 0.46);
+        c.stroke();
+
+        // Frosted root collar where icicle fuses into stone crust
+        const rg = c.createRadialGradient(x, y + 1, 0.5, x, y + 1, w * 0.78);
+        rg.addColorStop(0, "rgba(248, 253, 255, 0.92)");
+        rg.addColorStop(0.6, "rgba(175, 230, 255, 0.55)");
+        rg.addColorStop(1, "rgba(130, 205, 255, 0)");
+        c.fillStyle = rg;
+        c.beginPath();
+        c.ellipse(x, y + 1, w * 0.78, 2.8, 0, 0, Math.PI * 2);
         c.fill();
       };
-      frostBand(0, 14, false);
-      frostBand(H, 13, true);
-      // Soft icy rim glow around the chamfered stone edge
-      c.strokeStyle = "rgba(215,244,255,0.72)";
-      c.lineWidth = 2.6;
-      c.beginPath();
-      c.moveTo(ch, 1.5); c.lineTo(W - ch, 1.5); c.lineTo(W - 1.5, ch);
-      c.lineTo(W - 1.5, H - ch); c.lineTo(W - ch, H - 1.5); c.lineTo(ch, H - 1.5);
-      c.lineTo(1.5, H - ch); c.lineTo(1.5, ch); c.closePath();
-      c.stroke();
-      // Hanging translucent icicles along top-left, top-right, and upper corners (matching Image 3)
-      const icicle = (x: number, y: number, w: number, len: number) => {
-        const g = c.createLinearGradient(x, y, x, y + len);
-        g.addColorStop(0, "rgba(242,252,255,0.95)");
-        g.addColorStop(0.5, "rgba(170,226,255,0.80)");
-        g.addColorStop(1, "rgba(230,248,255,0.28)");
-        c.fillStyle = g;
-        c.beginPath();
-        c.moveTo(x - w / 2, y); c.lineTo(x + w / 2, y); c.lineTo(x + w * 0.05, y + len);
-        c.closePath(); c.fill();
-        c.strokeStyle = "rgba(60,130,190,0.42)"; c.lineWidth = 0.7; c.stroke();
-        c.strokeStyle = "rgba(255,255,255,0.92)"; c.lineWidth = 0.65;
-        c.beginPath(); c.moveTo(x - w * 0.22, y + 1); c.lineTo(x, y + len * 0.78); c.stroke();
-      };
+
       const topIcicles: [number, number, number, number][] = [
-        [16, 4, 5.5, 22], [24, 3, 7.5, 34], [34, 3, 5.0, 19], [43, 3, 6.2, 26], [56, 3, 4.2, 14], [74, 3, 4.5, 16],
-        [W - 16, 4, 5.5, 24], [W - 25, 3, 8.0, 36], [W - 35, 3, 5.2, 20], [W - 45, 3, 6.5, 27], [W - 58, 3, 4.4, 15], [W - 76, 3, 4.5, 17],
+        [18, 3, 5.2, 19], [26, 2, 7.6, 30], [36, 2, 4.8, 16], [46, 2, 6.2, 23], [58, 2, 4.4, 13], [76, 2, 4.6, 15],
+        [W * 0.34, 2, 4.6, 14], [W * 0.365, 2, 6.0, 20], [W * 0.635, 2, 5.8, 19], [W * 0.66, 2, 4.4, 13],
+        [W - 18, 3, 5.2, 20], [W - 27, 2, 7.8, 32], [W - 37, 2, 5.0, 17], [W - 47, 2, 6.4, 24], [W - 60, 2, 4.5, 14], [W - 78, 2, 4.6, 15],
       ];
-      for (const [ix, iy, iw, il] of topIcicles) icicle(ix, iy, iw, il);
-      // Small icicles along the bottom corners
+      for (const [ix, iy, iw, il] of topIcicles) drawIcicle(ix, iy, iw, il);
+
+      // Compact sculpted icicles under the bottom stone corners (max 11px so hero cards stay completely clear)
       const botIcicles: [number, number, number, number][] = [
-        [18, H - 2, 4.5, 11], [28, H - 1, 5.5, 14], [W - 18, H - 2, 4.5, 11], [W - 28, H - 1, 5.5, 14],
+        [20, H - 1, 4.6, 9], [30, H - 1, 5.8, 11], [42, H - 1, 4.0, 7.5],
+        [W - 20, H - 1, 4.6, 9], [W - 30, H - 1, 5.8, 11], [W - 42, H - 1, 4.0, 7.5],
       ];
-      for (const [ix, iy, iw, il] of botIcicles) icicle(ix, iy, iw, il);
+      for (const [ix, iy, iw, il] of botIcicles) drawIcicle(ix, iy, iw, il);
+
+      // 6) Crisp icy 4-point diamond glints on key crystal facets
+      const glint = (gx: number, gy: number, gr: number) => {
+        c.save();
+        c.translate(gx, gy);
+        const rg = c.createRadialGradient(0, 0, 0, 0, 0, gr * 1.4);
+        rg.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+        rg.addColorStop(0.45, "rgba(170, 232, 255, 0.45)");
+        rg.addColorStop(1, "rgba(140, 220, 255, 0)");
+        c.fillStyle = rg;
+        c.beginPath(); c.arc(0, 0, gr * 1.4, 0, Math.PI * 2); c.fill();
+        c.fillStyle = "rgba(255, 255, 255, 0.96)";
+        c.beginPath();
+        c.moveTo(0, -gr); c.lineTo(gr * 0.22, -gr * 0.22); c.lineTo(gr, 0);
+        c.lineTo(gr * 0.22, gr * 0.22); c.lineTo(0, gr); c.lineTo(-gr * 0.22, gr * 0.22);
+        c.lineTo(-gr, 0); c.lineTo(-gr * 0.22, -gr * 0.22); c.closePath();
+        c.fill();
+        c.restore();
+      };
+      glint(14, 14, 4.8); glint(W - 15, 13, 5.2); glint(26, 22, 3.6); glint(W - 27, 24, 3.8);
+      glint(15, H - 14, 4.2); glint(W - 15, H - 14, 4.2); glint(W * 0.365, 14, 3.2); glint(W * 0.635, 13, 3.2);
+
       tex.refresh();
     }
     this.lOver.add(this.add.image(r.x + r.w / 2, r.y + r.h / 2, k).setDisplaySize(lw, lh));
   }
 
-  /** gameplay-redesign-v2: delicate translucent corner cobwebs tucked into the board frame on web levels (Image 2). */
+  /** boss-hud-overlays-v13: AAA organic, multi-layered asymmetrical cobweb silk with depth shadows & glistening dewdrops. */
   private addWebFrameTrim(r: { x: number; y: number; w: number; h: number }) {
-    const R = 2, lw = Math.round(r.w), lh = Math.round(r.h);
-    const k = "web_frame_" + lw + "x" + lh;
+    const pad = 10, R = 3;
+    const lw = Math.round(r.w + pad * 2), lh = Math.round(r.h + pad * 2);
+    const k = "web_frame_v13_" + lw + "x" + lh;
     if (!this.textures.exists(k)) {
       const tex = this.textures.createCanvas(k, lw * R, lh * R)!;
       const c = tex.getContext();
-      c.scale(R, R);
-      const drawCorner = (ox: number, oy: number, sx: number, sy: number, rad: number, alpha: number) => {
+      c.scale(R, R); c.translate(pad, pad);
+      const W = r.w, H = r.h;
+
+      const drawDew = (x: number, y: number, rad: number) => {
+        c.save();
+        c.fillStyle = "rgba(8, 6, 20, 0.45)";
+        c.beginPath(); c.arc(x + 0.5, y + 0.8, rad * 1.15, 0, Math.PI * 2); c.fill();
+        const g = c.createRadialGradient(x - rad * 0.3, y - rad * 0.3, 0, x, y, rad);
+        g.addColorStop(0, "rgba(255, 255, 255, 0.96)");
+        g.addColorStop(0.55, "rgba(210, 228, 255, 0.72)");
+        g.addColorStop(1, "rgba(130, 155, 200, 0.25)");
+        c.fillStyle = g;
+        c.beginPath(); c.arc(x, y, rad, 0, Math.PI * 2); c.fill();
+        c.restore();
+      };
+
+      const drawOrganicCornerWeb = (ox: number, oy: number, sx: number, sy: number, radX: number, radY: number, seed: number, alpha: number) => {
+        let s = seed >>> 0;
+        const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+
         c.save();
         c.translate(ox, oy);
         c.scale(sx, sy);
-        const rays = [0.08, 0.30, 0.56, 0.82, 1.08, 1.32, 1.49];
-        const pts = rays.map((a, i) => ({ x: Math.cos(a) * rad * (i % 2 ? 0.94 : 1.05), y: Math.sin(a) * rad * (i % 2 ? 1.02 : 0.92) }));
-        c.strokeStyle = `rgba(235,242,255,${alpha})`;
-        c.lineWidth = 1.0;
-        c.lineCap = "round";
-        for (const p of pts) { c.beginPath(); c.moveTo(2, 2); c.lineTo(p.x, p.y); c.stroke(); }
-        for (const f of [0.26, 0.48, 0.70, 0.90]) {
-          c.beginPath();
-          for (let i = 0; i < pts.length - 1; i++) {
-            const a = { x: pts[i].x * f, y: pts[i].y * f }, b = { x: pts[i + 1].x * f, y: pts[i + 1].y * f };
-            const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-            if (i === 0) c.moveTo(a.x, a.y);
-            c.quadraticCurveTo(mx * 0.82, my * 0.82, b.x, b.y);
+
+        // Soft misty cobweb dust tucked into the stone corner crevice
+        const haze = c.createRadialGradient(6, 6, 2, 16, 16, Math.max(radX, radY) * 0.65);
+        haze.addColorStop(0, `rgba(215, 226, 255, ${alpha * 0.26})`);
+        haze.addColorStop(0.5, `rgba(175, 192, 230, ${alpha * 0.10})`);
+        haze.addColorStop(1, "rgba(160, 180, 225, 0)");
+        c.fillStyle = haze;
+        c.beginPath(); c.arc(14, 14, Math.max(radX, radY) * 0.65, 0, Math.PI * 2); c.fill();
+
+        const hx = 4 + rnd() * 5, hy = 4 + rnd() * 5;
+        const baseAngles = [0.04, 0.22, 0.42, 0.63, 0.85, 1.08, 1.30, 1.50];
+        const spokes = baseAngles.map((a, i) => {
+          const jitter = (rnd() - 0.5) * 0.08;
+          const aa = a + jitter;
+          const reach = (i === 0 || i === baseAngles.length - 1) ? 1.08 : (0.78 + rnd() * 0.34);
+          return {
+            x: Math.cos(aa) * radX * reach,
+            y: Math.sin(aa) * radY * reach,
+            bow: (rnd() - 0.5) * 6,
+          };
+        });
+
+        const ringFracs = [0.18, 0.32, 0.47, 0.63, 0.79, 0.94];
+        const ringRadii = ringFracs.map((f) => spokes.map(() => f * (0.90 + rnd() * 0.18)));
+        const torn = ringFracs.map(() => spokes.map(() => rnd() < 0.12));
+        const dews: [number, number, number][] = [];
+
+        const strokeWeb = (ox2: number, oy2: number, col: string, lwMain: number, lwSpiral: number) => {
+          c.save();
+          c.translate(ox2, oy2);
+          c.strokeStyle = col;
+          c.lineCap = "round";
+          // Primary anchor spokes (slightly bowed organic silk)
+          c.lineWidth = lwMain;
+          for (const sp of spokes) {
+            const mx = (hx + sp.x) * 0.5 + sp.bow * 0.35;
+            const my = (hy + sp.y) * 0.5 - sp.bow * 0.35;
+            c.beginPath(); c.moveTo(hx, hy); c.quadraticCurveTo(mx, my, sp.x, sp.y); c.stroke();
           }
-          c.stroke();
+          // Sagging irregular catenary spirals
+          c.lineWidth = lwSpiral;
+          for (let ri = 0; ri < ringFracs.length; ri++) {
+            for (let i = 0; i < spokes.length - 1; i++) {
+              if (ri >= 3 && torn[ri][i]) continue; // occasional torn gap for organic realism
+              const fa = ringRadii[ri][i], fb = ringRadii[ri][i + 1];
+              const ax = hx + (spokes[i].x - hx) * fa, ay = hy + (spokes[i].y - hy) * fa;
+              const bx = hx + (spokes[i + 1].x - hx) * fb, by = hy + (spokes[i + 1].y - hy) * fb;
+              const sag = 0.78 - ri * 0.015;
+              const cx = hx + ((ax + bx) * 0.5 - hx) * sag;
+              const cy = hy + ((ay + by) * 0.5 - hy) * sag;
+              c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo(cx, cy, bx, by); c.stroke();
+              if (ox2 === 0 && oy2 === 0 && ri >= 2 && ri <= 4 && i % 2 === 1 && rnd() < 0.42) {
+                dews.push([ax, ay, 1.1 + rnd() * 0.9]);
+              }
+            }
+          }
+          // Delicate trailing wisps hanging off the outer edge
+          c.lineWidth = lwSpiral * 0.85;
+          for (let i = 1; i < spokes.length - 1; i += 2) {
+            const sp = spokes[i];
+            c.beginPath();
+            c.moveTo(sp.x * 0.82, sp.y * 0.82);
+            c.quadraticCurveTo(sp.x * 0.94 + 4, sp.y * 0.94 + 6, sp.x * 0.88 + 2, sp.y * 1.06 + 8);
+            c.stroke();
+          }
+          c.restore();
+        };
+
+        // Multi-pass silk rendering: dark 3D shadow -> soft misty halo -> silver-lavender base -> gossamer white core
+        strokeWeb(1.1, 1.5, `rgba(6, 4, 16, ${alpha * 0.62})`, 2.0, 1.55);
+        strokeWeb(0, 0, `rgba(190, 212, 255, ${alpha * 0.24})`, 3.1, 2.3);
+        strokeWeb(0, 0, `rgba(222, 234, 255, ${alpha * 0.78})`, 1.3, 0.98);
+        strokeWeb(0, 0, `rgba(255, 255, 255, ${alpha * 0.96})`, 0.62, 0.48);
+
+        for (const [dx, dy, dr] of dews) drawDew(dx, dy, dr);
+        c.restore();
+      };
+
+      // Sprawling asymmetrical webs in top corners + medium webs in bottom corners
+      drawOrganicCornerWeb(4, 4, 1, 1, 96, 86, 401, 0.84);
+      drawOrganicCornerWeb(W - 4, 4, -1, 1, 102, 82, 733, 0.86);
+      drawOrganicCornerWeb(4, H - 4, 1, -1, 68, 62, 919, 0.64);
+      drawOrganicCornerWeb(W - 4, H - 4, -1, -1, 74, 60, 1151, 0.66);
+
+      // Draped gossamer silk bridges along mid-top and side stone rails
+      const drawSilkDrape = (x1: number, y1: number, x2: number, y2: number, sagX: number, sagY: number, al: number) => {
+        const mx = (x1 + x2) * 0.5 + sagX, my = (y1 + y2) * 0.5 + sagY;
+        const pass = (ox: number, oy: number, col: string, lw2: number) => {
+          c.strokeStyle = col; c.lineWidth = lw2; c.lineCap = "round";
+          c.beginPath(); c.moveTo(x1 + ox, y1 + oy); c.quadraticCurveTo(mx + ox, my + oy, x2 + ox, y2 + oy); c.stroke();
+        };
+        pass(1, 1.4, `rgba(5, 4, 16, ${al * 0.55})`, 1.8);
+        pass(0, 0, `rgba(205, 222, 255, ${al * 0.48})`, 1.6);
+        pass(0, 0, `rgba(255, 255, 255, ${al * 0.90})`, 0.65);
+      };
+      drawSilkDrape(W * 0.24, 3, W * 0.44, 4, 2, 11, 0.62);
+      drawSilkDrape(W * 0.56, 4, W * 0.78, 3, -2, 12, 0.64);
+      drawSilkDrape(3, H * 0.34, 4, H * 0.58, 9, 2, 0.52);
+      drawSilkDrape(W - 3, H * 0.38, W - 4, H * 0.64, -10, 3, 0.54);
+      drawDew(W * 0.34, 9.2, 1.4);
+      drawDew(W * 0.67, 9.6, 1.5);
+
+      tex.refresh();
+    }
+    this.lOver.add(this.add.image(r.x + r.w / 2, r.y + r.h / 2, k).setDisplaySize(lw, lh));
+  }
+
+  /** boss-hud-overlays-v13: creeping thorny moss vines & glowing toxic spores on swamp levels. */
+  private addSwampFrameTrim(r: { x: number; y: number; w: number; h: number }) {
+    const pad = 10, R = 3;
+    const lw = Math.round(r.w + pad * 2), lh = Math.round(r.h + pad * 2);
+    const k = "swamp_frame_v13_" + lw + "x" + lh;
+    if (!this.textures.exists(k)) {
+      const tex = this.textures.createCanvas(k, lw * R, lh * R)!;
+      const c = tex.getContext();
+      c.scale(R, R); c.translate(pad, pad);
+      const W = r.w, H = r.h;
+      const drawVineCorner = (ox: number, oy: number, sx: number, sy: number) => {
+        c.save(); c.translate(ox, oy); c.scale(sx, sy);
+        const drawVine = (pts: [number, number][], lw2: number) => {
+          c.lineCap = "round"; c.lineJoin = "round";
+          c.strokeStyle = "rgba(4, 14, 6, 0.65)"; c.lineWidth = lw2 + 2.2;
+          c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x + 1, y + 1.4) : c.moveTo(x + 1, y + 1.4)); c.stroke();
+          c.strokeStyle = "#1f4d28"; c.lineWidth = lw2;
+          c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke();
+          c.strokeStyle = "rgba(126, 224, 96, 0.62)"; c.lineWidth = lw2 * 0.36;
+          c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x - 0.5, y - 0.5) : c.moveTo(x - 0.5, y - 0.5)); c.stroke();
+        };
+        drawVine([[4, 4], [18, 8], [36, 5], [56, 11], [74, 7]], 3.2);
+        drawVine([[4, 4], [9, 20], [5, 38], [11, 56], [7, 72]], 3.0);
+        // Glowing toxic spore droplets
+        for (const [gx, gy, gr] of [[16, 14, 2.2], [44, 9, 1.8], [10, 42, 1.9], [28, 7, 1.6]]) {
+          const rg = c.createRadialGradient(gx, gy, 0, gx, gy, gr * 2.4);
+          rg.addColorStop(0, "rgba(180, 255, 110, 0.92)");
+          rg.addColorStop(0.5, "rgba(90, 215, 60, 0.45)");
+          rg.addColorStop(1, "rgba(40, 140, 30, 0)");
+          c.fillStyle = rg; c.beginPath(); c.arc(gx, gy, gr * 2.4, 0, Math.PI * 2); c.fill();
         }
         c.restore();
       };
-      drawCorner(8, 8, 1, 1, 66, 0.46);
-      drawCorner(lw - 8, 8, -1, 1, 70, 0.48);
-      drawCorner(8, lh - 8, 1, -1, 44, 0.32);
-      drawCorner(lw - 8, lh - 8, -1, -1, 46, 0.34);
+      drawVineCorner(2, 2, 1, 1); drawVineCorner(W - 2, 2, -1, 1);
+      drawVineCorner(2, H - 2, 1, -1); drawVineCorner(W - 2, H - 2, -1, -1);
+      tex.refresh();
+    }
+    this.lOver.add(this.add.image(r.x + r.w / 2, r.y + r.h / 2, k).setDisplaySize(lw, lh));
+  }
+
+  /** boss-hud-overlays-v13: obsidian-violet corruption crystals or desert sand-drifts on corrupt/sand levels. */
+  private addCorruptFrameTrim(r: { x: number; y: number; w: number; h: number }) {
+    const pad = 12, R = 3;
+    const lw = Math.round(r.w + pad * 2), lh = Math.round(r.h + pad * 2);
+    const k = (this.sandy ? "sand_frame_v13_" : "corrupt_frame_v13_") + lw + "x" + lh;
+    if (!this.textures.exists(k)) {
+      const tex = this.textures.createCanvas(k, lw * R, lh * R)!;
+      const c = tex.getContext();
+      c.scale(R, R); c.translate(pad, pad);
+      const W = r.w, H = r.h;
+      const colA = this.sandy ? "rgba(248, 206, 120, 0.85)" : "rgba(182, 92, 255, 0.85)";
+      const colB = this.sandy ? "rgba(176, 118, 42, 0.65)" : "rgba(76, 22, 138, 0.72)";
+      const colHi = this.sandy ? "rgba(255, 240, 195, 0.90)" : "rgba(232, 185, 255, 0.90)";
+      const shard = (x: number, y: number, ang: number, len: number, wid: number) => {
+        c.save(); c.translate(x, y); c.rotate(ang);
+        const g = c.createLinearGradient(0, -wid * 0.5, len, wid * 0.5);
+        g.addColorStop(0, colA); g.addColorStop(1, colB);
+        c.beginPath(); c.moveTo(0, -wid * 0.45); c.lineTo(len * 0.72, -wid * 0.34); c.lineTo(len, 0);
+        c.lineTo(len * 0.7, wid * 0.36); c.lineTo(0, wid * 0.45); c.closePath();
+        c.fillStyle = g; c.fill();
+        c.strokeStyle = colHi; c.lineWidth = 0.7;
+        c.beginPath(); c.moveTo(1, -wid * 0.4); c.lineTo(len * 0.72, -wid * 0.32); c.lineTo(len, 0); c.stroke();
+        c.restore();
+      };
+      const cluster = (cx: number, cy: number, sx: number, sy: number) => {
+        const ba = Math.atan2(sy, sx);
+        for (const [da, len, wid] of [[-0.65, 20, 5.8], [-0.22, 15, 4.6], [0.24, 16, 4.8], [0.68, 21, 5.6]]) {
+          shard(cx, cy, ba + da, len, wid);
+        }
+      };
+      cluster(6, 6, 1, 1); cluster(W - 6, 6, -1, 1);
+      cluster(6, H - 6, 1, -1); cluster(W - 6, H - 6, -1, -1);
       tex.refresh();
     }
     this.lOver.add(this.add.image(r.x + r.w / 2, r.y + r.h / 2, k).setDisplaySize(lw, lh));
@@ -1038,14 +1418,58 @@ export class LevelScene extends Phaser.Scene {
     const stageTop = y0 + (this.v.H >= 800 ? 38 : this.v.H >= 720 ? 28 : 16);
     const accent = (CHAPTER_STYLE[this.def.chapter ?? 1] ?? CHAPTER_STYLE[1]).accent;
     if (this.isBoss) {
-      const art = this.def.boss?.art ?? "boss_dragon";
+      // boss-hud-overlays-v13: boss paintings are 960x540 full-bleed widescreen scenes with dark vignette borders.
+      // Scale them full-size to span the full upper clearing width & height cleanly (no narrow horizontal squishing!),
+      // masked cleanly at the top of the stone board so they never bleed below the clearing.
+      const art0 = this.def.boss?.art ?? "boss_dragon";
+      // Feather the painting edges so a fitted boss portrait blends into the clearing instead of reading as a pasted rectangle.
+      const art = art0 + "_feather_v13";
+      if (!this.textures.exists(art)) {
+        const src = this.textures.get(art0).getSourceImage() as HTMLImageElement;
+        const tex = this.textures.createCanvas(art, src.width, src.height)!;
+        const c = tex.getContext();
+        c.drawImage(src, 0, 0);
+        c.globalCompositeOperation = "destination-in";
+        const gx = c.createLinearGradient(0, 0, src.width, 0);
+        gx.addColorStop(0, "rgba(0,0,0,0)");
+        gx.addColorStop(0.22, "rgba(0,0,0,1)");
+        gx.addColorStop(0.78, "rgba(0,0,0,1)");
+        gx.addColorStop(1, "rgba(0,0,0,0)");
+        c.fillStyle = gx;
+        c.fillRect(0, 0, src.width, src.height);
+        const gy = c.createLinearGradient(0, 0, 0, src.height);
+        gy.addColorStop(0, "rgba(0,0,0,0)");
+        gy.addColorStop(0.10, "rgba(0,0,0,1)");
+        gy.addColorStop(0.62, "rgba(0,0,0,1)");
+        gy.addColorStop(1, "rgba(0,0,0,0)");
+        c.fillStyle = gy;
+        c.fillRect(0, 0, src.width, src.height);
+        tex.refresh();
+      }
+      const bleed = this.v.bleedX ?? 0;
+      const fullW = W + 2 * bleed;
+      const arenaH = this.boardRect.y + 4;
+      const bossTop = Math.max(0, y0 - 10);
       img = this.add.image(x, 0, art);
-      const sc = Math.min((W * 0.94) / img.width, ((feetY - stageTop) * 1.02) / img.height);
+      // Keep the crest below the MOVES medallion and the jaw above the nameplate, while staying as large as that gap allows.
+      // buildHud runs after buildEnemy, so derive the medallion bottom from y0 (moves centre = y0 - 28, radius 42).
+      const medallionBottom = y0 + 14;
+      const plateTop = by - NPH / 2 - 8;
+      const crestClear = medallionBottom + 5;
+      const jawClear = plateTop - 5;
+      const jawFrac = 0.60; // Shadow Dragon jaw ends near 60% of the 540px painting
+      const fitH = Math.max(80, (jawClear - crestClear) / jawFrac);
+      const sc = Math.min(fitH / img.height, (fullW * 1.02) / img.width);
       img.setScale(sc);
       h = img.displayHeight;
-      y = feetY - h / 2 + h * 0.04;
+      // Pin the painting top (crest) just under the MOVES medallion.
+      y = crestClear + h / 2;
+      if (y - h / 2 < bossTop && crestClear < bossTop) y = bossTop + h / 2;
       img.setY(y);
-      shadow = this.add.image(x, feetY + 1, "glow").setDisplaySize(Math.min(W * 0.80, img.displayWidth * 0.80), 34).setTint(0x000000).setAlpha(0.66);
+      const bossMaskG = this.make.graphics({}, false);
+      bossMaskG.fillStyle(0xffffff).fillRect(-bleed, 0, fullW, arenaH);
+      img.setMask(bossMaskG.createGeometryMask());
+      shadow = this.add.image(x, feetY + 2, "glow").setDisplaySize(Math.min(fullW * 0.9, img.displayWidth * 0.85), 34).setTint(0x000000).setAlpha(0.45);
     } else {
       const id = this.g.enemyId;
       img = this.add.image(x, 0, ENEMIES[id]?.art ?? "goblin").setOrigin(0.5, 1);
@@ -1086,7 +1510,17 @@ export class LevelScene extends Phaser.Scene {
       silk.beginPath(); silk.moveTo(x + 14, 0); silk.lineTo(x + 8, y - h * 0.68); silk.strokePath();
       box.add(silk);
     }
-    box.add([aura, shadow, contact, img]);
+    if (this.isBoss) {
+      const bleed = this.v.bleedX ?? 0;
+      const fullW = W + 2 * bleed;
+      const arenaH = this.boardRect.y + 4;
+      const bossFade = this.add.graphics();
+      bossFade.fillGradientStyle(0x070411, 0x070411, 0x070411, 0x070411, 0, 0, 0.85, 0.85);
+      bossFade.fillRect(-bleed, arenaH - 44, fullW, 46);
+      box.add([img, bossFade, aura, shadow]);
+    } else {
+      box.add([aura, shadow, contact, img]);
+    }
     // nameplate: enemy name + weakness gem, anchored at the left of the HP bar
     const NW = 164, PH = 24;
     // v0.7.3: ornate carved-gold nameplate with a shield-framed weakness emblem
@@ -1100,8 +1534,10 @@ export class LevelScene extends Phaser.Scene {
     this.lUi.add([plate, name, weakShield, weakIcon, weakLbl]);
     this.hud.weakIcon = weakIcon;
     this.tweens.add({ targets: weakIcon, scale: weakIcon.scale * 1.15, duration: 600, yoyo: true, repeat: -1 });
-    // HP bar
-    const bx = M + NW + 8, bw = W - M - bx;
+    // HP bar — boss-hud-overlays-v13: shift left start rightward so the pointed left gold chevron endcap
+    // (which protrudes ~11.6px left of bx) leaves a clean ~6.4px dark gap from the nameplate right edge (M + NW + 2),
+    // and pull right end slightly inward so the right chevron sits cleanly inside the screen margin.
+    const bx = M + NW + 20, bw = W - M - 10 - bx;
     // v0.7.3: ornate gold-framed HP bar with end caps and a glossy red fill
     const HPH = 24, inset = 6;
     const gsh = this.add.image(bx + bw / 2 + 1, by + 2, "glow").setDisplaySize(bw + 10, HPH + 8).setTint(0x000000).setAlpha(0.45);
@@ -1114,10 +1550,10 @@ export class LevelScene extends Phaser.Scene {
     this.lUi.add(barLo); this.hud.barLo = barLo;
     this.lUi.add([bar, barHi]); this.hud.barHi = barHi;
     const hpText = text(this, bx + bw / 2, by + 0.5, "", 11, { fontStyle: "900", color: "#ffffff", stroke: "#000", strokeThickness: 3 });
-    // boss status (phase / next attack / armor) as a pill above the bar's right end
-    const info = text(this, W - M, by - 21, "", 10.5, { fontStyle: "900", color: "#f3e6ff", stroke: "#000", strokeThickness: 2.5, padding: { x: 12, y: 4 } }).setOrigin(1, 0.5);
+    // boss status (phase / next attack / armor) lifted cleanly above the HP bar with visible clearance
+    this.enemyInfoY = by - 31;
+    const info = text(this, W - M - 4, this.enemyInfoY, "", 10.5, { fontStyle: "900", color: "#f3e6ff", stroke: "#000", strokeThickness: 2.5, padding: { x: 12, y: 4 } }).setOrigin(1, 0.5);
     this.hud.infoFrame = ornateFrame(this, 0, 0, 40, 24, "bar").setVisible(false);
-    this.enemyInfoY = by - 21;
     info.setVisible(this.isBoss);
     this.lUi.add([this.hud.infoFrame, hpText, info]);
     this.enemy = { box, img, shadow, bar, barW: bw - 2 * inset, hpText, name, info, x, y, h, id: this.isBoss ? "boss" : this.g.enemyId, idle: [] };
@@ -2599,7 +3035,7 @@ export class LevelScene extends Phaser.Scene {
     };
 
     // 1. +5 Moves for Gold
-    c.add(button(this, W / 2, py + 194, bw, 46, `+5 MOVES  ·  ${baseCost} GOLD`, () => {
+    c.add(button(this, W / 2, py + 186, bw, 46, `+5 MOVES  ·  ${baseCost} GOLD`, () => {
       if (save.gold < baseCost) { sfx.invalid(); msg.setText("Not enough gold!"); return; }
       save.gold -= baseCost; persist();
       resumeWith(5, false);
@@ -2607,7 +3043,7 @@ export class LevelScene extends Phaser.Scene {
 
     // 2. 1x optional Rewarded Ad for +3 Moves per level
     const adLabel = this.adContinueUsed ? "AD CONTINUE USED" : "+3 MOVES  ·  WATCH FREE AD";
-    const adBtn = button(this, W / 2, py + 250, bw, 46, adLabel, () => {
+    const adBtn = button(this, W / 2, py + 240, bw, 46, adLabel, () => {
       if (this.adContinueUsed) return;
       AdService.showRewarded(this, "continue", "+3 Extra Moves", { depth: 200 }).then((ok) => {
         if (ok) {
@@ -2620,15 +3056,16 @@ export class LevelScene extends Phaser.Scene {
     c.add(adBtn);
 
     // 3. +5 Moves + Hammer pack for Gold
-    c.add(button(this, W / 2, py + 306, bw, 46, `+5 MOVES + HAMMER  ·  ${packCost} G`, () => {
+    c.add(button(this, W / 2, py + 294, bw, 46, `+5 MOVES + HAMMER  ·  ${packCost} G`, () => {
       if (save.gold < packCost) { sfx.invalid(); msg.setText("Not enough gold!"); return; }
       save.gold -= packCost; persist();
       resumeWith(5, true);
     }, "gold", 13.5));
 
     // 4. Give up -> costs 1 life (unless unlimited/beta) and shows Defeat panel
+    // boss-hud-overlays-v13: lifted cleanly into the dark purple interior well above the ornate gold bottom border
     const lifeNote = getLives().unlimited ? "GIVE UP" : "GIVE UP  (-1 ♥)";
-    c.add(button(this, W / 2, py + ph - 40, 176, 40, lifeNote, () => {
+    c.add(button(this, W / 2, py + 364, 176, 40, lifeNote, () => {
       m.close(() => {
         consumeLife();
         this.resultPanel(false, 0, { gold: 0, xp: 0 });
