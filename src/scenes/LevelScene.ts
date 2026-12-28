@@ -14,6 +14,7 @@ import { openLivesModal } from "../ui/livesModal";
 import { hooks, economy, BoosterId } from "../meta/economy";
 import { levelById, chapterOf, ALL_LEVELS, levelRewards, partyRank, BOOSTERS, IN_BOOSTERS, DAILY_ID, claimDaily, rankXp, CHAPTER_STYLE } from "../meta/progression";
 import { relicMods, relicByBoss, claimRelic } from "../meta/relics";
+import { monsterBonus } from "../engine/monsterBonus";
 import { Game, HEROES, CHARGE_MAX, ENEMIES, heroPower, AfterMove, BossAttack, HERO_UNLOCK } from "../engine/game";
 import { StepResult, GravityResult, Blast } from "../engine/board";
 import { makeRng } from "../engine/rng";
@@ -67,6 +68,23 @@ interface HeroCard { box: Phaser.GameObjects.Container; fill: Phaser.GameObjects
 export class LevelScene extends Phaser.Scene {
   private def!: LevelDef;
   private enemyInfoY = 0;
+  private dragon?: {
+    rig: Phaser.GameObjects.Container;
+    parts: Phaser.GameObjects.Image[];
+    wings: Phaser.GameObjects.Image[];
+    eyes: Phaser.GameObjects.Image[];
+    aura: Phaser.GameObjects.Image;
+    shadow: Phaser.GameObjects.Image;
+    base: number; x: number; y: number; top: number; bottom: number;
+    time: number; particleTime: number;
+    attack: number; hit: number; hitDir: number; death: number;
+    dead: boolean; flash: number; frozen: number;
+  };
+  private monsterCallout?: Phaser.GameObjects.Container;
+  private pendingMinion?: Phaser.Time.TimerEvent;
+  private minionEntering = false;
+  private minionAttacking = false;
+  private enemyTintVersion = 0;
   private g!: Game;
   private v!: View;
   private S = 28; private ox = 0; private oy = 0;
@@ -120,11 +138,12 @@ export class LevelScene extends Phaser.Scene {
     this.views = new Map(); this.iceV = new Map(); this.stoneV = new Map(); this.chainV = new Map(); this.corruptV = new Map(); this.webV = new Map(); this.cocoonV = new Map(); this.armorV = new Map(); this.swampV = new Map(); this.gearV = []; this.portalV = [];
     this.heroes = []; this.fx = {}; this.colorFx = []; this.hud = {}; this.busy = true; this.ended = false; this.selected = null; this.shownScore = 0; this.hintTweens = [];
     this.mode = "none"; this.boosterBtns = {}; this.modeText = undefined;
+    this.dragon = undefined; this.monsterCallout = undefined; this.pendingMinion = undefined; this.minionEntering = false; this.minionAttacking = false; this.enemyTintVersion = 0;
     this.party = (save.party ?? [0, 1, 2]).slice(0, 3); this.cloudV = new Map(); this.currentV = []; this.winExtra = {}; this.advancedFrontier = false;
   }
 
   get isBoss() { return !!this.def.boss; }
-  private get unifiedDragon() { return this.isBoss && (this.def.boss?.art ?? "boss_dragon") === "boss_dragon" && this.textures.exists("arena_boss_ch1"); }
+  private get unifiedDragon() { return this.isBoss && (this.def.boss?.art ?? "boss_dragon") === "boss_dragon" && this.textures.exists("arena_boss_ch1") && this.textures.exists("boss_shadow_dragon"); }
 
   /** Soft light over the painted dragon; the unified arena itself remains opaque and full-bleed. */
   private dragonGlow(color: number, alpha = 0.32, duration = 260) {
@@ -1037,34 +1056,59 @@ export class LevelScene extends Phaser.Scene {
     const stageTop = y0 + (this.v.H >= 800 ? 38 : this.v.H >= 720 ? 28 : 16);
     const accent = (CHAPTER_STYLE[this.def.chapter ?? 1] ?? CHAPTER_STYLE[1]).accent;
     if (this.unifiedDragon) {
-      // One opaque painting contains both the Shadow Dragon and its Emberwood Vale arena.
+      // The clean Emberwood Vale clearing stays still while the separate Shadow Dragon animates on its perch.
       const bleed = this.v.bleedX ?? 0;
       const fullW = W + 2 * bleed;
       const arenaH = this.boardRect.y + 4;
       const overscan = 12;
       const dragonKey = "arena_boss_ch1";
-      const topFrac = 0.475, bottomFrac = 0.638, faceX = 0.503, faceY = 0.542;
-      const crestClear = y0 + 23 + (bleed > 5 ? 16 : 23);
-      const lowerClear = by - 33 - 11.5 - 4;
-      img = this.add.image(x, 0, dragonKey).setOrigin(faceX, faceY);
-      const cover = Math.max((fullW + 2 * overscan) / img.width, (arenaH + 2 * overscan) / img.height);
-      const fit = Math.max(60, lowerClear - crestClear) / ((bottomFrac - topFrac) * img.height);
-      img.setScale(Math.max(cover, fit));
-      const dw = img.displayWidth, dh = img.displayHeight;
-      const dragonH = (bottomFrac - topFrac) * dh;
-      let top = crestClear + Math.max(0, (lowerClear - crestClear - dragonH) * 0.85) - topFrac * dh;
-      top = Math.min(-overscan, Math.max(arenaH + overscan - dh, top));
+      const faceX = 0.503, perchFrac = 718 / 1024;
+      const crestClear = y0 + 18; // horns rise into the open centre beneath the MOVES medallion
+      const lowerClear = by - NPH / 2 - 5; // feet rest on the perch just above the nameplate
+      const dragonTex = this.textures.get("boss_shadow_dragon").getSourceImage() as HTMLImageElement;
+      const footFrac = 525 / dragonTex.height;
+      const availH = Math.max(60, lowerClear - crestClear);
+      // Reserve room above and beside the dragon for breathing, wing beats and lunges.
+      const dragonScale = Math.min((availH - 4) / (dragonTex.height * 1.06), (W * 0.82) / dragonTex.width);
+      const dragonFeet = lowerClear - (1 - footFrac) * dragonTex.height * dragonScale - 2;
+      const bgTex = this.textures.get(dragonKey).getSourceImage() as HTMLImageElement;
+      const cover = Math.max((fullW + 2 * overscan) / bgTex.width, (arenaH + 2 * overscan) / bgTex.height);
+      const bgScale = Math.max(cover,
+        (dragonFeet + overscan) / (perchFrac * bgTex.height),
+        (arenaH + overscan - dragonFeet) / ((1 - perchFrac) * bgTex.height));
+      const dw = bgTex.width * bgScale, dh = bgTex.height * bgScale;
+      const top = dragonFeet - perchFrac * dh;
       let left = W / 2 - faceX * dw;
       left = Math.min(-bleed - overscan, Math.max(W + bleed + overscan - dw, left));
-      x = left + faceX * dw;
-      y = top + faceY * dh;
-      img.setPosition(x, y);
-      h = dragonH;
-      const mask = this.make.graphics({}, false);
-      mask.fillStyle(0xffffff).fillRect(-bleed, 0, fullW, arenaH);
-      img.setMask(mask.createGeometryMask());
-      shadow = this.add.image(x, feetY, "glow").setVisible(false);
 
+      const rig = this.add.container(W / 2, dragonFeet).setScale(dragonScale);
+      const ox = 0.5;
+      const body = this.add.image(0, 0, "boss_shadow_dragon_body").setOrigin(ox, footFrac);
+      const makeWing = (key: string, px: number, py: number) =>
+        this.add.image(px - ox * dragonTex.width, py - footFrac * dragonTex.height, key)
+          .setOrigin(px / dragonTex.width, py / dragonTex.height);
+      const leftWing = makeWing("boss_shadow_dragon_wing_left", 420, 260);
+      const rightWing = makeWing("boss_shadow_dragon_wing_right", 630, 260);
+      const eyes = [[440, 156], [490, 156]].map(([ex, ey]) =>
+        this.add.image(ex - ox * dragonTex.width, ey - footFrac * dragonTex.height, "glow")
+          .setDisplaySize(48, 36).setTint(0xc77dff).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.45));
+      rig.add([leftWing, rightWing, body, ...eyes]);
+      img = body;
+      h = dragonTex.height * dragonScale;
+      x = W / 2;
+      y = dragonFeet - h * 0.5;
+      shadow = this.add.image(W / 2 + 4, dragonFeet + 1, "glow")
+        .setDisplaySize(dragonTex.width * dragonScale * 0.62, Math.max(16, h * 0.15))
+        .setTint(0x05030c).setAlpha(0.88);
+      const backAura = this.add.image(W / 2, y, "glow")
+        .setDisplaySize(dragonTex.width * dragonScale * 1.05, h * 1.25)
+        .setTint(0x8b3dff).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.10);
+      this.dragon = {
+        rig, parts: [leftWing, rightWing, body], wings: [leftWing, rightWing], eyes,
+        aura: backAura, shadow, base: dragonScale, x: W / 2, y: dragonFeet,
+        top: crestClear, bottom: lowerClear, time: 0, particleTime: 0,
+        attack: 0, hit: 0, hitDir: 1, death: 0, dead: false, flash: 0, frozen: 0,
+      };
       // Continue the same painting below the arena and blend it gradually into the forest floor,
       // avoiding a hard horizontal cut along the side margins of wider screens.
       const R = 2;
@@ -1201,7 +1245,8 @@ export class LevelScene extends Phaser.Scene {
       const fade = this.add.graphics();
       fade.fillGradientStyle(0x070411, 0x070411, 0x070411, 0x070411, 0, 0, 0.65, 0.65);
       fade.fillRect(-bleed, this.boardRect.y - 22, W + 2 * bleed, 26);
-      box.add([img, fade]);
+      const d = this.dragon!;
+      box.add([d.aura, d.shadow, d.rig, fade]);
     } else if (this.isBoss) {
       const bleed = this.v.bleedX ?? 0;
       const fullW = W + 2 * bleed;
@@ -1280,15 +1325,14 @@ export class LevelScene extends Phaser.Scene {
   private startIdle() {
     const e = this.enemy;
     for (const t of e.idle) t.stop();
-    const sx = e.img.scaleX, sy = e.img.scaleY;
-    if (this.unifiedDragon) {
-      const glow = this.add.image(e.x, e.y + 8, "glow").setDisplaySize(170, 100).setTint(0x9b5cff).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.03);
-      e.box.add(glow);
-      const tw = this.tweens.add({ targets: glow, alpha: 0.10, duration: 1800, yoyo: true, repeat: -1, ease: "Sine.inOut" });
-      tw.once("stop", () => glow.destroy());
-      e.idle = [tw];
-      return;
-    }
+    e.idle = [];
+    if (this.unifiedDragon) return; // driven continuously by updateDragon()
+    if (!e.img.active) return;
+    const base = e.img.getData("idleBase") as { x: number; y: number; sx: number; sy: number } | undefined;
+    if (!base) e.img.setData("idleBase", { x: e.x, y: e.y, sx: e.img.scaleX, sy: e.img.scaleY });
+    const b = e.img.getData("idleBase") as { x: number; y: number; sx: number; sy: number };
+    e.img.setPosition(b.x, b.y).setScale(b.sx, b.sy).setAngle(0);
+    const sx = b.sx, sy = b.sy;
     const aerial = !this.isBoss && (e.id === "spider" || e.id === "webwraith" || e.id === "stormwisp" || e.id === "puffer");
     if (aerial) {
       e.idle = [
@@ -1296,12 +1340,154 @@ export class LevelScene extends Phaser.Scene {
         this.tweens.add({ targets: e.img, y: e.y - 6, angle: 1.5, duration: 1800, yoyo: true, repeat: -1, ease: "Sine.inOut" }),
       ];
     } else {
-      // Grounded monsters breathe smoothly from their bottom foot pivot with ZERO vertical floating bob!
+      // Grounded monsters breathe and sway gently from their bottom foot pivot.
       e.idle = [
         this.tweens.add({ targets: e.img, scaleY: sy * (this.isBoss ? 1.025 : 1.035), scaleX: sx * (this.isBoss ? 0.992 : 0.985), duration: 1050, yoyo: true, repeat: -1, ease: "Sine.inOut" }),
+        this.tweens.add({ targets: e.img, angle: { from: this.isBoss ? -0.6 : -1.2, to: this.isBoss ? 0.6 : 1.2 }, duration: this.isBoss ? 1900 : 1600, yoyo: true, repeat: -1, ease: "Sine.inOut" }),
       ];
     }
   }
+
+  private updateDragon(delta: number) {
+    const d = this.dragon;
+    if (!d || !d.rig.active) return;
+    const dt = Math.min(delta, 100);
+    d.time += dt;
+    const t = d.time / 1000;
+    const breath = (1 - Math.cos(t * Math.PI * 2 / 2.4)) / 2;
+    const flap = Math.sin(t * Math.PI * 2 / 1.7);
+    d.hit = Math.max(0, d.hit - dt / 320);
+    d.flash = Math.max(0, d.flash - dt);
+    d.frozen = Math.max(0, d.frozen - dt);
+
+    const hitWave = Math.sin(d.hit * Math.PI);
+    const shake = Math.sin(d.hit * Math.PI * 5) * d.hit;
+    let sx = 1 - 0.012 * breath + 0.035 * d.attack - 0.025 * hitWave;
+    let sy = 1 + 0.035 * breath + 0.045 * d.attack - 0.035 * hitWave;
+    let angle = Math.sin(t * 1.35) * 1.1 + d.hitDir * 3.5 * hitWave + shake * 2 - d.attack * 1.5;
+    let px = d.x + d.hitDir * 7 * hitWave + shake * 3;
+    let py = d.y;
+
+    if (d.dead) {
+      sx *= 1 + 0.18 * d.death;
+      sy *= 1 - 0.35 * d.death;
+      angle += Math.sin(d.death * 45) * 5 * (1 - d.death) + 8 * d.death;
+      py -= 8 * d.death;
+    }
+    const wingAngle = flap * 4.5 + d.attack * 5;
+    d.wings[0].setAngle(wingAngle);
+    d.wings[1].setAngle(-wingAngle);
+    d.rig.setPosition(px, py).setScale(d.base * sx, d.base * sy).setAngle(angle);
+
+    const pulse = 0.5 + 0.5 * Math.sin(t * 3.2);
+    for (const eye of d.eyes) eye.setAlpha(d.dead ? 0 : 0.28 + pulse * 0.42 + d.attack * 0.25);
+    d.aura.setAlpha(d.dead ? 0.10 * (1 - d.death) : 0.08 + pulse * 0.08 + d.attack * 0.22 + hitWave * 0.12);
+
+    for (const part of d.parts) {
+      if (d.flash > 240) part.setTintFill(0xffffff);
+      else if (d.flash > 0) part.setTint(0xd9a6ff);
+      else if (d.frozen > 0) part.setTint(0x9fdcff);
+      else if (d.attack > 0.3) part.setTint(0xe2c4ff);
+      else part.clearTint();
+    }
+
+    if (!d.dead) {
+      d.particleTime += dt;
+      if (d.particleTime >= 150) {
+        d.particleTime = 0;
+        this.dragonParticle();
+      }
+    }
+  }
+
+  private dragonParticle(burst = false) {
+    const d = this.dragon;
+    if (!d) return;
+    const w = 1026 * d.base, h = 553 * d.base;
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const x = d.x + side * w * (0.12 + Math.random() * 0.36);
+    const y = d.y - h * (burst ? 0.15 + Math.random() * 0.7 : 0.05 + Math.random() * 0.45);
+    const size = 5 + Math.random() * 7;
+    const p = this.add.image(x, y, "spark").setDisplaySize(size, size * 1.5)
+      .setTint(Math.random() < 0.5 ? 0xb46cff : 0x8a4dff)
+      .setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+    this.enemy.box.add(p);
+    const endY = Math.max(d.top + 4, y - (burst ? 35 + Math.random() * 45 : 22 + Math.random() * 30));
+    const endX = Phaser.Math.Clamp(x + (burst ? side * (15 + Math.random() * 45) : (Math.random() - 0.5) * 18), 8, this.v.W - 8);
+    this.tweens.add({ targets: p, alpha: burst ? 0.95 : 0.7, duration: 180, yoyo: false });
+    this.tweens.add({
+      targets: p, x: endX, y: endY, scaleX: 0.02, scaleY: 0.02,
+      duration: burst ? 650 + Math.random() * 350 : 1100 + Math.random() * 700,
+      ease: "Sine.out", onComplete: () => p.destroy(),
+    });
+  }
+
+  private dragonPulse(color = 0x9b3dff, alpha = 0.32) {
+    const bleed = this.v.bleedX ?? 0;
+    const w = this.v.W + 2 * bleed;
+    const h = this.boardRect.y;
+    const g = this.add.graphics();
+    // Purple edge pulse confined to the arena, without washing out the board.
+    for (let i = 0; i < 6; i++) {
+      g.lineStyle(5, color, 0.16 * (6 - i) / 3);
+      g.strokeRect(-bleed + i * 5, i * 5, w - i * 10, h - i * 10);
+    }
+    g.setAlpha(alpha / 0.32);
+    this.lFx.add(g);
+    this.tweens.add({ targets: g, alpha: 0, duration: 550, ease: "Quad.out", onComplete: () => g.destroy() });
+    const d = this.dragon;
+    if (d) {
+      const ring = this.add.graphics();
+      ring.lineStyle(2.5, 0xd2a0ff, 0.85);
+      ring.strokeEllipse(0, 0, 80, 55);
+      ring.setPosition(this.enemy.x, this.enemy.y);
+      this.lFx.add(ring);
+      this.tweens.add({ targets: ring, scaleX: 3.2, scaleY: 2, alpha: 0, duration: 520, ease: "Cubic.out", onComplete: () => ring.destroy() });
+    }
+  }
+
+  private async dragonAttack() {
+    const d = this.dragon;
+    if (!d || d.dead) return;
+    this.tweens.killTweensOf(d);
+    d.attack = 0;
+    this.dragonGlow(0xa64dff, 0.32, 600);
+    // Rear back, then lunge toward the player with a shadowfire roar.
+    await tween(this, { targets: d, attack: -0.65, duration: 180, ease: "Sine.out" });
+    if (d.dead) return;
+    this.dragonPulse();
+    for (let i = 0; i < 12; i++) this.dragonParticle(true);
+    this.burst(this.fx.shadow, 5, this.enemy.x, this.enemy.y + this.enemy.h * 0.25);
+    punchCam(this, 0.018);
+    await tween(this, { targets: d, attack: 1, duration: 150, ease: "Cubic.out" });
+    if (d.dead) return;
+    await tween(this, { targets: d, attack: 0, duration: 300, ease: "Sine.inOut" });
+  }
+
+  private defeatDragon() {
+    const d = this.dragon;
+    if (!d || d.dead) return;
+    d.dead = true;
+    this.tweens.killTweensOf(d);
+    d.attack = 0;
+    d.flash = 330;
+    const e = this.enemy;
+    this.dragonGlow(0xd6b0ff, 0.65, 1000);
+    this.dragonPulse(0xc58aff, 0.4);
+    this.burst(this.fx.shadow, 40, e.x, e.y);
+    this.burst(this.fx.stars, 30, e.x, e.y);
+    for (let i = 0; i < 28; i++) this.dragonParticle(true);
+    for (let k = 1; k <= 3; k++) {
+      this.time.delayedCall(k * 170, () => {
+        this.burst(this.fx.shadow, 12, e.x + (k - 2) * 65, e.y + (k % 2 ? -15 : 12));
+        this.burst(this.fx.stars, 8, e.x + (k - 2) * 65, e.y);
+      });
+    }
+    this.tweens.add({ targets: d, death: 1, duration: 950, ease: "Quad.in" });
+    this.tweens.add({ targets: d.rig, alpha: 0, delay: 180, duration: 770, ease: "Quad.in", onComplete: () => d.rig.setVisible(false) });
+    this.tweens.add({ targets: d.shadow, alpha: 0, duration: 800 });
+  }
+
   private refreshEnemy(instant = false) {
     const g = this.g, e = this.enemy;
     const hp = this.isBoss ? g.bossHp : g.enemyHp, max = this.isBoss ? g.bossMax : g.enemyMax;
@@ -1350,16 +1536,22 @@ export class LevelScene extends Phaser.Scene {
     sfx.enemyHit(weak);
     const img = e.img;
     const dir = Math.random() < 0.5 ? -1 : 1;
-    if (this.unifiedDragon) {
-      this.dragonGlow(weak ? 0xffc890 : 0xc9a0ff, weak ? 0.38 : 0.28);
+    if (this.unifiedDragon && this.dragon) {
+      const d = this.dragon;
+      if (!d.dead) {
+        d.hit = 1; d.hitDir = dir; d.flash = 330;
+        this.dragonGlow(weak ? 0xffe6ff : 0xc9a0ff, weak ? 0.38 : 0.28);
+      }
+    } else {
+      const version = ++this.enemyTintVersion;
+      img.setTintFill(0xffffff);
+      this.time.delayedCall(60, () => { if (img.active && version === this.enemyTintVersion && !img.getData("dying")) img.setTint(weak ? 0xff9a7a : 0xffb0b0); });
+      this.time.delayedCall(170, () => { if (img.active && version === this.enemyTintVersion && !img.getData("dying")) img.clearTint(); });
       this.tweens.killTweensOf(e.box);
       e.box.setPosition(0, 0).setAngle(0);
-      this.tweens.add({ targets: e.box, x: dir * (weak ? 5 : 3), duration: 60, yoyo: true, ease: "Quad.out", onComplete: () => { e.box.setPosition(0, 0).setAngle(0); } });
-    } else {
-    img.setTintFill(0xffffff);
-    this.time.delayedCall(60, () => img.active && img.setTint(weak ? 0xff9a7a : 0xffb0b0));
-    this.time.delayedCall(170, () => img.active && img.clearTint());
-    this.tweens.add({ targets: e.box, x: dir * (weak ? 9 : 5), y: -4, angle: dir * (this.isBoss ? 0.8 : 3), duration: 60, yoyo: true, ease: "Quad.out", onComplete: () => { e.box.setPosition(0, 0).setAngle(0); } });
+      this.tweens.add({ targets: e.box, x: dir * (weak ? 9 : 5), y: -4, angle: dir * (this.isBoss ? 0.8 : 3), duration: 60, yoyo: true, ease: "Quad.out", onComplete: () => { e.box.setPosition(0, 0).setAngle(0); } });
+      // A hit never leaves an enemy without its idle animation.
+      if (!killed && !this.minionEntering && !this.minionAttacking && !e.idle.some(t => t.isPlaying())) this.startIdle();
     }
     const hx = e.x + (Math.random() - 0.5) * 80, hy = this.isBoss ? e.y - 10 : e.y - e.h * 0.6;
     this.burst(this.colorFx[color], 6, hx, hy);
@@ -1376,14 +1568,22 @@ export class LevelScene extends Phaser.Scene {
   }
   private enemyDeath() {
     const e = this.enemy;
-    if (this.unifiedDragon) {
-      for (const t of e.idle) t.stop();
-      this.dragonGlow(0xd6b0ff, 0.5, 800);
-      this.burst(this.fx.shadow, 30, e.x, e.y);
-      return;
+    if (this.unifiedDragon) { this.defeatDragon(); return; }
+    if (this.isBoss) return;
+
+    // Rapid cascades can defeat another monster before the previous replacement arrives.
+    if (this.pendingMinion) {
+      this.pendingMinion.remove(false);
+      this.pendingMinion = undefined;
+      this.spawnNextMinion();
     }
     const old = e.img, oldShadow = e.shadow;
     for (const t of e.idle) t.stop();
+    e.idle = [];
+    this.tweens.killTweensOf(old);
+    this.minionEntering = false;
+    this.minionAttacking = false;
+    old.setData("dying", true);
     sfx.enemyDie(); buzz(30);
     this.burst(this.fx.shadow, 14, e.x, e.y - e.h * 0.5);
     this.burst(this.fx.coins, 10, e.x, e.y - e.h * 0.5);
@@ -1394,26 +1594,83 @@ export class LevelScene extends Phaser.Scene {
     for (let k = 0; k < 4; k++) this.time.delayedCall(k * 90, () => { this.burst(this.fx.shadow, 5, e.x + (Math.random() - 0.5) * e.h * 0.4, e.y - e.h * (0.15 + k * 0.22)); this.burst(this.fx.glow, 3, e.x + (Math.random() - 0.5) * e.h * 0.4, e.y - e.h * (0.15 + k * 0.22)); });
     this.tweens.add({ targets: old, alpha: 0, y: old.y - 22, scaleY: old.scaleY * 0.55, scaleX: old.scaleX * 1.12, angle: 6, duration: 520, ease: "Quad.in", onComplete: () => old.destroy() });
     this.tweens.add({ targets: oldShadow, alpha: 0, duration: 300, onComplete: () => oldShadow.destroy() });
-    const t = goldText(text(this, e.x, e.y - e.h * 0.55, "DEFEATED!", 24, { deco: true, fontStyle: "900", stroke: "#2a0a00", strokeThickness: 6 }));
-    this.lTop.add(t); t.setScale(0.3);
-    this.tweens.add({ targets: t, scale: 1, duration: 260, ease: "Back.out" });
-    this.tweens.add({ targets: t, alpha: 0, y: t.y - 20, delay: 700, duration: 300, onComplete: () => t.destroy() });
+    this.showMonsterBonus();
     // the next minion charges in from the side
-    this.time.delayedCall(650, () => {
+    this.pendingMinion = this.time.delayedCall(650, () => {
+      this.pendingMinion = undefined;
       if (this.ended) return;
-      const id = this.g.enemyId;
-      const img = this.add.image(this.v.W + 120, e.y, ENEMIES[id]?.art ?? "goblin").setOrigin(0.5, 1);
-      img.setScale(e.h / img.height);
-      const shadow = this.add.image(e.x, e.y - 4, "glow").setDisplaySize(e.h * 0.9, 22).setTint(0x000000).setAlpha(0);
-      e.box.add([shadow, img]); e.img = img; e.shadow = shadow; e.id = id;
-      sfx.roar(ENEMIES[id]?.roar ?? "roar_beast");
-      this.tweens.add({ targets: img, x: e.x, duration: 420, ease: "Back.out", onComplete: () => this.startIdle() });
-      this.tweens.add({ targets: shadow, alpha: 0.55, duration: 420 });
-      this.refreshEnemy(true);
+      this.spawnNextMinion();
     });
   }
 
-  // ================= HUD =================
+  private spawnNextMinion() {
+    const e = this.enemy;
+    const id = this.g.enemyId;
+    const img = this.add.image(this.v.W + 120, e.y, ENEMIES[id]?.art ?? "goblin").setOrigin(0.5, 1);
+    img.setScale(e.h / img.height);
+    const maxW = this.v.H >= 800 ? this.v.W * 0.56 : this.v.W * 0.50;
+    if (img.displayWidth > maxW) img.setScale(maxW / img.width);
+    const shadow = this.add.image(e.x, e.y - 4, "glow").setDisplaySize(e.h * 0.9, 22).setTint(0x000000).setAlpha(0);
+    e.box.add([shadow, img]); e.img = img; e.shadow = shadow; e.id = id;
+    this.minionEntering = true;
+    sfx.roar(ENEMIES[id]?.roar ?? "roar_beast");
+    this.tweens.add({ targets: img, x: e.x, duration: 420, ease: "Back.out", onComplete: () => {
+      if (e.img !== img || !img.active) return;
+      this.minionEntering = false;
+      this.startIdle();
+    } });
+    this.tweens.add({ targets: shadow, alpha: 0.55, duration: 420 });
+    this.refreshEnemy(true);
+  }
+
+  private showMonsterBonus() {
+    const bonus = monsterBonus(this.def);
+    const e = this.enemy;
+    if (this.monsterCallout?.active) {
+      this.tweens.killTweensOf(this.monsterCallout);
+      this.monsterCallout.destroy();
+    }
+    const y0 = this.v.top + 6 + 58;
+    const upper = y0 + 48;
+    const lower = this.boardRect.y - 26 - 33 - 16;
+    const cy = (upper + lower) / 2;
+    const c = this.add.container(this.v.W / 2, cy);
+    c.setName("monster-bonus-callout");
+    const title = text(this, 0, -12, "MONSTER SLAIN!", 17, {
+      fontFamily: "Arial, Helvetica, sans-serif", fontStyle: "900", color: "#ffe7a6",
+      stroke: "#160b20", strokeThickness: 3,
+    });
+    const reward = text(this, 0, 11, "+" + bonus.score.toLocaleString() + " pts   ·   +" + bonus.gold + " gold", 15, {
+      fontFamily: "Arial, Helvetica, sans-serif", fontStyle: "900", color: "#ffffff",
+      stroke: "#160b20", strokeThickness: 3,
+    });
+    const w = Math.min(this.v.W - 32, Math.max(title.width, reward.width) + 32);
+    const bg = this.add.graphics();
+    bg.fillStyle(0x160c25, 0.92).fillRoundedRect(-w / 2, -27, w, 54, 10);
+    bg.lineStyle(1.5, 0xe0b95f, 1).strokeRoundedRect(-w / 2, -27, w, 54, 10);
+    c.add([bg, title, reward]);
+    this.lTop.add(c);
+    this.monsterCallout = c;
+    c.setScale(0.65);
+    this.tweens.add({ targets: c, scale: 1, duration: 220, ease: "Back.out" });
+    this.tweens.add({ targets: c, alpha: 0, y: cy - 5, delay: 1250, duration: 300, onComplete: () => {
+      c.destroy();
+      if (this.monsterCallout === c) this.monsterCallout = undefined;
+    } });
+    sfx.coin();
+    for (let i = 0; i < 10; i++) {
+      const a = (Math.PI * 2 * i) / 10;
+      const px = e.x, py = e.y - e.h * 0.5;
+      const spark = this.add.image(px, py, "spark").setDisplaySize(10, 10)
+        .setTint(i % 2 ? 0xffd36b : 0xd6a0ff).setBlendMode(Phaser.BlendModes.ADD);
+      this.lFx.add(spark);
+      const tx = Phaser.Math.Clamp(px + Math.cos(a) * 100, 8, this.v.W - 8);
+      const ty = Phaser.Math.Clamp(py + Math.sin(a) * 48, upper, lower);
+      this.tweens.add({ targets: spark, x: tx, y: ty, alpha: 0, duration: 650, ease: "Cubic.out", onComplete: () => spark.destroy() });
+    }
+    this.refreshHud();
+  }
+
   private goalIcon(icon: string, size: number): Phaser.GameObjects.Image {
     const key = icon === "score" ? "ustar_p" : icon.startsWith("gem") ? icon : icon === "ice" ? "ice_p" : icon === "stone" ? "stone1" : icon === "armor" ? "armor2" : icon === "boss" ? (this.def.boss?.icon ?? "boss_icon") : icon === "golden" ? "coin" : icon;
     const hexish = ["ice", "stone", "corrupt", "web", "cocoon", "armor", "swamp", "sand", "coral", "cloud"].includes(icon);
@@ -2044,6 +2301,8 @@ export class LevelScene extends Phaser.Scene {
         const main = colorCount.indexOf(Math.max(...colorCount));
         this.strikeEnemy(center, res.weakHit ? this.g.weak : main, res.damage, res.weakHit, res.killed, maxDelay * 0.5);
       }
+    } else if (res.damage > 0 || res.killed) {
+      this.strikeEnemy({ x: this.v.W / 2, y: this.boardRect.y + 30 }, res.weakHit ? this.g.weak : 4, res.damage, res.weakHit, res.killed, maxDelay * 0.5);
     }
     if (cascade >= 3) {
       const words = ["", "", "", "Great!", "Amazing!", "Spectacular!", "Legendary!"];
@@ -2064,7 +2323,7 @@ export class LevelScene extends Phaser.Scene {
   }
 
   /** Safety net: whenever no camera effect is running, the camera sits exactly on its rest pose. */
-  update() { settleCam(this); }
+  update(_time: number, delta: number) { settleCam(this); this.updateDragon(delta); }
 
   /** Called when the real screen size changes mid-level. */
   relayout() {
@@ -2248,7 +2507,13 @@ export class LevelScene extends Phaser.Scene {
     const e = this.enemy;
     sfx.roar(this.def.boss?.roar ?? "roar_dragon"); buzz([80, 40, 80]);
     shakeCam(this, 500, 0.008);
-    if (this.unifiedDragon) this.dragonGlow(0xb77cff, 0.42, 500);
+    if (this.unifiedDragon) {
+      this.dragonGlow(0xb77cff, 0.42, 500);
+      if (this.dragon && !this.dragon.dead) {
+        this.dragon.hit = 1;
+        this.dragonPulse();
+      }
+    }
     else this.tweens.add({ targets: e.img, scale: e.img.scale * 1.06, duration: 200, yoyo: true });
     this.burst(this.fx.shadow, 20, e.x, e.y);
     await this.banner("Phase " + (this.g.phase + 1) + ": " + ph.name, ph.text ?? "", 900);
@@ -2494,18 +2759,38 @@ export class LevelScene extends Phaser.Scene {
   /** Minion lunges toward the board (idle menace / when the player is losing). */
   private lunge() {
     const e = this.enemy; if (!e || this.isBoss || this.ended) return;
-    for (const t of e.idle) t.pause();
-    const img = e.img, sy = img.scaleY, sx = img.scaleX;
+    const img = e.img;
+    if (!img.active || img.getData("dying")) return;
+    if (this.minionEntering || this.minionAttacking) {
+      this.time.delayedCall(450, () => {
+        if (!this.ended && e.img === img && img.active && !img.getData("dying") && !this.minionEntering && !this.minionAttacking) this.lunge();
+      });
+      return;
+    }
+    this.minionAttacking = true;
+    for (const t of e.idle) t.stop();
+    e.idle = [];
+    const b = (img.getData("idleBase") as { x: number; y: number; sx: number; sy: number } | undefined)
+      ?? { x: e.x, y: e.y, sx: img.scaleX, sy: img.scaleY };
+    img.setData("idleBase", b);
+    const sx = b.sx, sy = b.sy;
+    img.setAngle(0);
     this.tweens.chain({ targets: img, tweens: [
       { scaleY: sy * 0.86, scaleX: sx * 1.1, duration: 140, ease: "Sine.easeOut" },
-      { scaleY: sy * 1.2, scaleX: sx * 1.18, y: e.y + 12, duration: 120, ease: "Back.easeOut" },
+      { scaleY: sy * 1.12, scaleX: sx * 1.12, y: e.y + 6, duration: 120, ease: "Back.easeOut" },
       { scaleY: sy, scaleX: sx, y: e.y, duration: 260, ease: "Sine.easeInOut" },
-    ], onComplete: () => { for (const t of e.idle) t.resume(); } });
+    ], onComplete: () => {
+      if (e.img !== img || !img.active || img.getData("dying")) return;
+      this.minionAttacking = false;
+      this.startIdle();
+    } });
     if (this.g.movesMade % 8 === 0) sfx.roar(ENEMIES[this.g.enemyId]?.roar ?? "roar_beast"); else sfx.play("whoosh", { vol: 0.3, rate: 0.7 });
   }
+
   private freezeBoss() {
     const img = this.enemy.img;
     if (this.unifiedDragon) {
+      if (this.dragon) this.dragon.frozen = 900;
       this.dragonGlow(0x9fdcff, 0.4, 900);
       this.fx.frost.explode(20, this.enemy.x, this.enemy.y);
       return;
@@ -2536,15 +2821,14 @@ export class LevelScene extends Phaser.Scene {
     if (K === "web") sfx.webSpin(); else if (K === "armor") sfx.gear(); else if (K === "swamp" || K === "bombs") sfx.bubble();
     shakeCam(this, 600, 0.01);
     if (this.unifiedDragon) {
-      this.dragonGlow(L.orb, 0.4, 520);
-      this.tweens.killTweensOf(e.box);
-      e.box.setPosition(0, 0).setAngle(0);
-      await tween(this, { targets: e.box, y: -5, duration: 260, yoyo: true, ease: "Quad.out" });
-      e.box.setPosition(0, 0).setAngle(0);
+      await this.dragonAttack();
     } else {
       img.setTint(L.tint);
+      this.tweens.killTweensOf(e.box);
+      e.box.setPosition(0, 0).setAngle(0);
       await tween(this, { targets: e.box, y: -10, duration: 260, yoyo: true, ease: "Quad.out" });
-      img.clearTint();
+      if (img.active) img.clearTint();
+      if (!this.ended && !e.idle.some(t => t.isPlaying())) this.startIdle();
     }
     await this.banner(L.title, L.sub, 450);
     if (att.portals?.length) {
@@ -2617,9 +2901,10 @@ export class LevelScene extends Phaser.Scene {
     e.bar.width = 0; this.hud.barHi.width = 0; this.hud.barLo.width = 0;
     await wait(this, 250);
     // move the boss above the overlay for the reveal
-    const spot = this.add.image(e.x, e.y, e.img.texture.key).setScale(e.img.scaleX).setTint(0x000000);
-    if (this.unifiedDragon) {
-      spot.setOrigin(e.img.originX, e.img.originY).setScale(e.img.scaleX, e.img.scaleY);
+    const spot = this.add.image(e.x, e.y, this.unifiedDragon ? "boss_shadow_dragon" : e.img.texture.key).setScale(e.img.scaleX).setTint(0x000000);
+    if (this.unifiedDragon && this.dragon) {
+      const d = this.dragon;
+      spot.setPosition(d.x, d.y).setOrigin(e.img.originX, e.img.originY).setScale(d.base, d.base);
       const bleed = this.v.bleedX ?? 0;
       const mask = this.make.graphics({}, false);
       mask.fillStyle(0xffffff).fillRect(-bleed, 0, W + 2 * bleed, this.boardRect.y + 4);
@@ -2695,7 +2980,7 @@ export class LevelScene extends Phaser.Scene {
       for (const t of e.idle) t.stop();
       this.burst(this.fx.shadow, 40, e.x, e.y); this.burst(this.fx.stars, 30, e.x, e.y); this.burst(this.fx.fire, 30, e.x, e.y);
       if (this.unifiedDragon) {
-        this.dragonGlow(0xd6b0ff, 0.5, 1000);
+        this.defeatDragon();
       } else {
         e.img.setTintFill(0xffffff);
         this.tweens.add({ targets: e.img, alpha: 0, scale: e.img.scale * 1.2, duration: 1000 });
@@ -2725,7 +3010,17 @@ export class LevelScene extends Phaser.Scene {
     let rewards = { gold: 0, xp: 0 };
     const rankBefore = partyRank();
     let daily: { gold: number } | null = null;
-    if (this.def.id === DAILY_ID) daily = claimDaily();
+    const bonus = monsterBonus(this.def);
+    const monsterKills = this.isBoss ? 0 : this.g.kills;
+    const monsterGold = monsterKills * bonus.gold;
+    if (this.def.id === DAILY_ID) {
+      daily = claimDaily();
+      if (daily && monsterGold > 0) {
+        save.gold += monsterGold;
+        daily = { ...daily, gold: daily.gold + monsterGold };
+        persist();
+      }
+    }
     else {
       const first = !(save.stars[this.def.id] > 0);
       // map-replay-scroll: only a win on the current furthest unlocked level advances the frontier
@@ -2761,13 +3056,18 @@ export class LevelScene extends Phaser.Scene {
         boss: this.isBoss, daily: isDaily, chapterDone: !!nextDef && (nextDef.chapter ?? 1) !== (this.def.chapter ?? 1),
         allDone: !nextDef && !isDaily,
         relic: this.winExtra.relic, hero: this.winExtra.hero,
+        monsterKills: isDaily && !daily ? 0 : monsterKills,
+        monsterGold: isDaily && !daily ? 0 : monsterGold,
       },
     });
   }
   private async lose() {
     if (this.ended) return; this.ended = true; this.busy = true; this.stopHint();
     sfx.lose(); hooks.levelLose(this.def.id);
-    if (this.unifiedDragon) this.dragonGlow(0x9b3dff, 0.35, 700);
+    if (this.unifiedDragon) {
+      this.dragonGlow(0x9b3dff, 0.35, 700);
+      void this.dragonAttack();
+    }
     else this.tweens.add({ targets: this.enemy.box, y: -12, duration: 160, yoyo: true, repeat: 2 });
     await this.banner("Out of Moves", "", 550);
     if (hooks.canOfferContinue()) {
