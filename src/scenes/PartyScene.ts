@@ -102,12 +102,12 @@ export class PartyScene extends Phaser.Scene {
       }
       const labels = c.list.filter((o): o is Phaser.GameObjects.Text => o instanceof Phaser.GameObjects.Text);
       labels.forEach((o) => alignInk(o));
-      const cardRows = distributeRows(-chh / 2 + 6, chh / 2 - 6, [ps + 8, ...labels.map((o) => inkHeight(o))]);
+      const cardRows = distributeRows(-chh / 2 + 12, chh / 2 - 16, [ps + 8, ...labels.map((o) => inkHeight(o))]);
       const shift = cardRows[0] - portraitY;
       glow.y += shift; ring.y += shift; face.y += shift;
       c.list.forEach((o) => { if (o instanceof Phaser.GameObjects.Image && o.texture.key === "lock") o.y += shift; });
       labels.forEach((o, j) => o.setY(cardRows[j + 1]));
-      const badge = this.add.container(cw / 2 - 20, -chh / 2 + 20);
+      const badge = this.add.container(cw / 2 - 36, -chh / 2 + 34);
       const bgc = this.add.graphics(); bgc.fillStyle(0xffd36b, 1).fillCircle(0, 0, 14); bgc.lineStyle(2, 0x1a0b04, 1).strokeCircle(0, 0, 14);
       badge.add([bgc, alignInk(text(this, 0, 0, "1", 15, { fontStyle: "900", color: "#1a0b04" }))]);
       c.add(badge);

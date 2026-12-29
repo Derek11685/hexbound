@@ -18,9 +18,95 @@ export function drawPanel(g: Phaser.GameObjects.Graphics, x: number, y: number, 
  * (0.34 -> 0.18) so the ornate gold border stays, but content gets noticeably more room.
  */
 export const PANEL_SCALE = 0.18;
+/** Display scale of the slim painted frame art (source corner slice 140 px, rail ~44 px deep). */
+export const SLIM_FRAME_SCALE = 0.36;
+export const SLIM_FRAME_CORNER = 140;
+
+
+/** v0.10.6 v2: painted frames assembled from a source image with corners kept at fixed proportions and rails tiled (mirrored) so nothing stretches. */
+interface TiledSpec { key: string; corner: number; tile: number; rail: number }
+
+function tiledFrameTexture(scene: Phaser.Scene, spec: TiledSpec, w: number, h: number, s: number, res: number): string {
+  const key = spec.key + "_t_" + Math.round(w * 4) + "x" + Math.round(h * 4) + "_" + Math.round(s * 1000) + "_" + Math.round(res * 100);
+  if (scene.textures.exists(key)) return key;
+  const src = scene.textures.get(spec.key).getSourceImage() as HTMLImageElement;
+  const SW = src.width, SH = src.height;
+  const ow = Math.max(2, Math.round(w * res)), oh = Math.max(2, Math.round(h * res));
+  const tex = scene.textures.createCanvas(key, ow, oh)!;
+  const c = tex.getContext();
+  c.imageSmoothingEnabled = true;
+  c.imageSmoothingQuality = "high";
+  const C = spec.corner;
+  // corner size in output px; shrink uniformly if the box is too small for two corners
+  let cd = C * s * res;
+  cd = Math.min(cd, ow / 2 - 1, oh / 2 - 1);
+  const k = cd / (C * s * res); // <1 when corners had to shrink; rails shrink with them
+  const draw = (sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number, flipX = false, flipY = false) => {
+    if (dw <= 0.01 || dh <= 0.01 || sw <= 0.01 || sh <= 0.01) return;
+    c.save();
+    c.translate(dx + (flipX ? dw : 0), dy + (flipY ? dh : 0));
+    c.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+    c.drawImage(src, sx, sy, sw, sh, 0, 0, dw, dh);
+    c.restore();
+  };
+  // centre fill (interior leather), drawn first so edges overlap it by a hair
+  draw(C, C, SW - 2 * C, SH - 2 * C, cd - 0.5, cd - 0.5, ow - 2 * cd + 1, oh - 2 * cd + 1);
+  // corners
+  draw(0, 0, C, C, 0, 0, cd, cd);
+  draw(SW - C, 0, C, C, ow - cd, 0, cd, cd);
+  draw(0, SH - C, C, C, 0, oh - cd, cd, cd);
+  draw(SW - C, SH - C, C, C, ow - cd, oh - cd, cd, cd);
+  // rails: tile a middle segment, mirroring alternate tiles so joins are seamless
+  const T = spec.tile;
+  const railScale = s * res * k;
+  const tl = T * railScale;
+  const mx = SW / 2, my = SH / 2;
+  const tileH = (sy: number, y: number) => {
+    let x = cd, flip = false;
+    const end = ow - cd;
+    while (x < end - 0.01) {
+      const dw = Math.min(tl, end - x);
+      const sw = T * (dw / tl);
+      // take the partial tile from the side that continues the pattern
+      const sx = flip ? mx + T / 2 - sw : mx - T / 2;
+      draw(sx, sy, sw, C, x - 0.3, y, dw + 0.6, cd, flip, false);
+      x += dw; flip = !flip;
+    }
+  };
+  const tileV = (sx: number, x: number) => {
+    let y = cd, flip = false;
+    const end = oh - cd;
+    while (y < end - 0.01) {
+      const dh = Math.min(tl, end - y);
+      const sh = T * (dh / tl);
+      const sy = flip ? my + T / 2 - sh : my - T / 2;
+      draw(sx, sy, C, sh, x, y - 0.3, cd, dh + 0.6, false, flip);
+      y += dh; flip = !flip;
+    }
+  };
+  tileH(0, 0);
+  tileH(SH - C, oh - cd);
+  tileV(0, 0);
+  tileV(SW - C, ow - cd);
+  tex.refresh();
+  return key;
+}
+
+function tiledFrame(scene: Phaser.Scene, spec: TiledSpec, x: number, y: number, w: number, h: number, s: number) {
+  const res = 3;
+  const key = tiledFrameTexture(scene, spec, w, h, s, res);
+  return scene.add.image(x + w / 2, y + h / 2, key).setDisplaySize(w, h);
+}
 
 /** Painted ornate gold + leather frame (nine-slice), x/y = top-left. */
 export function panel(scene: Phaser.Scene, x: number, y: number, w: number, h: number, kind: "panel" | "topbar" | "card" = "panel", maxScale?: number) {
+  if (kind === "panel" && scene.textures.exists("ui_frame_slim")) {
+    // Dedicated slim painted frame: corners stay at their painted proportions, rails are tiled.
+    // Callers that used to pass a smaller maxScale (hero cards) keep the same relative reduction.
+    let s = SLIM_FRAME_SCALE * (maxScale !== undefined ? Math.min(1, maxScale / PANEL_SCALE) : 1);
+    s = Math.min(s, (w * 0.42) / SLIM_FRAME_CORNER, (h * 0.42) / SLIM_FRAME_CORNER);
+    return tiledFrame(scene, { key: "ui_frame_slim", corner: SLIM_FRAME_CORNER, tile: 220, rail: 44 }, x, y, w, h, s) as unknown as Phaser.GameObjects.NineSlice;
+  }
   const spec = kind === "panel" ? { k: "ui_panel", s: PANEL_SCALE, l: 110, r: 110, t: 110, b: 110 } : kind === "topbar" ? { k: "ui_topbar", s: 0.3, l: 120, r: 120, t: 100, b: 100 } : { k: "ui_card", s: 0.3, l: 70, r: 70, t: 80, b: 120 };
   const s = Math.min(maxScale ?? spec.s, w / (spec.l + spec.r + 4), h / (spec.t + spec.b + 4));
   const n = scene.add.nineslice(x + w / 2, y + h / 2, spec.k, undefined, w / s, h / s, spec.l, spec.r, spec.t, spec.b).setScale(s);
@@ -62,6 +148,8 @@ export interface InnerCardOpts {
   fill?: number;
 }
 
+const INNER_ORNATE_SCALE = 0.2;
+const INNER_ORNATE_CORNER = 210;
 const INNER_CARD_SLICE = 18; // logical px of corner kept unstretched
 const INNER_CARD_RES = 3;
 
@@ -160,9 +248,98 @@ function innerCardTexture(scene: Phaser.Scene, accent: number, tone: "normal" | 
   return key;
 }
 
+
+/**
+ * v0.10.6 v2: painted capsule. The carved gold rail of the ornate inner-card art is wrapped around a
+ * rounded pill (sampled by distance to the capsule edge), over the same recessed leather interior.
+ */
+function paintedPillTexture(scene: Phaser.Scene, w: number, h: number, fill?: number): string {
+  const res = 3;
+  const key = "ui_pill_painted_" + Math.round(w * 4) + "x" + Math.round(h * 4) + (fill !== undefined ? "_" + fill.toString(16) : "");
+  if (scene.textures.exists(key)) return key;
+  const srcImg = scene.textures.get("ui_inner_ornate").getSourceImage() as HTMLImageElement;
+  const SW = srcImg.width, SH = srcImg.height;
+  const sc = document.createElement("canvas");
+  sc.width = SW; sc.height = SH;
+  const sctx = sc.getContext("2d", { willReadFrequently: true })!;
+  sctx.drawImage(srcImg, 0, 0);
+  const src = sctx.getImageData(0, 0, SW, SH).data;
+  const W = Math.max(2, Math.round(w * res)), H = Math.max(2, Math.round(h * res));
+  const tex = scene.textures.createCanvas(key, W, H)!;
+  const ctx = tex.getContext();
+  const out = ctx.createImageData(W, H);
+  const o = out.data;
+  const R = h / 2;
+  const band = Math.min(4.6, h * 0.24);
+  const RAIL0 = 6, RAIL = 30; // source rows spanning the painted rail and its dark inner lip
+  const sample = (sx: number, sy: number, dst: number) => {
+    sx = Math.max(0, Math.min(SW - 1.001, sx)); sy = Math.max(0, Math.min(SH - 1.001, sy));
+    const x0 = Math.floor(sx), y0 = Math.floor(sy), fx = sx - x0, fy = sy - y0;
+    const i00 = (y0 * SW + x0) * 4, i10 = i00 + 4, i01 = i00 + SW * 4, i11 = i01 + 4;
+    for (let k = 0; k < 3; k++) {
+      const top = src[i00 + k] * (1 - fx) + src[i10 + k] * fx;
+      const bot = src[i01 + k] * (1 - fx) + src[i11 + k] * fx;
+      o[dst + k] = top * (1 - fy) + bot * fy;
+    }
+  };
+  const fr = fill !== undefined ? (fill >> 16) & 255 : 0, fg = fill !== undefined ? (fill >> 8) & 255 : 0, fb = fill !== undefined ? fill & 255 : 0;
+  for (let py = 0; py < H; py++) {
+    for (let px = 0; px < W; px++) {
+      const x = (px + 0.5) / res, y = (py + 0.5) / res;
+      const cx = Math.max(R, Math.min(w - R, x));
+      const d = R - Math.hypot(x - cx, y - R); // distance inside the capsule edge
+      const dst = (py * W + px) * 4;
+      let u: number;
+      const straight = Math.max(0, w - 2 * R);
+      if (x >= R && x <= w - R) u = x - R;
+      else if (x > w - R) u = straight + Math.abs(Math.atan2(y - R, x - (w - R))) * R;
+      else u = straight + Math.abs(Math.atan2(y - R, R - x)) * R;
+      const depth = Math.max(0, Math.min(1, d / band));
+      let sx = 300 + (u / band) * RAIL;
+      sx = 230 + ((((sx - 230) % 460) + 460) % 460);
+      sample(sx, RAIL0 + depth * RAIL, dst);
+      const t = Math.max(0, Math.min(1, (d - band) * res + 0.5));
+      if (t > 0) {
+        const lx = 260 + ((px * 1.3) % 400), ly = 260 + ((py * 1.3) % 400);
+        const li = (Math.floor(ly) * SW + Math.floor(lx)) * 4;
+        let lr = src[li], lg = src[li + 1], lb = src[li + 2];
+        if (fill !== undefined) {
+          const lum = (lr + lg + lb) / 3 / 30;
+          lr = Math.min(255, fr * lum); lg = Math.min(255, fg * lum); lb = Math.min(255, fb * lum);
+        }
+        o[dst] = o[dst] * (1 - t) + lr * t;
+        o[dst + 1] = o[dst + 1] * (1 - t) + lg * t;
+        o[dst + 2] = o[dst + 2] * (1 - t) + lb * t;
+      }
+      o[dst + 3] = Math.max(0, Math.min(1, d * res + 0.5)) * 255;
+    }
+  }
+  ctx.putImageData(out, 0, 0);
+  tex.refresh();
+  return key;
+}
+
 export function innerCard(scene: Phaser.Scene, x: number, y: number, w: number, h: number, o: InnerCardOpts = {}) {
   const tone = o.tone ?? "normal";
   const pill = o.shape === "pill";
+  if (pill && scene.textures.exists("ui_inner_ornate")) {
+    const img = scene.add.image(x + w / 2, y + h / 2, paintedPillTexture(scene, w, h, o.fill)).setDisplaySize(w, h);
+    if (tone === "highlight" && o.fill === undefined) img.setTint(0xfff4d6);
+    if (tone === "muted") { img.setTint(0x8a8296); img.setAlpha(0.85); }
+    if (o.alpha !== undefined) img.setAlpha(o.alpha);
+    return img as unknown as Phaser.GameObjects.NineSlice;
+  }
+  if (!pill && o.fill === undefined && scene.textures.exists("ui_inner_ornate")) {
+    // Painted ornate card: carved gold edge, amethyst corner brackets, recessed leather.
+    let s = INNER_ORNATE_SCALE;
+    s = Math.min(s, (w * 0.40) / INNER_ORNATE_CORNER, (h * 0.40) / INNER_ORNATE_CORNER);
+    const img = tiledFrame(scene, { key: "ui_inner_ornate", corner: INNER_ORNATE_CORNER, tile: 200, rail: 50 }, x, y, w, h, s);
+    if (tone === "highlight") img.setTint(0xfff4d6);
+    if (tone === "muted") { img.setTint(0x8a8296); img.setAlpha(0.85); }
+    if (o.accent !== undefined && o.accent !== 0x9b5cff && tone !== "muted") img.setTint(0xfff0c8);
+    if (o.alpha !== undefined) img.setAlpha(o.alpha);
+    return img as unknown as Phaser.GameObjects.NineSlice;
+  }
   const key = innerCardTexture(scene, o.accent ?? 0x9b5cff, tone, pill, o.fill);
   const L = INNER_CARD_SLICE;
   // shrink the corner art on small boxes so corners never overlap; pills scale corners to the height so the ends stay round
@@ -468,8 +645,6 @@ export function modal(scene: Phaser.Scene, W: number, H: number, pw: number, ph:
   const dim = scene.add.rectangle(W / 2, H / 2, W + 300, H + 300, 0x05030c, 0.72).setInteractive();
   const px = (W - pw) / 2, py = (H - ph) / 2;
   const fr = panel(scene, px, py, pw, ph, "panel");
-  // Keep the entire top medallion inside the fixed slice so it does not stretch into the title.
-  if (ph / fr.scaleY >= 238) fr.setSlices(fr.width, fr.height, 110, 110, 124, 110);
   c.add([dim, fr]);
   // Every label placed in a modal is aligned by its visible glyphs.
   const add = c.add.bind(c);

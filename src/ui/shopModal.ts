@@ -97,7 +97,7 @@ export function openShopModal(scene: Phaser.Scene, W: number, H: number, o: Opts
     const g = innerCard(scene, W / 2 - cardW / 2, ry, cardW, cardH, { tone: badge ? "highlight" : "normal" });
     content.add(g);
 
-    const fullW = cardW - 24;
+    const fullW = cardW - 48;
     const fit = (t: Phaser.GameObjects.Text, maxW: number) => {
       alignInk(t);
       const w = inkWidth(t);
