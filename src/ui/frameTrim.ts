@@ -274,187 +274,76 @@ export function addRaggedWebTrim(scene: Phaser.Scene, layer: Phaser.GameObjects.
 export function addJaggedIceTrim(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer, r: Rect) {
   const def = (scene as Phaser.Scene & { def?: { chapter?: number } }).def;
   if ((def?.chapter ?? 1) !== 2) return;
-  // stage-v18: realistic, organically blended frosted-ice & translucent crystal rim (zero tiling, zero cartoon outlines)
-  makeTrim(scene, layer, r, "ice_realistic_v18", (c, W, H) => {
-    const E = edges(W, H);
+  // stage-v18b: painted realistic frosted-ice frame. A photographic frost strip (translucent crystalline ice,
+  // white hoarfrost, irregular edges, small icicles) is laid along the weathered stone rim with soft faded ends,
+  // varied offsets and mirrored repeats so there is no visible tiling; painted frost clumps build up in the corners.
+  makeTrim(scene, layer, r, "ice_painted_v18c", (c, W, H) => {
+    if (!scene.textures.exists("frost_strip") || !scene.textures.exists("frost_corner")) return;
+    const strip = scene.textures.get("frost_strip").getSourceImage() as HTMLImageElement;
+    const corner = scene.textures.get("frost_corner").getSourceImage() as HTMLImageElement;
     const rnd = rng(20261229);
 
-    // 1. Soft atmospheric frost & rime seepage bleeding organically into the weathered stone rim
-    //    Varying opacity & width along each edge so it never reads as a uniform strip.
-    E.forEach((edge, ei) => {
-      const patches = ei % 2 === 0 ? 9 : 11;
-      for (let i = 0; i < patches; i++) {
-        const u = ((i + 0.25 + rnd() * 0.5) / patches) * edge.len;
-        const v = 3 + rnd() * 9;
-        const [px, py] = edge.at(u, v);
-        const rx = 14 + rnd() * 28;
-        const ry = 7 + rnd() * 11;
-        const g = c.createRadialGradient(px, py, 1, px, py, Math.max(rx, ry));
-        const a = 0.14 + rnd() * 0.18;
-        g.addColorStop(0, `rgba(220,245,255,${a.toFixed(3)})`);
-        g.addColorStop(0.55, `rgba(148,208,242,${(a * 0.55).toFixed(3)})`);
-        g.addColorStop(1, "rgba(85,155,205,0)");
+    // Pre-fade the strip ends so repeated pieces blend instead of butting with a hard seam.
+    const fadeKey = "frost_strip_faded_v18c";
+    if (!scene.textures.exists(fadeKey)) {
+      const t = scene.textures.createCanvas(fadeKey, strip.width, strip.height)!;
+      const tc = t.getContext();
+      tc.drawImage(strip, 0, 0);
+      tc.globalCompositeOperation = "destination-in";
+      const g = tc.createLinearGradient(0, 0, strip.width, 0);
+      g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(0.10, "rgba(0,0,0,1)");
+      g.addColorStop(0.90, "rgba(0,0,0,1)"); g.addColorStop(1, "rgba(0,0,0,0)");
+      tc.fillStyle = g; tc.fillRect(0, 0, strip.width, strip.height);
+      t.refresh();
+    }
+    const faded = scene.textures.get(fadeKey).getSourceImage() as HTMLCanvasElement;
+
+    // Stone rim is ~15 units thick. The frost band covers the rim and lets icicles hang a little inward.
+    const band = 17;
+    const aspect = faded.height / faded.width;
+    const drawEdge = (len: number, flip: boolean) => {
+      const pieceLen = band / aspect * 1.0;
+      const step = pieceLen * 0.62;
+      let i = 0;
+      for (let u = -pieceLen * 0.25; u < len + pieceLen * 0.1; u += step * (0.9 + rnd() * 0.2), i++) {
+        const scaleJ = 0.9 + rnd() * 0.22;
+        const pw = pieceLen * scaleJ, ph = band * scaleJ;
+        const off = -3 + rnd() * 3.5;
         c.save();
-        c.translate(px, py);
-        if (ei % 2 === 1) c.rotate(Math.PI / 2);
-        c.scale(1, ry / rx);
-        c.fillStyle = g;
-        c.beginPath();
-        c.arc(0, 0, rx, 0, Math.PI * 2);
-        c.fill();
+        c.globalAlpha = 0.8;
+        c.translate(u, off);
+        if ((i + (flip ? 1 : 0)) % 2 === 1) { c.translate(pw, 0); c.scale(-1, 1); }
+        c.drawImage(faded, 0, 0, pw, ph);
         c.restore();
       }
-    });
-
-    // 2. Delicate crystalline hoarfrost veins & rim frost clinging to the stone bevels (organic, irregular)
-    E.forEach((edge) => {
-      let u = 10 + rnd() * 18;
-      while (u < edge.len - 18) {
-        const segLen = 18 + rnd() * 38;
-        const endU = Math.min(edge.len - 10, u + segLen);
-        const vBase = 1.5 + rnd() * 3.5;
-        const pts: P[] = [];
-        const steps = 6;
-        for (let s = 0; s <= steps; s++) {
-          const t = s / steps;
-          const uu = u + (endU - u) * t;
-          const vv = vBase + Math.sin(t * Math.PI) * (2.5 + rnd() * 4.5) + (rnd() - 0.5) * 2;
-          pts.push(edge.at(uu, vv));
-        }
-        // Soft frosty bevel highlight
-        poly(c, pts);
-        c.strokeStyle = `rgba(218,244,255,${(0.22 + rnd() * 0.24).toFixed(2)})`;
-        c.lineWidth = 1.2 + rnd() * 1.6;
-        c.stroke();
-        // Fine crystalline glint inside
-        poly(c, pts);
-        c.strokeStyle = `rgba(248,253,255,${(0.32 + rnd() * 0.28).toFixed(2)})`;
-        c.lineWidth = 0.55;
-        c.stroke();
-
-        // Fine branching frost fractures creeping inward onto the dark stone
-        if (rnd() < 0.55) {
-          const bu = u + (endU - u) * (0.25 + rnd() * 0.5);
-          const p0 = edge.at(bu, vBase + 2);
-          const p1 = edge.at(bu + (rnd() - 0.5) * 10, vBase + 7 + rnd() * 5);
-          const p2 = edge.at(bu + (rnd() - 0.5) * 16, vBase + 11 + rnd() * 4);
-          poly(c, [p0, p1, p2]);
-          c.strokeStyle = "rgba(195,235,255,0.28)";
-          c.lineWidth = 0.65;
-          c.stroke();
-        }
-        u = endU + 14 + rnd() * 30;
-      }
-    });
-
-    // Helper: draw one realistic, translucent glass-like ice crystal / icicle (no dark cartoon outline!)
-    const drawCrystal = (base: P, angle: number, len: number, width: number, alphaMul = 1) => {
-      const ca = Math.cos(angle), sa = Math.sin(angle);
-      const nx = -sa, ny = ca;
-      const tip: P = [base[0] + ca * len, base[1] + sa * len];
-      const lBase: P = [base[0] + nx * width * 0.52, base[1] + ny * width * 0.52];
-      const rBase: P = [base[0] - nx * width * 0.48, base[1] - ny * width * 0.48];
-      const lMid: P = [base[0] + ca * len * (0.42 + rnd() * 0.14) + nx * width * 0.30, base[1] + sa * len * (0.42 + rnd() * 0.14) + ny * width * 0.30];
-      const rMid: P = [base[0] + ca * len * (0.48 + rnd() * 0.14) - nx * width * 0.24, base[1] + sa * len * (0.48 + rnd() * 0.14) - ny * width * 0.24];
-      const pts: P[] = [lBase, lMid, tip, rMid, rBase];
-
-      // Subtle cool contact shadow cast onto the stone underneath
-      c.save();
-      c.translate(0.7, 1.3);
-      poly(c, pts, true);
-      c.fillStyle = `rgba(6,18,36,${(0.32 * alphaMul).toFixed(2)})`;
-      c.fill();
-      c.restore();
-
-      // Translucent refractive ice body gradient (clear ice -> deep glacier cyan -> frosty white base)
-      const g = c.createLinearGradient(lBase[0], lBase[1], tip[0], tip[1]);
-      g.addColorStop(0, `rgba(225,246,255,${(0.68 * alphaMul).toFixed(2)})`);
-      g.addColorStop(0.38, `rgba(155,218,248,${(0.52 * alphaMul).toFixed(2)})`);
-      g.addColorStop(0.78, `rgba(96,178,225,${(0.42 * alphaMul).toFixed(2)})`);
-      g.addColorStop(1, `rgba(215,244,255,${(0.65 * alphaMul).toFixed(2)})`);
-      poly(c, pts, true);
-      c.fillStyle = g;
-      c.fill();
-
-      // Internal facet plane (gives realistic 3D crystal thickness)
-      const ridge: P = [base[0] + ca * len * 0.36 + nx * width * 0.06, base[1] + sa * len * 0.36 + ny * width * 0.06];
-      poly(c, [lBase, lMid, tip, ridge], true);
-      c.fillStyle = `rgba(240,252,255,${(0.30 * alphaMul).toFixed(2)})`;
-      c.fill();
-
-      // Crisp specular highlight along one edge (no heavy dark outline)
-      poly(c, [lBase, lMid, tip]);
-      c.strokeStyle = `rgba(248,254,255,${(0.62 * alphaMul).toFixed(2)})`;
-      c.lineWidth = 0.6;
-      c.stroke();
-
-      // Very subtle deep-ice edge on the shaded side so it reads clearly against dark stone
-      poly(c, [rBase, rMid, tip]);
-      c.strokeStyle = `rgba(42,102,148,${(0.38 * alphaMul).toFixed(2)})`;
-      c.lineWidth = 0.45;
-      c.stroke();
     };
+    // top
+    c.save(); drawEdge(W, false); c.restore();
+    // bottom (icicles point outward/down)
+    c.save(); c.translate(0, H); c.scale(1, -1); drawEdge(W, true); c.restore();
+    // left (icicles point inward to the right)
+    c.save(); c.translate(0, H); c.rotate(-Math.PI / 2); drawEdge(H, true); c.restore();
+    // right
+    c.save(); c.translate(W, 0); c.rotate(Math.PI / 2); drawEdge(H, false); c.restore();
 
-    // 3. Organic, irregular frost-ice clusters at the 4 corners (heaviest buildup, asymmetrical, natural)
-    const corners = [
-      { x: 3,     y: 3,     baseA: [0.10, 1.48, 0.72, 0.32, 1.22], sx: 1,  sy: 1  },
-      { x: W - 3, y: 3,     baseA: [3.04, 1.66, 2.38, 2.75, 1.92], sx: -1, sy: 1  },
-      { x: W - 3, y: H - 3, baseA: [3.24, 4.60, 3.92, 3.55, 4.30], sx: -1, sy: -1 },
-      { x: 3,     y: H - 3, baseA: [-0.10, 4.82, 5.52, 5.95, 5.15], sx: 1, sy: -1 },
+    // Corner frost buildup: the painted corner clump, rotated into each corner with slight size variation.
+    const cs = 44;
+    const cw = cs, ch = cs * (corner.height / corner.width);
+    const corners: [number, number, number, boolean][] = [
+      [0, 0, 0, false],
+      [W, 0, Math.PI / 2, false],
+      [W, H, Math.PI, false],
+      [0, H, -Math.PI / 2, false],
     ];
-    corners.forEach((k) => {
-      // Soft frosted corner glow blending into the stone clasp
-      const cg = c.createRadialGradient(k.x, k.y, 2, k.x, k.y, 34);
-      cg.addColorStop(0, "rgba(218,244,255,0.46)");
-      cg.addColorStop(0.5, "rgba(130,200,238,0.22)");
-      cg.addColorStop(1, "rgba(80,150,200,0)");
-      c.fillStyle = cg;
-      c.beginPath(); c.arc(k.x, k.y, 34, 0, Math.PI * 2); c.fill();
-
-      k.baseA.forEach((a, idx2) => {
-        const off = idx2 < 2 ? 2 : 5 + rnd() * 5;
-        const bx = k.x + k.sx * (idx2 === 1 ? 3 : off * 0.7);
-        const by = k.y + k.sy * (idx2 === 0 ? 3 : off * 0.7);
-        const len = (idx2 < 2 ? 16 + rnd() * 11 : 9 + rnd() * 8);
-        const wd = (idx2 < 2 ? 4.8 + rnd() * 2.2 : 3.2 + rnd() * 1.8);
-        drawCrystal([bx, by], a + (rnd() - 0.5) * 0.14, len, wd, 0.92);
-      });
-    });
-
-    // 4. Sparse, natural hanging icicles along the top rim (varied clusters with wide natural gaps — never tiled)
-    const topClusters = [0.17, 0.34, 0.65, 0.83];
-    for (const frac of topClusters) {
-      const cx = W * frac + (rnd() - 0.5) * 14;
-      const count = 2 + Math.floor(rnd() * 3);
-      for (let j = 0; j < count; j++) {
-        const x = cx + (j - (count - 1) / 2) * (4.5 + rnd() * 3.5);
-        const len = (j === 0 ? 9 + rnd() * 7 : 5 + rnd() * 6);
-        const wd = 2.6 + rnd() * 2.2;
-        drawCrystal([x, 12.5 + rnd() * 2], Math.PI / 2 + (rnd() - 0.5) * 0.12, len, wd, 0.82);
-      }
-    }
-
-    // 5. Occasional delicate frost shards tucked organically along the side rims
-    for (const side of [0, 1]) {
-      for (const frac of [0.24, 0.62, 0.81]) {
-        const y = H * frac + (rnd() - 0.5) * 18;
-        const x = side === 0 ? 4 + rnd() * 3 : W - 4 - rnd() * 3;
-        const a = side === 0 ? (0.35 + rnd() * 0.55) : (Math.PI - 0.35 - rnd() * 0.55);
-        drawCrystal([x, y], a, 7 + rnd() * 6, 2.6 + rnd() * 1.6, 0.72);
-      }
-    }
-
-    // 6. Subtle crystalline frost dust & specular pinpoints along the rim
-    E.forEach((edge) => {
-      for (let i = 0; i < 24; i++) {
-        const u = 6 + rnd() * (edge.len - 12);
-        const v = 1 + Math.pow(rnd(), 1.4) * 12;
-        const [px, py] = edge.at(u, v);
-        c.fillStyle = `rgba(240,252,255,${(0.22 + rnd() * 0.45).toFixed(2)})`;
-        c.beginPath();
-        c.arc(px, py, 0.45 + rnd() * 0.75, 0, Math.PI * 2);
-        c.fill();
-      }
+    corners.forEach(([x, y, rot], i) => {
+      const k = 0.92 + rnd() * 0.16;
+      c.save();
+      c.translate(x, y);
+      c.rotate(rot);
+      c.globalAlpha = 0.86;
+      c.drawImage(corner, -5, -5, cw * k, ch * k);
+      c.restore();
+      void i;
     });
   });
 }

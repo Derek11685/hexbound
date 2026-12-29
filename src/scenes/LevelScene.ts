@@ -255,7 +255,10 @@ export class LevelScene extends Phaser.Scene {
     const k = this.unifiedDragon ? "arena_forest" : this.isBoss ? (this.def.boss?.bg ?? (this.def.boss?.art === "boss_wyrm" ? "frost_bg" : "level_bg")) : bgKey;
     // Lower full-screen backdrop (behind the board and hero cards)
     const bg = this.add.image(W / 2, H / 2, k);
-    bg.setScale(Math.max(fullW / bg.width, H / bg.height) * 1.04);
+    // stage-v18b: overscan so the landscape still covers the whole screen while the boss intro
+    // camera pans/zooms (1.25x) or the camera shakes; never expose the flat clear colour.
+    const bgOver = Math.ceil(H * 0.3);
+    bg.setScale(Math.max((fullW + 2 * bgOver) / bg.width, (H + 2 * bgOver) / bg.height) * 1.04);
     this.lBg.add(bg);
     const lowerShade = this.add.rectangle(W / 2, H * 0.72, fullW, H * 0.62, 0x070411, 0.36);
     this.lBg.add(lowerShade);
@@ -278,7 +281,7 @@ export class LevelScene extends Phaser.Scene {
     };
     const floorFrac = floorFracByBg[arenaKey] ?? 0.86;
     const arenaImg = this.add.image(W / 2, arenaH, arenaKey).setOrigin(0.5, floorFrac);
-    const aScale = Math.max(fullW / arenaImg.width, (arenaH + 24) / (arenaImg.height * floorFrac));
+    const aScale = Math.max((fullW + 2 * bgOver) / arenaImg.width, (arenaH + bgOver + 24) / (arenaImg.height * floorFrac));
     arenaImg.setScale(aScale);
     const arenaMaskG = this.make.graphics({}, false);
     arenaMaskG.fillStyle(0xffffff).fillRect(-bx, 0, fullW, arenaH);
@@ -1111,7 +1114,10 @@ export class LevelScene extends Phaser.Scene {
     // gameplay-redesign-v3: monster feet planted solidly ON the scenic clearing floor (just above nameplate/HP row)
     // stage-v18: grounded 3D floor plane for all monsters & bosses; bosses clear WEAK/PHASE banners cleanly
     const weakY = by - 32;
-    const feetY = this.isBoss ? (weakY - 14) : (by - NPH / 2 - 8);
+    // stage-v18b: tall, narrow Frost Wyrm stand lower, just above the nameplate, in the clear gap
+    // between the WEAK badge and the phase banner, so they use more of the stage height.
+    const tallBoss = this.isBoss && ["boss_wyrm"].includes(this.def.boss?.art ?? "");
+    const feetY = this.isBoss ? (tallBoss ? by - NPH / 2 - 6 : weakY - 14) : (by - NPH / 2 - 8);
     const medallionBottom = y0 + 14;
     const stageTop = this.isBoss ? (medallionBottom + 6) : (y0 + (this.v.H >= 800 ? 26 : this.v.H >= 720 ? 20 : 16));
     const accent = (CHAPTER_STYLE[this.def.chapter ?? 1] ?? CHAPTER_STYLE[1]).accent;
@@ -1208,7 +1214,8 @@ export class LevelScene extends Phaser.Scene {
       // stage-v18: unified MonsterRig for ALL bosses (transparent cutouts, no flat backdrop) & ALL minions
       const rigId = this.isBoss ? (this.def.boss?.art ?? "boss_dragon") : this.g.enemyId;
       const texKey = this.isBoss ? rigId : (ENEMIES[rigId]?.art ?? "goblin");
-      const maxW = this.isBoss ? (W * 0.88) : (this.v.H >= 800 ? W * 0.56 : W * 0.50);
+      // stage-v18b: Widow's raised legs reach toward the booster icons; cap her width so a clear gap remains.
+      const maxW = this.isBoss ? (rigId === "boss_widow" ? W * 0.54 : W * 0.88) : (this.v.H >= 800 ? W * 0.56 : W * 0.50);
       this.rig = new MonsterRig({
         scene: this,
         parent: box,
@@ -1829,7 +1836,7 @@ export class LevelScene extends Phaser.Scene {
    * and mana bar stay crisp over the portrait. Rendered at 4x for sharp Retina output.
    */
   private ensureCardFrameOverlay(): HTMLCanvasElement {
-    const k = "ui_card_frame_overlay_v18";
+    const k = "ui_card_frame_overlay_v18b";
     if (!this.textures.exists(k)) {
       const card = this.textures.get("ui_card").getSourceImage() as HTMLImageElement;
       const SW = card.width, SH = card.height; // 420 x 631
@@ -1852,6 +1859,18 @@ export class LevelScene extends Phaser.Scene {
           }
         }
       }
+      // stage-v18b: also open the dark pockets beside the bottom nameplate and charge bar (between the
+      // side rails and the bottom rail) so the portrait shows through there instead of flat dark gaps.
+      for (let y = 519; y <= 592; y++) {
+        for (let x = 22; x <= 398; x++) {
+          const i = (y * SW + x) * 4;
+          if (d[i + 3] === 0) continue;
+          const r = d[i], g = d[i + 1], b = d[i + 2];
+          const bright = (r + g + b) / 3;
+          const goldish = r > 70 && (r - b) > 22 && g > 42;
+          if (!goldish && bright < 62) d[i + 3] = 0;
+        }
+      }
       c.putImageData(imgData, 0, 0);
       tex.refresh();
     }
@@ -1860,7 +1879,7 @@ export class LevelScene extends Phaser.Scene {
 
   private makeHeroPortrait(key: string, w: number, h: number) {
     const cw = Math.round(w), ch = Math.round(h);
-    const out = "herocard_v18_" + key + "_" + cw + "x" + ch;
+    const out = "herocard_v18b_" + key + "_" + cw + "x" + ch;
     if (!this.textures.exists(out)) {
       const R = 4;
       const tex = this.textures.createCanvas(out, cw * R, ch * R)!;
@@ -1868,7 +1887,8 @@ export class LevelScene extends Phaser.Scene {
       c.scale(R, R);
       const s = Math.min(0.3, w / (70 + 70 + 4), h / (80 + 120 + 4));
       // Full-bleed portrait clipped UNDERNEATH the gold outer rails (no dark gap on any side!)
-      const ix0 = 10 * s, ix1 = w - 10 * s, iy0 = 26 * s, iy1 = h - 18 * s;
+      // stage-v18b: portrait runs down behind the nameplate and charge bar to the inner bottom rail
+      const ix0 = 10 * s, ix1 = w - 10 * s, iy0 = 26 * s, iy1 = h - 12 * s;
       c.save();
       c.beginPath();
       c.roundRect(ix0, iy0, ix1 - ix0, iy1 - iy0, 8 * s);

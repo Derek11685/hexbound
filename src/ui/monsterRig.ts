@@ -356,7 +356,7 @@ export class MonsterRig {
       .setDisplaySize(Math.max(130, this.displayW * 1.32), Math.max(115, this.displayH * 1.08))
       .setTint(cfg.accent)
       .setBlendMode(Phaser.BlendModes.ADD)
-      .setAlpha(cfg.isBoss ? 0.14 : 0.10);
+      .setAlpha(cfg.isBoss ? 0.05 : 0.10);
 
     // 2. Grounded 3D floor-plane shadows (wide soft ambient cast shadow + tight dark foot contact occlusion)
     const shW = Math.max(82, this.displayW * (this.profile.floating ? 0.72 : 0.88));
@@ -544,7 +544,7 @@ export class MonsterRig {
       this.castShadow.setData("prevSh", shScale);
       this.contactShadow.setX(this.root.x);
       this.castShadow.setX(this.root.x);
-      this.aura.setAlpha((this.isBoss ? 0.12 : 0.08) + breath * 0.06 + Math.max(0, this.attack) * 0.18 + hitWave * 0.10);
+      this.aura.setAlpha((this.isBoss ? 0.04 : 0.08) + breath * 0.06 + Math.max(0, this.attack) * 0.18 + hitWave * 0.10);
     }
 
     // Crisp hit / freeze / attack tint feedback
