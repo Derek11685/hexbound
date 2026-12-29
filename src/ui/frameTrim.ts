@@ -274,76 +274,137 @@ export function addRaggedWebTrim(scene: Phaser.Scene, layer: Phaser.GameObjects.
 export function addJaggedIceTrim(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer, r: Rect) {
   const def = (scene as Phaser.Scene & { def?: { chapter?: number } }).def;
   if ((def?.chapter ?? 1) !== 2) return;
-  // stage-v18b: painted realistic frosted-ice frame. A photographic frost strip (translucent crystalline ice,
-  // white hoarfrost, irregular edges, small icicles) is laid along the weathered stone rim with soft faded ends,
-  // varied offsets and mirrored repeats so there is no visible tiling; painted frost clumps build up in the corners.
-  makeTrim(scene, layer, r, "ice_painted_v18c", (c, W, H) => {
-    if (!scene.textures.exists("frost_strip") || !scene.textures.exists("frost_corner")) return;
+  // stage-v18b: one seamless frosted-ice frame centred on the stone rim. The same translucent strip
+  // runs through the corners and over the corner brackets; adjacent sides crossfade at each corner.
+  makeTrim(scene, layer, r, "ice_painted_v18d", (c, W, H) => {
+    if (!scene.textures.exists("frost_strip")) return;
     const strip = scene.textures.get("frost_strip").getSourceImage() as HTMLImageElement;
-    const corner = scene.textures.get("frost_corner").getSourceImage() as HTMLImageElement;
     const rnd = rng(20261229);
-
-    // Pre-fade the strip ends so repeated pieces blend instead of butting with a hard seam.
-    const fadeKey = "frost_strip_faded_v18c";
-    if (!scene.textures.exists(fadeKey)) {
-      const t = scene.textures.createCanvas(fadeKey, strip.width, strip.height)!;
-      const tc = t.getContext();
-      tc.drawImage(strip, 0, 0);
-      tc.globalCompositeOperation = "destination-in";
-      const g = tc.createLinearGradient(0, 0, strip.width, 0);
-      g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(0.10, "rgba(0,0,0,1)");
-      g.addColorStop(0.90, "rgba(0,0,0,1)"); g.addColorStop(1, "rgba(0,0,0,0)");
-      tc.fillStyle = g; tc.fillRect(0, 0, strip.width, strip.height);
-      t.refresh();
-    }
-    const faded = scene.textures.get(fadeKey).getSourceImage() as HTMLCanvasElement;
-
-    // Stone rim is ~15 units thick. The frost band covers the rim and lets icicles hang a little inward.
-    const band = 17;
-    const aspect = faded.height / faded.width;
-    const drawEdge = (len: number, flip: boolean) => {
-      const pieceLen = band / aspect * 1.0;
-      const step = pieceLen * 0.62;
-      let i = 0;
-      for (let u = -pieceLen * 0.25; u < len + pieceLen * 0.1; u += step * (0.9 + rnd() * 0.2), i++) {
-        const scaleJ = 0.9 + rnd() * 0.22;
-        const pw = pieceLen * scaleJ, ph = band * scaleJ;
-        const off = -3 + rnd() * 3.5;
-        c.save();
-        c.globalAlpha = 0.8;
-        c.translate(u, off);
-        if ((i + (flip ? 1 : 0)) % 2 === 1) { c.translate(pw, 0); c.scale(-1, 1); }
-        c.drawImage(faded, 0, 0, pw, ph);
-        c.restore();
-      }
+    const smooth = (a: number, b: number, v: number) => {
+      const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
+      return t * t * (3 - 2 * t);
     };
-    // top
-    c.save(); drawEdge(W, false); c.restore();
-    // bottom (icicles point outward/down)
-    c.save(); c.translate(0, H); c.scale(1, -1); drawEdge(W, true); c.restore();
-    // left (icicles point inward to the right)
-    c.save(); c.translate(0, H); c.rotate(-Math.PI / 2); drawEdge(H, true); c.restore();
-    // right
-    c.save(); c.translate(W, 0); c.rotate(Math.PI / 2); drawEdge(H, false); c.restore();
+    const mk = (w: number, h: number) => {
+      const cv = document.createElement("canvas");
+      cv.width = w; cv.height = h;
+      return cv;
+    };
+    const prepare = (cornerPatch: boolean) => {
+      const cv = mk(strip.width, strip.height);
+      const tc = cv.getContext("2d")!;
+      tc.drawImage(strip, 0, 0);
+      const id = tc.getImageData(0, 0, cv.width, cv.height);
+      const d = id.data;
+      for (let y = 0; y < cv.height; y++) {
+        const v = y / cv.height;
+        const av = smooth(0, 0.07, v) * (1 - smooth(0.66, 0.75, v));
+        for (let x = 0; x < cv.width; x++) {
+          const u = (x + 0.5) / cv.width;
+          const au = cornerPatch
+            ? Math.sin(Math.PI * u) ** 2
+            : smooth(0, 0.2, u) * (1 - smooth(0.8, 1, u));
+          d[(y * cv.width + x) * 4 + 3] *= av * au;
+        }
+      }
+      tc.putImageData(id, 0, 0);
+      return cv;
+    };
+    const faded = prepare(false);
+    const patch = prepare(true);
 
-    // Corner frost buildup: the painted corner clump, rotated into each corner with slight size variation.
-    const cs = 44;
-    const cw = cs, ch = cs * (corner.height / corner.width);
-    const corners: [number, number, number, boolean][] = [
-      [0, 0, 0, false],
-      [W, 0, Math.PI / 2, false],
-      [W, H, Math.PI, false],
-      [0, H, -Math.PI / 2, false],
-    ];
-    corners.forEach(([x, y, rot], i) => {
-      const k = 0.92 + rnd() * 0.16;
-      c.save();
-      c.translate(x, y);
-      c.rotate(rot);
-      c.globalAlpha = 0.86;
-      c.drawImage(corner, -5, -5, cw * k, ch * k);
-      c.restore();
-      void i;
+    const tr = c.getTransform();
+    const CW = c.canvas.width, CH = c.canvas.height;
+    const band = 17;
+    // The painted frost occupies roughly the upper 70% of the strip; centre that visible band on the 15-unit rim.
+    const base = 7.5 - band * 0.355;
+    const pieceLen = band * strip.width / strip.height;
+
+    const sides = [0, 1, 2, 3].map((side) => {
+      const cv = mk(CW, CH);
+      const e = cv.getContext("2d")!;
+      e.setTransform(tr);
+      if (side === 1) { e.translate(W, 0); e.rotate(Math.PI / 2); }
+      else if (side === 2) { e.translate(W, H); e.rotate(Math.PI); }
+      else if (side === 3) { e.translate(0, H); e.rotate(-Math.PI / 2); }
+      const len = side % 2 === 0 ? W : H;
+
+      for (let i = 0, u = -pieceLen; u < len + pieceLen; i++) {
+        const scaleJ = 0.92 + rnd() * 0.16;
+        const pw = pieceLen * scaleJ, ph = band * scaleJ;
+        const off = base + (band - ph) * 0.355 + (rnd() - 0.5) * 1.2;
+        e.save();
+        e.globalAlpha = 0.8;
+        e.translate(u, off);
+        if ((i + side) % 2 === 1) { e.translate(pw, 0); e.scale(-1, 1); }
+        e.drawImage(faded, 0, 0, pw, ph);
+        e.restore();
+        u += pw * (0.55 + rnd() * 0.12);
+      }
+      // Extra frost buildup over each corner bracket (46 units long), fading gradually into the edge.
+      for (const end of [0, len]) {
+        const pw = 112 + rnd() * 16;
+        e.save();
+        e.globalAlpha = 0.62;
+        if (side % 2 === 1) { e.translate(end + pw / 2, base); e.scale(-1, 1); e.drawImage(patch, 0, 0, pw, band); }
+        else e.drawImage(patch, end - pw / 2, base, pw, band);
+        e.restore();
+      }
+      return e.getImageData(0, 0, CW, CH).data;
     });
+
+    const out = c.createImageData(CW, CH);
+    const o = out.data;
+    const S = tr.a;
+    for (let py = 0; py < CH; py++) {
+      const y = (py + 0.5 - tr.f) / tr.d;
+      for (let px = 0; px < CW; px++) {
+        const x = (px + 0.5 - tr.e) / S;
+        const dist = [y, W - x, H - y, x];
+        let a = 0;
+        for (let s = 1; s < 4; s++) if (dist[s] < dist[a]) a = s;
+        if (dist[a] > 22 || dist[a] < -3) continue;
+
+        // Near a corner, follow the stone frame's chamfer and crossfade the two adjacent sides.
+        const leftSide = x < W / 2, topSide = y < H / 2;
+        const cx = leftSide ? x : W - x, cy = topSide ? y : H - y;
+        const hs = topSide ? 0 : 2, vs = leftSide ? 3 : 1;
+        const chamfer = (cx + cy - 16) / Math.SQRT2;
+        const depth = Math.min(cx, cy, chamfer);
+        if (depth < -2.5) continue;
+        const edgeMask = smooth(-2.5, 0.5, depth) * (1 - smooth(15, 18, depth));
+        if (edgeMask <= 0) continue;
+
+        const idx = (py * CW + px) * 4;
+        const wh = 1 - smooth(-6, 6, cy - cx); // 1 on the horizontal side, 0 on the vertical side
+        let ar = 0, ag = 0, ab = 0, aa = 0;
+        const add = (side: number, weight: number) => {
+          if (weight <= 0.001) return;
+          let sx = x, sy = y;
+          // Shift the sample inward across the band only where the chamfer cuts the corner.
+          const shift = dist[side] - depth;
+          if (side === 0) sy -= shift;
+          else if (side === 1) sx += shift;
+          else if (side === 2) sy += shift;
+          else if (side === 3) sx -= shift;
+          const ix = Math.round(tr.e + sx * S - 0.5);
+          const iy = Math.round(tr.f + sy * tr.d - 0.5);
+          if (ix < 0 || iy < 0 || ix >= CW || iy >= CH) return;
+          const j = (iy * CW + ix) * 4;
+          const src = sides[side];
+          const al = src[j + 3] / 255 * weight;
+          ar += src[j] * al; ag += src[j + 1] * al; ab += src[j + 2] * al; aa += al;
+        };
+        add(hs, wh);
+        add(vs, 1 - wh);
+        if (aa > 0) {
+          o[idx] = ar / aa; o[idx + 1] = ag / aa; o[idx + 2] = ab / aa;
+          o[idx + 3] = Math.min(255, aa * 255 * edgeMask);
+        }
+      }
+    }
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.putImageData(out, 0, 0);
+    c.restore();
   });
 }
