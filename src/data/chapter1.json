@@ -148,6 +148,38 @@
     },
     {
       "id": 6,
+      "chapter": 1,
+      "name": "Fern Hollow",
+      "moves": 20,
+      "colors": 5,
+      "stars": [
+        11000,
+        22200,
+        26500
+      ],
+      "goals": [
+        {
+          "type": "stone"
+        },
+        {
+          "type": "collect",
+          "color": 2,
+          "count": 16
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oso..ooo",
+        "ooo..ooo",
+        "oooooooo",
+        "ooosoooo",
+        "ooo..ooo",
+        "oossoooo"
+      ],
+      "weak": 1
+    },
+    {
+      "id": 7,
       "name": "Twin Lanterns",
       "moves": 17,
       "colors": 6,
@@ -181,7 +213,7 @@
       "chapter": 1
     },
     {
-      "id": 7,
+      "id": 8,
       "chapter": 1,
       "name": "Lantern Hollow",
       "moves": 23,
@@ -208,7 +240,7 @@
       "weak": 3
     },
     {
-      "id": 8,
+      "id": 9,
       "name": "Glimmer Glade",
       "moves": 16,
       "colors": 6,
@@ -236,7 +268,7 @@
       "chapter": 1
     },
     {
-      "id": 9,
+      "id": 10,
       "chapter": 1,
       "name": "Briar Crossing",
       "moves": 26,
@@ -270,7 +302,41 @@
       "weak": 0
     },
     {
-      "id": 10,
+      "id": 11,
+      "chapter": 1,
+      "name": "Dewdrop Dell",
+      "moves": 26,
+      "colors": 5,
+      "stars": [
+        11100,
+        20800,
+        27400
+      ],
+      "goals": [
+        {
+          "type": "collect",
+          "color": 4,
+          "count": 21
+        },
+        {
+          "type": "collect",
+          "color": 2,
+          "count": 18
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        ".oooooo.",
+        "..oooo..",
+        ".oooooo.",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "weak": 0
+    },
+    {
+      "id": 12,
       "name": "Hoarfrost Hollow",
       "moves": 20,
       "colors": 6,
@@ -297,7 +363,7 @@
       "difficulty": "hard"
     },
     {
-      "id": 11,
+      "id": 13,
       "chapter": 1,
       "name": "Whispering Pines",
       "moves": 22,
@@ -324,7 +390,7 @@
       "weak": 2
     },
     {
-      "id": 12,
+      "id": 14,
       "name": "Old Stones",
       "moves": 16,
       "colors": 6,
@@ -351,7 +417,7 @@
       "chapter": 1
     },
     {
-      "id": 13,
+      "id": 15,
       "chapter": 1,
       "name": "Mossy Arch",
       "moves": 25,
@@ -383,7 +449,39 @@
       "weak": 2
     },
     {
-      "id": 14,
+      "id": 16,
+      "chapter": 1,
+      "name": "Bramble Gate",
+      "moves": 31,
+      "colors": 6,
+      "stars": [
+        11700,
+        21900,
+        27700
+      ],
+      "goals": [
+        {
+          "type": "stone"
+        },
+        {
+          "type": "collect",
+          "color": 3,
+          "count": 17
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "ooooooos",
+        "sosooooo",
+        "oooooooo",
+        "oooooooo",
+        "ooossooo",
+        "oooooooo"
+      ],
+      "weak": 2
+    },
+    {
+      "id": 17,
       "name": "Willow Ring",
       "moves": 31,
       "colors": 6,
@@ -411,7 +509,7 @@
       "chapter": 1
     },
     {
-      "id": 15,
+      "id": 18,
       "chapter": 1,
       "name": "Cinder Brook",
       "moves": 20,
@@ -438,7 +536,7 @@
       "weak": 4
     },
     {
-      "id": 16,
+      "id": 19,
       "name": "Chained Relics",
       "moves": 16,
       "colors": 6,
@@ -465,7 +563,7 @@
       "chapter": 1
     },
     {
-      "id": 17,
+      "id": 20,
       "chapter": 1,
       "name": "Foxfire Ridge",
       "moves": 23,
@@ -499,7 +597,41 @@
       "weak": 0
     },
     {
-      "id": 18,
+      "id": 21,
+      "chapter": 1,
+      "name": "Owl's Roost",
+      "moves": 23,
+      "colors": 6,
+      "stars": [
+        10200,
+        19200,
+        25200
+      ],
+      "goals": [
+        {
+          "type": "collect",
+          "color": 5,
+          "count": 23
+        },
+        {
+          "type": "collect",
+          "color": 2,
+          "count": 21
+        }
+      ],
+      "layout": [
+        "ooooooo.",
+        "oooooooo",
+        ".ooooooo",
+        "oooooooo",
+        "ooooooo.",
+        "oooooooo",
+        ".ooooooo"
+      ],
+      "weak": 0
+    },
+    {
+      "id": 22,
       "name": "Frozen Locks",
       "moves": 18,
       "colors": 6,
@@ -528,7 +660,7 @@
       "chapter": 1
     },
     {
-      "id": 19,
+      "id": 23,
       "chapter": 1,
       "name": "Oakheart Clearing",
       "moves": 28,
@@ -559,7 +691,7 @@
       "difficulty": "hard"
     },
     {
-      "id": 20,
+      "id": 24,
       "name": "Gold Rush",
       "moves": 19,
       "colors": 6,
@@ -591,7 +723,7 @@
       "chapter": 1
     },
     {
-      "id": 21,
+      "id": 25,
       "chapter": 1,
       "name": "Thornwall Pass",
       "moves": 22,
@@ -623,7 +755,39 @@
       "weak": 4
     },
     {
-      "id": 22,
+      "id": 26,
+      "chapter": 1,
+      "name": "Birchshade Bend",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        8900,
+        16200,
+        19800
+      ],
+      "goals": [
+        {
+          "type": "stone"
+        },
+        {
+          "type": "collect",
+          "color": 5,
+          "count": 18
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oo.oo.oo",
+        "sooooooo",
+        "oooossoo",
+        "oo.so.os",
+        "ooooooso",
+        "ooooooos"
+      ],
+      "weak": 4
+    },
+    {
+      "id": 27,
       "name": "Crumbling Bridge",
       "moves": 18,
       "colors": 6,
@@ -649,7 +813,7 @@
       "chapter": 1
     },
     {
-      "id": 23,
+      "id": 28,
       "chapter": 1,
       "name": "Twilight Thicket",
       "moves": 25,
@@ -676,7 +840,7 @@
       "weak": 0
     },
     {
-      "id": 24,
+      "id": 29,
       "name": "Lantern Maze",
       "moves": 19,
       "colors": 6,
@@ -702,7 +866,7 @@
       "chapter": 1
     },
     {
-      "id": 25,
+      "id": 30,
       "chapter": 1,
       "name": "Amber Canopy",
       "moves": 22,
@@ -737,7 +901,41 @@
       "difficulty": "hard"
     },
     {
-      "id": 26,
+      "id": 31,
+      "chapter": 1,
+      "name": "Firefly Fen",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        10300,
+        19000,
+        23600
+      ],
+      "goals": [
+        {
+          "type": "collect",
+          "color": 1,
+          "count": 26
+        },
+        {
+          "type": "collect",
+          "color": 4,
+          "count": 23
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        ".oooooo.",
+        ".oooooo.",
+        "..oooo..",
+        ".oooooo.",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "weak": 2
+    },
+    {
+      "id": 32,
       "name": "Thorned Gate",
       "moves": 16,
       "colors": 6,
@@ -766,7 +964,7 @@
       "chapter": 1
     },
     {
-      "id": 27,
+      "id": 33,
       "chapter": 1,
       "name": "Rootbound Trail",
       "moves": 23,
@@ -796,7 +994,7 @@
       "weak": 4
     },
     {
-      "id": 28,
+      "id": 34,
       "name": "Hourglass",
       "moves": 28,
       "colors": 6,
@@ -829,7 +1027,7 @@
       "chapter": 1
     },
     {
-      "id": 29,
+      "id": 35,
       "chapter": 1,
       "name": "Sparkstone Dell",
       "moves": 28,
@@ -862,7 +1060,39 @@
       "difficulty": "super"
     },
     {
-      "id": 30,
+      "id": 36,
+      "chapter": 1,
+      "name": "Staghorn Grove",
+      "moves": 28,
+      "colors": 6,
+      "stars": [
+        11700,
+        21300,
+        29000
+      ],
+      "goals": [
+        {
+          "type": "stone"
+        },
+        {
+          "type": "collect",
+          "color": 1,
+          "count": 20
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "ooo..soo",
+        "ooo..sso",
+        "oossoooo",
+        "ososoooo",
+        "ooo..soo",
+        "oooooooo"
+      ],
+      "weak": 0
+    },
+    {
+      "id": 37,
       "name": "Frost Spiral",
       "moves": 18,
       "colors": 6,
@@ -888,7 +1118,7 @@
       "chapter": 1
     },
     {
-      "id": 31,
+      "id": 38,
       "chapter": 1,
       "name": "Moonlit Bramble",
       "moves": 22,
@@ -915,7 +1145,7 @@
       "weak": 2
     },
     {
-      "id": 32,
+      "id": 39,
       "name": "Rubble Field",
       "moves": 16,
       "colors": 6,
@@ -941,7 +1171,33 @@
       "chapter": 1
     },
     {
-      "id": 33,
+      "id": 40,
+      "name": "Hollow Oak",
+      "moves": 25,
+      "colors": 6,
+      "stars": [
+        8800,
+        19400,
+        25400
+      ],
+      "goals": [
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "SoSooSoS",
+        "oooooooo",
+        "oSoSSoSo",
+        "oooooooo",
+        "SooSSooS",
+        "oooooooo"
+      ],
+      "chapter": 1
+    },
+    {
+      "id": 41,
       "chapter": 1,
       "name": "Ashen Clearing",
       "moves": 25,
@@ -975,7 +1231,7 @@
       "weak": 4
     },
     {
-      "id": 34,
+      "id": 42,
       "name": "Moonlit Vault",
       "moves": 16,
       "colors": 6,
@@ -1010,7 +1266,7 @@
       "difficulty": "hard"
     },
     {
-      "id": 35,
+      "id": 43,
       "chapter": 1,
       "name": "Wildfire Bend",
       "moves": 20,
@@ -1040,7 +1296,37 @@
       "weak": 0
     },
     {
-      "id": 36,
+      "id": 44,
+      "chapter": 1,
+      "name": "Raven's Perch",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        10000,
+        20200,
+        24600
+      ],
+      "goals": [
+        {
+          "type": "chain"
+        },
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "ooicoooo",
+        "oicoocoo",
+        "ioooocoi",
+        "ooocoooo",
+        "oooooooc",
+        "ocooooci",
+        "ccoooooo"
+      ],
+      "weak": 0
+    },
+    {
+      "id": 45,
       "name": "Dragon's Gate",
       "moves": 16,
       "colors": 6,
@@ -1072,7 +1358,7 @@
       "chapter": 1
     },
     {
-      "id": 37,
+      "id": 46,
       "chapter": 1,
       "name": "Elder Grove",
       "moves": 23,
@@ -1104,7 +1390,7 @@
       "weak": 2
     },
     {
-      "id": 38,
+      "id": 47,
       "chapter": 1,
       "name": "Shattered Cairn",
       "moves": 28,
@@ -1139,7 +1425,41 @@
       "difficulty": "super"
     },
     {
-      "id": 39,
+      "id": 48,
+      "chapter": 1,
+      "name": "Ashfall Path",
+      "moves": 28,
+      "colors": 6,
+      "stars": [
+        12300,
+        23700,
+        28500
+      ],
+      "goals": [
+        {
+          "type": "collect",
+          "color": 2,
+          "count": 30
+        },
+        {
+          "type": "collect",
+          "color": 5,
+          "count": 27
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        ".oooooo.",
+        ".oooooo.",
+        "..oooo..",
+        ".oooooo.",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "weak": 3
+    },
+    {
+      "id": 49,
       "chapter": 1,
       "name": "Dragon's Shadow",
       "moves": 24,
@@ -1171,7 +1491,7 @@
       "weak": 4
     },
     {
-      "id": 40,
+      "id": 50,
       "name": "The Shadow Dragon",
       "moves": 25,
       "colors": 6,

@@ -3,7 +3,7 @@
   "name": "Frostfang Peaks",
   "levels": [
     {
-      "id": 41,
+      "id": 51,
       "chapter": 2,
       "name": "Shadow's Edge",
       "moves": 17,
@@ -31,7 +31,7 @@
       "tutorial": "corrupt"
     },
     {
-      "id": 42,
+      "id": 52,
       "chapter": 2,
       "name": "Frozen Hollow",
       "moves": 18,
@@ -61,7 +61,7 @@
       "weak": 0
     },
     {
-      "id": 43,
+      "id": 53,
       "chapter": 2,
       "name": "Rimeback Trail",
       "moves": 19,
@@ -90,7 +90,7 @@
       "weak": 0
     },
     {
-      "id": 44,
+      "id": 54,
       "chapter": 2,
       "name": "Twin Gates",
       "moves": 16,
@@ -141,7 +141,7 @@
       "tutorial": "portal"
     },
     {
-      "id": 45,
+      "id": 55,
       "chapter": 2,
       "name": "Glacier Step",
       "moves": 20,
@@ -168,7 +168,34 @@
       "weak": 1
     },
     {
-      "id": 46,
+      "id": 56,
+      "chapter": 2,
+      "name": "Snowhare Trail",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        9500,
+        17900,
+        22600
+      ],
+      "goals": [
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "oooioooo",
+        "ooooooio",
+        ".ioooio.",
+        "oooIooIo",
+        "oooooooo",
+        "ooooooIo",
+        "oio..Ioi"
+      ],
+      "weak": 1
+    },
+    {
+      "id": 57,
       "chapter": 2,
       "name": "Wraith Mire",
       "moves": 18,
@@ -207,7 +234,7 @@
       ]
     },
     {
-      "id": 47,
+      "id": 58,
       "chapter": 2,
       "name": "Rimefrost Arch",
       "moves": 23,
@@ -237,7 +264,7 @@
       "weak": 3
     },
     {
-      "id": 48,
+      "id": 59,
       "chapter": 2,
       "name": "Glacier Steps",
       "moves": 16,
@@ -267,7 +294,7 @@
       "weak": 0
     },
     {
-      "id": 49,
+      "id": 60,
       "chapter": 2,
       "name": "Icicle Span",
       "moves": 26,
@@ -297,7 +324,37 @@
       "weak": 5
     },
     {
-      "id": 50,
+      "id": 61,
+      "chapter": 2,
+      "name": "Icefall Ledge",
+      "moves": 26,
+      "colors": 6,
+      "stars": [
+        10800,
+        19700,
+        23600
+      ],
+      "goals": [
+        {
+          "type": "chain"
+        },
+        {
+          "type": "corrupt"
+        }
+      ],
+      "layout": [
+        "..oocc..",
+        "oooooooc",
+        "ooocxcxo",
+        "ooocoooo",
+        "ooooocoo",
+        "oooooooo",
+        "..oooo.."
+      ],
+      "weak": 5
+    },
+    {
+      "id": 62,
       "chapter": 2,
       "name": "Ticking Ice",
       "moves": 20,
@@ -332,7 +389,7 @@
       "difficulty": "hard"
     },
     {
-      "id": 51,
+      "id": 63,
       "chapter": 2,
       "name": "Snowdrift Pass",
       "moves": 22,
@@ -364,7 +421,7 @@
       "weak": 1
     },
     {
-      "id": 52,
+      "id": 64,
       "chapter": 2,
       "name": "Howling Pass",
       "moves": 16,
@@ -403,7 +460,7 @@
       }
     },
     {
-      "id": 53,
+      "id": 65,
       "chapter": 2,
       "name": "Shiver Peak",
       "moves": 25,
@@ -430,7 +487,34 @@
       "weak": 3
     },
     {
-      "id": 54,
+      "id": 66,
+      "chapter": 2,
+      "name": "Frostpine Hollow",
+      "moves": 25,
+      "colors": 6,
+      "stars": [
+        9900,
+        18600,
+        24200
+      ],
+      "goals": [
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "oooioioo",
+        "oooooIoo",
+        "iooooooo",
+        "ooooooio",
+        "oIoioooo",
+        ".ooIoII."
+      ],
+      "weak": 3
+    },
+    {
+      "id": 67,
       "chapter": 2,
       "name": "Shattered Vault",
       "moves": 18,
@@ -460,7 +544,7 @@
       "weak": 0
     },
     {
-      "id": 55,
+      "id": 68,
       "chapter": 2,
       "name": "Crystalline Ledge",
       "moves": 20,
@@ -490,7 +574,7 @@
       "weak": 5
     },
     {
-      "id": 56,
+      "id": 69,
       "chapter": 2,
       "name": "Mirror Lake",
       "moves": 16,
@@ -539,7 +623,7 @@
       ]
     },
     {
-      "id": 57,
+      "id": 70,
       "chapter": 2,
       "name": "Boreal Chasm",
       "moves": 23,
@@ -569,7 +653,37 @@
       "weak": 1
     },
     {
-      "id": 58,
+      "id": 71,
+      "chapter": 2,
+      "name": "Blue Ice Cave",
+      "moves": 23,
+      "colors": 6,
+      "stars": [
+        9000,
+        18800,
+        23400
+      ],
+      "goals": [
+        {
+          "type": "chain"
+        },
+        {
+          "type": "corrupt"
+        }
+      ],
+      "layout": [
+        "ooooooco",
+        "oococcoc",
+        "oocooooo",
+        "ocxocxoo",
+        "oooooxoo",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "weak": 1
+    },
+    {
+      "id": 72,
       "chapter": 2,
       "name": "Bombardier's Den",
       "moves": 18,
@@ -601,7 +715,7 @@
       }
     },
     {
-      "id": 59,
+      "id": 73,
       "chapter": 2,
       "name": "Frozen Tarn",
       "moves": 28,
@@ -634,7 +748,7 @@
       "difficulty": "hard"
     },
     {
-      "id": 60,
+      "id": 74,
       "chapter": 2,
       "name": "Creeping Dark",
       "moves": 16,
@@ -666,7 +780,7 @@
       "weak": 0
     },
     {
-      "id": 61,
+      "id": 75,
       "chapter": 2,
       "name": "Frostbite Ridge",
       "moves": 22,
@@ -715,7 +829,56 @@
       ]
     },
     {
-      "id": 62,
+      "id": 76,
+      "chapter": 2,
+      "name": "Sleet Ridge",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        11600,
+        21100,
+        25300
+      ],
+      "goals": [
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "oooooooi",
+        "oIiIoooo",
+        "o.oooI.o",
+        "ooooiooo",
+        "o.ooIo.I",
+        "ooooIooi",
+        "Iooiiooo"
+      ],
+      "weak": 5,
+      "portals": [
+        [
+          [
+            1,
+            1
+          ],
+          [
+            6,
+            5
+          ]
+        ],
+        [
+          [
+            6,
+            1
+          ],
+          [
+            1,
+            5
+          ]
+        ]
+      ]
+    },
+    {
+      "id": 77,
       "chapter": 2,
       "name": "Rune Labyrinth",
       "moves": 16,
@@ -757,7 +920,7 @@
       ]
     },
     {
-      "id": 63,
+      "id": 78,
       "chapter": 2,
       "name": "Hailstone Gate",
       "moves": 25,
@@ -787,7 +950,7 @@
       "weak": 1
     },
     {
-      "id": 64,
+      "id": 79,
       "chapter": 2,
       "name": "Avalanche",
       "moves": 16,
@@ -820,7 +983,7 @@
       }
     },
     {
-      "id": 65,
+      "id": 80,
       "chapter": 2,
       "name": "Permafrost Hall",
       "moves": 22,
@@ -851,7 +1014,37 @@
       "difficulty": "hard"
     },
     {
-      "id": 66,
+      "id": 81,
+      "chapter": 2,
+      "name": "Windward Pass",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        9400,
+        17200,
+        21800
+      ],
+      "goals": [
+        {
+          "type": "chain"
+        },
+        {
+          "type": "corrupt"
+        }
+      ],
+      "layout": [
+        ".occooo.",
+        "oocooooc",
+        "co....oc",
+        "xooxoooc",
+        "oooooooo",
+        "ooooooxc",
+        "cooooooo"
+      ],
+      "weak": 3
+    },
+    {
+      "id": 82,
       "chapter": 2,
       "name": "Frostfang Bridge",
       "moves": 20,
@@ -881,7 +1074,7 @@
       "weak": 0
     },
     {
-      "id": 67,
+      "id": 83,
       "chapter": 2,
       "name": "Whiteout Trail",
       "moves": 23,
@@ -913,7 +1106,7 @@
       "weak": 5
     },
     {
-      "id": 68,
+      "id": 84,
       "chapter": 2,
       "name": "Starfall Basin",
       "moves": 16,
@@ -969,7 +1162,7 @@
       ]
     },
     {
-      "id": 69,
+      "id": 85,
       "chapter": 2,
       "name": "Shattered Spire",
       "moves": 28,
@@ -1019,7 +1212,56 @@
       ]
     },
     {
-      "id": 70,
+      "id": 86,
+      "chapter": 2,
+      "name": "Crystal Hollow",
+      "moves": 28,
+      "colors": 6,
+      "stars": [
+        13300,
+        25400,
+        31100
+      ],
+      "goals": [
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "oooooooi",
+        "ooIoiIoo",
+        ".ooooio.",
+        "ooIIoooo",
+        "Iooooioo",
+        "iooIooio",
+        "ooI..oIo"
+      ],
+      "weak": 1,
+      "portals": [
+        [
+          [
+            1,
+            1
+          ],
+          [
+            6,
+            5
+          ]
+        ],
+        [
+          [
+            6,
+            1
+          ],
+          [
+            1,
+            5
+          ]
+        ]
+      ]
+    },
+    {
+      "id": 87,
       "chapter": 2,
       "name": "Hollow Crown",
       "moves": 18,
@@ -1057,7 +1299,7 @@
       }
     },
     {
-      "id": 71,
+      "id": 88,
       "chapter": 2,
       "name": "Winter's Breath",
       "moves": 22,
@@ -1087,7 +1329,7 @@
       "weak": 3
     },
     {
-      "id": 72,
+      "id": 89,
       "chapter": 2,
       "name": "Night of Wraiths",
       "moves": 16,
@@ -1126,7 +1368,46 @@
       ]
     },
     {
-      "id": 73,
+      "id": 90,
+      "chapter": 2,
+      "name": "Snowbound Cairn",
+      "moves": 25,
+      "colors": 6,
+      "stars": [
+        7800,
+        14700,
+        20900
+      ],
+      "goals": [
+        {
+          "type": "corrupt"
+        }
+      ],
+      "layout": [
+        "oxooooxo",
+        "oooooooo",
+        "oooxxooo",
+        "oooooooo",
+        "xoooooox",
+        "oooooooo",
+        "oooooooo"
+      ],
+      "weak": 0,
+      "portals": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            7,
+            0
+          ]
+        ]
+      ]
+    },
+    {
+      "id": 91,
       "chapter": 2,
       "name": "Avalanche Shelf",
       "moves": 25,
@@ -1156,7 +1437,7 @@
       "weak": 5
     },
     {
-      "id": 74,
+      "id": 92,
       "chapter": 2,
       "name": "Wyrm's Approach",
       "moves": 17,
@@ -1195,7 +1476,7 @@
       "difficulty": "hard"
     },
     {
-      "id": 75,
+      "id": 93,
       "chapter": 2,
       "name": "Glacial Maw",
       "moves": 20,
@@ -1227,7 +1508,39 @@
       "weak": 1
     },
     {
-      "id": 76,
+      "id": 94,
+      "chapter": 2,
+      "name": "Frozen Watch",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        12800,
+        23200,
+        27300
+      ],
+      "goals": [
+        {
+          "type": "stone"
+        },
+        {
+          "type": "collect",
+          "color": 5,
+          "count": 28
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oso..oos",
+        "ooo..soo",
+        "soosooso",
+        "ooosoooo",
+        "oos..oso",
+        "osoooooo"
+      ],
+      "weak": 1
+    },
+    {
+      "id": 95,
       "chapter": 2,
       "name": "Glacier Throne",
       "moves": 16,
@@ -1285,7 +1598,7 @@
       }
     },
     {
-      "id": 77,
+      "id": 96,
       "chapter": 2,
       "name": "Hoarfrost Vault",
       "moves": 23,
@@ -1334,7 +1647,7 @@
       ]
     },
     {
-      "id": 78,
+      "id": 97,
       "chapter": 2,
       "name": "Tundra Crown",
       "moves": 28,
@@ -1365,7 +1678,37 @@
       "difficulty": "super"
     },
     {
-      "id": 79,
+      "id": 98,
+      "chapter": 2,
+      "name": "Wyrm's Ledge",
+      "moves": 28,
+      "colors": 6,
+      "stars": [
+        11000,
+        20800,
+        25500
+      ],
+      "goals": [
+        {
+          "type": "chain"
+        },
+        {
+          "type": "corrupt"
+        }
+      ],
+      "layout": [
+        ".oococc.",
+        "oocoocoo",
+        "oc....oo",
+        "ooooooco",
+        "oooxoxoo",
+        "ooocxoxo",
+        "ooooccoc"
+      ],
+      "weak": 4
+    },
+    {
+      "id": 99,
       "chapter": 2,
       "name": "Wyrm's Approach",
       "moves": 24,
@@ -1414,7 +1757,7 @@
       ]
     },
     {
-      "id": 80,
+      "id": 100,
       "chapter": 2,
       "name": "The Frost Wyrm",
       "moves": 34,

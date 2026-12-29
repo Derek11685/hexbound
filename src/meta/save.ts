@@ -1,6 +1,7 @@
 // Local progress. Small and versioned so it can later sync to a cloud save (Game Center / account).
 // v0.6.2: every save is written to localStorage AND mirrored to IndexedDB. On startup both copies are read and the
 // newer one (by savedAt) wins; the other copy is repaired. Old saves without savedAt still load unchanged.
+import { LEVELS_PER_CHAPTER, TOTAL_LEVELS, mapLevel40to50 } from "./levels";
 export interface SaveData {
   v: 1; stars: Record<number, number>; best: Record<number, number>; unlocked: number;
   sfx: boolean; music: boolean; seenTutorials: string[];
@@ -10,7 +11,7 @@ export interface SaveData {
   party?: number[];
   /** v0.8: relics whose one-time gold has been collected */
   relicsClaimed?: string[];
-  /** v0.9: levels per chapter (40). Saves without this (or < 40) are migrated from 21 levels/chapter. */
+  /** Levels per chapter the save was written with (50 now). Missing or < 40: from 21 levels/chapter; 40: from 40. */
   lpc?: number;
   /** v0.9: Royal Match style lives system (5 max, 30 min regen) */
   lives?: number;
@@ -23,11 +24,11 @@ const KEY = "hexbound.save.v1";
 const ECON_KEY = "hexbound.economy.v1"; // booster inventory lives beside the save; backed up with it
 function freshSave(): SaveData {
   const reduced = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  return { shake: reduced ? "off" : "low", musicVol: 0.8, sfxVol: 1, v: 1, stars: {}, best: {}, unlocked: 1, sfx: true, music: true, seenTutorials: [], gold: 0, xp: 0, heroLevels: [1, 1, 1, 1], party: [0, 1, 2], relicsClaimed: [], chests: [], daily: { date: "", done: false }, chapter: 1, starter: false, lpc: 40, lives: 5, livesAt: Date.now(), unlimitedLivesUntil: 0, betaUnlimitedLives: false };
+  return { shake: reduced ? "off" : "low", musicVol: 0.8, sfxVol: 1, v: 1, stars: {}, best: {}, unlocked: 1, sfx: true, music: true, seenTutorials: [], gold: 0, xp: 0, heroLevels: [1, 1, 1, 1], party: [0, 1, 2], relicsClaimed: [], chests: [], daily: { date: "", done: false }, chapter: 1, starter: false, lpc: LEVELS_PER_CHAPTER, lives: 5, livesAt: Date.now(), unlimitedLivesUntil: 0, betaUnlimitedLives: false };
 }
 function parseSave(raw: string | null): SaveData | null {
   if (!raw) return null;
-  try { const j = JSON.parse(raw); if (!j || typeof j !== "object" || Array.isArray(j)) return null; return migrate({ ...freshSave(), ...j }); } catch { return null; }
+  try { const j = JSON.parse(raw); if (!j || typeof j !== "object" || Array.isArray(j)) return null; return migrate({ ...freshSave(), ...j, lpc: j.lpc }); } catch { return null; } // a missing lpc stays missing so old layouts migrate
 }
 /** Map a pre-v0.9 level ID (21 levels/chapter, 1..168) cleanly onto the v0.9 40-level/chapter layout (1..320). */
 export function mapOldLevelId(oldId: number): number {
@@ -40,7 +41,7 @@ export function mapOldLevelId(oldId: number): number {
   return ch * 40 + mappedLocal;
 }
 
-/** v0.9 save migration: 21->40 levels/chapter (preserving every beaten chapter, boss, star, relic, Valka & gold), 4 hero levels, valid party, lives. */
+/** Save migration: 21->40->50 levels/chapter (preserving every beaten chapter, boss, star, relic, Valka & gold), 4 hero levels, valid party, lives. */
 export const HERO_COUNT = 4;
 export function migrate(s: SaveData): SaveData {
   // 1) Migrate 21-level/chapter progress -> 40-level/chapter (idempotent via s.lpc === 40)
@@ -92,12 +93,48 @@ export function migrate(s: SaveData): SaveData {
     s.lpc = 40;
   }
 
+  // 1b) v0.10.9: migrate 40-level/chapter progress -> 50-level/chapter (idempotent via s.lpc === 50).
+  // Every existing level keeps its content and moves to its new slot (see local40to50); the 10 new levels per
+  // chapter are inserted between them. Stars/bests follow their level, beaten bosses stay beaten, and a completed
+  // chapter stays completed (unlocked lands on the same level, or on the first level of the next chapter).
+  if (!s.lpc || s.lpc < LEVELS_PER_CHAPTER) {
+    const oldStars = s.stars ?? {};
+    const oldBest = s.best ?? {};
+    const oldUnlocked = typeof s.unlocked === "number" && s.unlocked >= 1 ? Math.floor(s.unlocked) : 1;
+    const remap = (src: Record<number, number>, cap: number) => {
+      const out: Record<number, number> = {};
+      for (const [k, v] of Object.entries(src)) {
+        const oid = Number(k);
+        if (!Number.isFinite(oid) || oid < 1 || typeof v !== "number" || v <= 0) continue;
+        const nid = mapLevel40to50(oid);
+        out[nid] = Math.max(out[nid] ?? 0, Math.min(cap, Math.floor(v)));
+      }
+      return out;
+    };
+    s.stars = remap(oldStars, 3);
+    s.best = remap(oldBest, Infinity);
+    let newUnlocked: number;
+    if (oldUnlocked > 320) newUnlocked = TOTAL_LEVELS + 1;
+    else if ((oldUnlocked - 1) % 40 === 0) newUnlocked = Math.floor((oldUnlocked - 1) / 40) * LEVELS_PER_CHAPTER + 1; // start of a chapter stays its start
+    else newUnlocked = mapLevel40to50(oldUnlocked);
+    // Every previously beaten chapter boss stays beaten and keeps the next chapter open.
+    for (let ch = 1; ch <= 8; ch++) {
+      const oldBoss = ch * 40, newBoss = ch * LEVELS_PER_CHAPTER;
+      if (oldUnlocked > oldBoss || (oldStars[oldBoss] ?? 0) > 0) {
+        if (!s.stars[newBoss]) s.stars[newBoss] = Math.max(1, oldStars[oldBoss] ?? 1);
+        if (newUnlocked <= newBoss) newUnlocked = newBoss + 1;
+      }
+    }
+    s.unlocked = newUnlocked;
+    s.lpc = LEVELS_PER_CHAPTER;
+  }
+
   // 2) Hero levels & active 3-hero party (Valka unlocks once Morwenna at level 200 has fallen)
   const hl = Array.isArray(s.heroLevels) ? s.heroLevels.map((n) => (typeof n === "number" && n >= 1 ? Math.floor(n) : 1)) : [];
   while (hl.length < HERO_COUNT) hl.push(1);
   s.heroLevels = hl;
   const p = Array.isArray(s.party) ? s.party.filter((n, i, a) => Number.isInteger(n) && n >= 0 && n < HERO_COUNT && a.indexOf(n) === i) : [];
-  const valka = (s.unlocked ?? 1) > 200 || ((s.stars ?? {})[200] ?? 0) > 0;
+  const valka = (s.unlocked ?? 1) > 5 * LEVELS_PER_CHAPTER || ((s.stars ?? {})[5 * LEVELS_PER_CHAPTER] ?? 0) > 0;
   const q = valka ? p : p.filter((n) => n !== 3);
   s.party = q.length === 3 ? q : [0, 1, 2];
   if (!Array.isArray(s.relicsClaimed)) s.relicsClaimed = [];
@@ -242,7 +279,7 @@ export async function initStorage(): Promise<void> {
     if (idb === undefined || saveStatus.ready) { saveStatus.ready = true; return; }
     const lsRaw = lsGet(KEY);
     const ls = parseSave(lsRaw);
-    const idbSave = idb && idb.save && typeof idb.save === "object" ? { ...freshSave(), ...idb.save } : null;
+    const idbSave = idb && idb.save && typeof idb.save === "object" ? { ...freshSave(), ...idb.save, lpc: idb.save.lpc } : null;
     const lsT = ls ? (ls.savedAt ?? 0) : -1;
     const idbT = idbSave ? (idb!.savedAt ?? idbSave.savedAt ?? 0) : -1;
     if (idbSave && idbT > lsT) {
@@ -296,7 +333,7 @@ export function parseSaveCode(code: string): { ok: true; data: RestoreData } | {
   if (raw.stars !== undefined && !isNumMap(raw.stars)) return { ok: false, error: "The backup's level data is damaged." };
   if (raw.best !== undefined && !isNumMap(raw.best)) return { ok: false, error: "The backup's level data is damaged." };
   if (raw.heroLevels !== undefined && !(Array.isArray(raw.heroLevels) && raw.heroLevels.every((n: unknown) => typeof n === "number"))) return { ok: false, error: "The backup's hero data is damaged." };
-  const clean: SaveData = migrate({ ...freshSave(), ...raw, v: 1 });
+  const clean: SaveData = migrate({ ...freshSave(), ...raw, v: 1, lpc: raw.lpc });
   clean.unlocked = Math.floor(clean.unlocked);
   return { ok: true, data: { save: clean, economy: isObj(economy) ? economy : null } };
 }

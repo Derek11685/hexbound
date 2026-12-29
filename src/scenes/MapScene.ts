@@ -46,6 +46,7 @@ export class MapScene extends Phaser.Scene {
   private layeredMap: LayeredMapHandle | null = null;
   private roadAt: ((L: number) => Phaser.Math.Vector2) | null = null;
   private nodeLen: number[] = [];
+  private nodeScale = 1;
   private goldText!: Phaser.GameObjects.Text;
   private goldCoin?: Phaser.GameObjects.Image;
   private livesText?: Phaser.GameObjects.Text;
@@ -159,26 +160,30 @@ export class MapScene extends Phaser.Scene {
       }
       return best;
     };
-    // v0.9.0: the 40 level nodes sit at the exact nodePoints from roads_v090.json, snapped onto the traced centerline
-    // so every node is dead-centre on the painted road (the supplied points are within a few px of it).
+    // v0.10.9: 50 level nodes spaced evenly by arc length along the traced centerline, between the old first node
+    // (road start) and the old last node (boss arena), so every node stays dead-centre on the painted road and the
+    // start and boss keep their painted spots.
     const nodeSrc = CHAPTER_NODES[ch.id];
+    const oldNodes: Phaser.Math.Vector2[] = layeredNodePts && layeredNodePts.length > 1 ? layeredNodePts : (nodeSrc ?? []).map(toWorld);
     this.nodeLen = [];
-    if (layeredNodePts && layeredNodePts.length === n) {
-      for (const q of layeredNodePts) {
-        const pr = lenOf(q);
-        this.nodeLen.push(pr.L);
-        pts.push(atLen(pr.L));
-      }
-    } else if (nodeSrc && nodeSrc.length === n) {
-      for (const np of nodeSrc) {
-        const q = toWorld(np); // bg.x already includes the sideways shift
-        const pr = lenOf(q);
-        this.nodeLen.push(pr.L);
-        pts.push(atLen(pr.L));
-      }
-    } else {
-      for (let i = 0; i < n; i++) { const L = (total * i) / (n - 1); this.nodeLen.push(L); pts.push(atLen(L)); }
+    const L0 = oldNodes.length > 1 ? lenOf(oldNodes[0]).L : 0;
+    const L1 = oldNodes.length > 1 ? lenOf(oldNodes[oldNodes.length - 1]).L : total;
+    // The boss portrait, its stars and BOSS ribbon reach well below the boss node, so the node before the boss keeps at
+    // least the gap the 40-level map had there; the other nodes share the remaining road evenly.
+    const oldPrevBoss = oldNodes.length > 2 ? lenOf(oldNodes[oldNodes.length - 2]).L : L1 - (L1 - L0) / Math.max(1, n - 1);
+    const bossGap = Math.max(L1 - oldPrevBoss, (L1 - L0) / Math.max(1, n - 1));
+    const LEnd = L1 - bossGap;
+    for (let i = 0; i < n; i++) {
+      const L = i === n - 1 ? L1 : L0 + ((LEnd - L0) * i) / Math.max(1, n - 2);
+      this.nodeLen.push(L); pts.push(atLen(L));
     }
+    // 50 nodes sit closer together than 40 did: shrink markers only if neighbours would otherwise crowd.
+    let minGap = Infinity;
+    for (let i = 1; i < pts.length; i++) minGap = Math.min(minGap, Phaser.Math.Distance.Between(pts[i - 1].x, pts[i - 1].y, pts[i].x, pts[i].y));
+    const lastGap = pts.length > 1 ? Phaser.Math.Distance.Between(pts[pts.length - 1].x, pts[pts.length - 1].y, pts[pts.length - 2].x, pts[pts.length - 2].y) : Infinity;
+    // regular neighbours need ~80px to keep stars clear
+    this.nodeScale = Math.max(0.72, Math.min(1, minGap / 80));
+    const ns = this.nodeScale;
     // v0.7.4: remember the road so the marker can walk along it (not a straight/arced shortcut) between nodes
     this.roadAt = atLen;
     // v0.8: no glow line any more - a dotted trail along the painted road; dots up to the current level glow gold
@@ -190,7 +195,7 @@ export class MapScene extends Phaser.Scene {
     const litTo = curIdx0 >= 0 ? this.nodeLen[curIdx0] : 0;
     for (let L = 0; L <= total + 0.1; L += 17) {
       const p = atLen(L);
-      if (pts.some((q, qi) => Math.hypot(q.x - p.x, q.y - p.y) < (qi === n - 1 ? 44 : 29))) continue; // never under a node
+      if (pts.some((q, qi) => Math.hypot(q.x - p.x, q.y - p.y) < (qi === n - 1 ? 44 : 29) * ns)) continue; // never under a node
       const nyDot = p.y / WH;
       if (ldef?.archBands?.some(([y0, y1]) => nyDot >= y0 && nyDot <= y1)) continue; // pass cleanly under painted arches
       const glow = this.add.image(p.x, p.y, "glow").setDisplaySize(20, 20).setTint(0xffc94a).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setDepth(10);
@@ -206,13 +211,19 @@ export class MapScene extends Phaser.Scene {
 
     // star chests beside the road
     for (const cdef of CHESTS.filter((c) => c.chapter === this.chapter)) {
-      const idx = LEVELS.findIndex((l) => l.id === cdef.at); if (idx < 0) continue;
+      // cdef.at is the chest's anchor in the 40-level layout; anchor it on that old node's road position so every
+      // chest keeps the spot it had before the 50-level respacing.
+      const oldIdx = ((cdef.at - 1) % 40);
+      if (oldNodes.length !== 40 && LEVELS.findIndex((l) => l.id === cdef.at) < 0) continue;
       // pick the spot beside the node that stays clearest of every node (chest + its label plate below)
-      const p = pts[idx]; let best = { x: p.x + (p.x > W / 2 ? -78 : 78), y: p.y + 10, d: -1 };
+      const p = oldNodes.length === 40 ? atLen(lenOf(oldNodes[oldIdx]).L) : pts[LEVELS.findIndex((l) => l.id === cdef.at)];
+      // clearance is judged against the old 40 node spots, so the chosen side/offset is exactly the one used before
+      const clearPts = oldNodes.length === 40 ? oldNodes.map((q) => atLen(lenOf(q).L)) : pts;
+      let best = { x: p.x + (p.x > W / 2 ? -78 : 78), y: p.y + 10, d: -1 };
       for (const dx of [-110, -90, -78, 78, 90, 110]) for (const dy of [-20, 0, 15]) {
         const x = Phaser.Math.Clamp(p.x + dx, 52, W - 52), y = p.y + dy;
         let d = 1e9;
-        for (const q of pts) d = Math.min(d, Math.hypot(q.x - x, q.y - y), Math.hypot(q.x - x, q.y - (y + 36)));
+        for (const q of clearPts) d = Math.min(d, Math.hypot(q.x - x, q.y - y), Math.hypot(q.x - x, q.y - (y + 36)));
         if (d > best.d) best = { x, y, d };
       }
       // v0.9.9: Ch1 75-star chest sits on the rocky ledge left of the road beside node 30, not over the waterfall on the right
@@ -254,7 +265,7 @@ export class MapScene extends Phaser.Scene {
     const cur = pts[Math.max(0, ci)];
     if (ci >= 0) {
       // medallion centred over its node; the pin tip touches the node's top edge
-      const nr = LEVELS[ci].boss ? 38 : 25;
+      const nr = (LEVELS[ci].boss ? 38 : 25) * ns;
       const marker = this.add.container(cur.x, cur.y - nr - 30 - (LEVELS[ci].boss ? 18 : 0)).setDepth(18);
       this.marker = marker;
       const ring = this.add.image(0, 0, "iconbtn").setDisplaySize(44, 44);
@@ -530,7 +541,7 @@ export class MapScene extends Phaser.Scene {
 
   private makeNode(x: number, y: number, def: LevelDef, unlocked: boolean, isCurrent: boolean) {
     const boss = !!def.boss;
-    const r = boss ? 38 : 25;
+    const r = (boss ? 38 : 25) * this.nodeScale;
     this.nodes.push({ x, y, id: def.id, r });
     const c = this.add.container(x, y).setDepth(14);
     const sh = this.add.image(2, 6, "glow").setDisplaySize(r * 2.6, r * 1.2).setTint(0x000000).setAlpha(0.6);

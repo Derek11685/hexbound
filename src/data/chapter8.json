@@ -3,7 +3,7 @@
   "name": "Stormspire Citadel",
   "levels": [
     {
-      "id": 281,
+      "id": 351,
       "chapter": 8,
       "name": "Thunder Road",
       "moves": 19,
@@ -31,7 +31,7 @@
       "weak": 3
     },
     {
-      "id": 282,
+      "id": 352,
       "chapter": 8,
       "name": "Lightning Rods",
       "moves": 20,
@@ -63,7 +63,7 @@
       "weak": 3
     },
     {
-      "id": 283,
+      "id": 353,
       "chapter": 8,
       "name": "Shapeshift Pass",
       "moves": 23,
@@ -98,7 +98,7 @@
       "weak": 3
     },
     {
-      "id": 284,
+      "id": 354,
       "chapter": 8,
       "name": "Chasm Bridge",
       "moves": 18,
@@ -134,7 +134,7 @@
       "weak": 3
     },
     {
-      "id": 285,
+      "id": 355,
       "chapter": 8,
       "name": "Cloudbreak Steps",
       "moves": 20,
@@ -164,7 +164,37 @@
       "weak": 1
     },
     {
-      "id": 286,
+      "id": 356,
+      "chapter": 8,
+      "name": "Stormwatch Steps",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        9100,
+        16800,
+        21500
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        "ooooooqo",
+        "oooooooo",
+        "oqoqosoq",
+        "sosoqooo",
+        "ooooosoo",
+        "ooqooooo",
+        "qooooooq"
+      ],
+      "weak": 1
+    },
+    {
+      "id": 357,
       "chapter": 8,
       "name": "Floating Isles",
       "moves": 20,
@@ -191,7 +221,7 @@
       "weak": 3
     },
     {
-      "id": 287,
+      "id": 358,
       "chapter": 8,
       "name": "Gale Rampart",
       "moves": 23,
@@ -224,7 +254,7 @@
       }
     },
     {
-      "id": 288,
+      "id": 359,
       "chapter": 8,
       "name": "Rain Gutters",
       "moves": 18,
@@ -254,7 +284,7 @@
       "weak": 3
     },
     {
-      "id": 289,
+      "id": 360,
       "chapter": 8,
       "name": "Thunder Arch",
       "moves": 26,
@@ -290,7 +320,43 @@
       }
     },
     {
-      "id": 290,
+      "id": 361,
+      "chapter": 8,
+      "name": "Cloudwalk",
+      "moves": 26,
+      "colors": 6,
+      "stars": [
+        14600,
+        26600,
+        31400
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "corrupt"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "ooqooqoo",
+        "o.oooo.o",
+        "qoooxooq",
+        "o.qooo.q",
+        "qoqoxooo",
+        "oooxoqoo"
+      ],
+      "weak": 5,
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 2,
+        "max": 4
+      }
+    },
+    {
+      "id": 362,
       "chapter": 8,
       "name": "Gargoyle Ledge",
       "moves": 22,
@@ -329,7 +395,7 @@
       "difficulty": "hard"
     },
     {
-      "id": 291,
+      "id": 363,
       "chapter": 8,
       "name": "Lightning Spire",
       "moves": 22,
@@ -365,7 +431,7 @@
       }
     },
     {
-      "id": 292,
+      "id": 364,
       "chapter": 8,
       "name": "Storm Battlements",
       "moves": 18,
@@ -395,7 +461,7 @@
       "weak": 3
     },
     {
-      "id": 293,
+      "id": 365,
       "chapter": 8,
       "name": "Tempest Causeway",
       "moves": 25,
@@ -431,7 +497,43 @@
       }
     },
     {
-      "id": 294,
+      "id": 366,
+      "chapter": 8,
+      "name": "Thunder Gate",
+      "moves": 25,
+      "colors": 6,
+      "stars": [
+        8700,
+        16600,
+        20200
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        ".oooooo.",
+        "qoosqqqo",
+        "oo....oo",
+        "soooooos",
+        "qooqoqoq",
+        "oooooqoo",
+        "ooosooso"
+      ],
+      "weak": 3,
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 2,
+        "max": 4
+      }
+    },
+    {
+      "id": 367,
       "chapter": 8,
       "name": "Blue Braziers",
       "moves": 20,
@@ -467,7 +569,7 @@
       "weak": 3
     },
     {
-      "id": 295,
+      "id": 368,
       "chapter": 8,
       "name": "Squall Terrace",
       "moves": 20,
@@ -500,7 +602,7 @@
       }
     },
     {
-      "id": 296,
+      "id": 369,
       "chapter": 8,
       "name": "Drawbridge",
       "moves": 18,
@@ -549,7 +651,7 @@
       "weak": 3
     },
     {
-      "id": 297,
+      "id": 370,
       "chapter": 8,
       "name": "Gargoyle Perch",
       "moves": 23,
@@ -585,7 +687,43 @@
       }
     },
     {
-      "id": 298,
+      "id": 371,
+      "chapter": 8,
+      "name": "Skybridge",
+      "moves": 23,
+      "colors": 6,
+      "stars": [
+        19300,
+        35000,
+        42200
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "corrupt"
+        }
+      ],
+      "layout": [
+        "oqoqoooq",
+        "oqoooooq",
+        ".oqoooo.",
+        "oxqoqooo",
+        "ooxoqooo",
+        "oooxooqx",
+        "qoo..ooo"
+      ],
+      "weak": 1,
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 2,
+        "max": 4
+      }
+    },
+    {
+      "id": 372,
       "chapter": 8,
       "name": "Spiral Stair",
       "moves": 20,
@@ -622,7 +760,7 @@
       "weak": 3
     },
     {
-      "id": 299,
+      "id": 373,
       "chapter": 8,
       "name": "Cyclone Bridge",
       "moves": 28,
@@ -659,7 +797,7 @@
       }
     },
     {
-      "id": 300,
+      "id": 374,
       "chapter": 8,
       "name": "Iron Gates",
       "moves": 18,
@@ -692,7 +830,7 @@
       "weak": 3
     },
     {
-      "id": 301,
+      "id": 375,
       "chapter": 8,
       "name": "Stormfront Hall",
       "moves": 22,
@@ -728,7 +866,43 @@
       }
     },
     {
-      "id": 302,
+      "id": 376,
+      "chapter": 8,
+      "name": "Gargoyle Walk",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        11200,
+        20300,
+        26800
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        "..oooo..",
+        "sqsoqqqo",
+        "qooooooo",
+        "oqsssooo",
+        "ooqooooo",
+        "sqooqooo",
+        "..qooq.."
+      ],
+      "weak": 5,
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 2,
+        "max": 4
+      }
+    },
+    {
+      "id": 377,
       "chapter": 8,
       "name": "Tempest Tower",
       "moves": 20,
@@ -758,7 +932,7 @@
       "weak": 3
     },
     {
-      "id": 303,
+      "id": 378,
       "chapter": 8,
       "name": "Aether Parapet",
       "moves": 25,
@@ -791,7 +965,7 @@
       }
     },
     {
-      "id": 304,
+      "id": 379,
       "chapter": 8,
       "name": "Mirror Hall",
       "moves": 18,
@@ -831,7 +1005,7 @@
       "weak": 3
     },
     {
-      "id": 305,
+      "id": 380,
       "chapter": 8,
       "name": "Fulmination Gate",
       "moves": 22,
@@ -868,7 +1042,43 @@
       }
     },
     {
-      "id": 306,
+      "id": 381,
+      "chapter": 8,
+      "name": "Static Hall",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        10700,
+        20800,
+        26200
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "corrupt"
+        }
+      ],
+      "layout": [
+        ".qoqooo.",
+        "qooooooo",
+        "qoqoxqoo",
+        "qoxoooxq",
+        "oooxoxoq",
+        "oqoooqoo",
+        ".oqooqo."
+      ],
+      "weak": 3,
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 2,
+        "max": 4
+      }
+    },
+    {
+      "id": 382,
       "chapter": 8,
       "name": "Charged Spires",
       "moves": 20,
@@ -900,7 +1110,7 @@
       "weak": 3
     },
     {
-      "id": 307,
+      "id": 383,
       "chapter": 8,
       "name": "Cloudbank Vault",
       "moves": 23,
@@ -936,7 +1146,7 @@
       }
     },
     {
-      "id": 308,
+      "id": 384,
       "chapter": 8,
       "name": "Courtyard of Storms",
       "moves": 18,
@@ -972,7 +1182,7 @@
       "weak": 3
     },
     {
-      "id": 309,
+      "id": 385,
       "chapter": 8,
       "name": "Arcane Belfry",
       "moves": 28,
@@ -1009,7 +1219,43 @@
       }
     },
     {
-      "id": 310,
+      "id": 386,
+      "chapter": 8,
+      "name": "Windshear Tower",
+      "moves": 28,
+      "colors": 6,
+      "stars": [
+        11000,
+        20000,
+        26200
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        "oooqqooq",
+        "soqooooq",
+        "oooooooo",
+        "ooosoqoq",
+        "ooooqoso",
+        "qqooosoo",
+        "sssqqooo"
+      ],
+      "weak": 1,
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 2,
+        "max": 4
+      }
+    },
+    {
+      "id": 387,
       "chapter": 8,
       "name": "Bailey of Ash",
       "moves": 20,
@@ -1039,7 +1285,7 @@
       "weak": 4
     },
     {
-      "id": 311,
+      "id": 388,
       "chapter": 8,
       "name": "Shockwave Keep",
       "moves": 22,
@@ -1072,7 +1318,7 @@
       }
     },
     {
-      "id": 312,
+      "id": 389,
       "chapter": 8,
       "name": "Lich's Library",
       "moves": 18,
@@ -1113,7 +1359,48 @@
       "weak": 3
     },
     {
-      "id": 313,
+      "id": 390,
+      "chapter": 8,
+      "name": "Stormglass Hall",
+      "moves": 25,
+      "colors": 6,
+      "stars": [
+        15100,
+        27500,
+        32600
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "chain"
+        },
+        {
+          "type": "collect",
+          "color": 3,
+          "count": 46
+        }
+      ],
+      "layout": [
+        "oqoqoqqq",
+        "qoqoqoqo",
+        "oqoooooo",
+        "oooooooo",
+        "ocooooco",
+        "oooccoqo",
+        "ooooooqo"
+      ],
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 3,
+        "max": 4
+      },
+      "weak": 3
+    },
+    {
+      "id": 391,
       "chapter": 8,
       "name": "Skyrend Bastion",
       "moves": 25,
@@ -1149,7 +1436,7 @@
       }
     },
     {
-      "id": 314,
+      "id": 392,
       "chapter": 8,
       "name": "Throne Approach",
       "moves": 22,
@@ -1180,7 +1467,7 @@
       "difficulty": "hard"
     },
     {
-      "id": 315,
+      "id": 393,
       "chapter": 8,
       "name": "Nimbus Courtyard",
       "moves": 20,
@@ -1216,7 +1503,43 @@
       }
     },
     {
-      "id": 316,
+      "id": 394,
+      "chapter": 8,
+      "name": "Lich's Stair",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        13900,
+        25300,
+        31000
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "armor"
+        }
+      ],
+      "layout": [
+        "ooqqoqo.",
+        "ooooaooo",
+        ".oaooooo",
+        "oqoooqqq",
+        "oqqaaoo.",
+        "oqooaaao",
+        ".qqaoaoo"
+      ],
+      "weak": 1,
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 2,
+        "max": 4
+      }
+    },
+    {
+      "id": 395,
       "chapter": 8,
       "name": "Eye of the Storm",
       "moves": 18,
@@ -1254,7 +1577,7 @@
       "weak": 3
     },
     {
-      "id": 317,
+      "id": 396,
       "chapter": 8,
       "name": "Vortex Crossing",
       "moves": 23,
@@ -1290,7 +1613,7 @@
       }
     },
     {
-      "id": 318,
+      "id": 397,
       "chapter": 8,
       "name": "Lich's Antechamber",
       "moves": 28,
@@ -1327,7 +1650,43 @@
       }
     },
     {
-      "id": 319,
+      "id": 398,
+      "chapter": 8,
+      "name": "Citadel Gate",
+      "moves": 28,
+      "colors": 6,
+      "stars": [
+        9900,
+        18000,
+        23500
+      ],
+      "goals": [
+        {
+          "type": "cloud"
+        },
+        {
+          "type": "corrupt"
+        }
+      ],
+      "layout": [
+        ".oqqqoo.",
+        "oooooooq",
+        "qoqxoqoo",
+        "oooqqoxo",
+        "oqoxxqoo",
+        "ooooqqoq",
+        ".oqxoox."
+      ],
+      "weak": 4,
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 2,
+        "max": 4
+      }
+    },
+    {
+      "id": 399,
       "chapter": 8,
       "name": "Citadel Summit",
       "moves": 24,
@@ -1363,7 +1722,7 @@
       }
     },
     {
-      "id": 320,
+      "id": 400,
       "chapter": 8,
       "name": "The Storm Lich",
       "moves": 49,

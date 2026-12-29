@@ -8,6 +8,7 @@ import { economy } from "../meta/economy";
 import { HEROES, heroPower } from "../engine/game";
 import { partyRank, rankXp, maxHeroLevel, upgradeCost, canUpgrade, upgradeHero, BOOSTERS, PRE_BOOSTERS, IN_BOOSTERS } from "../meta/progression";
 import { heroUnlocked, HERO_KEYS } from "./PartyScene";
+import { LEVELS_PER_CHAPTER } from "../meta/levels";
 
 /**
  * Hero upgrades: spend gold earned in levels; party rank (XP) caps hero level. v0.8: four heroes + party pick.
@@ -122,7 +123,7 @@ export class HeroesScene extends Phaser.Scene {
         }
       };
       if (!unlocked) {
-        const locked = alignInk(text(this, x0, r3, "Beat Morwenna (Lv 200) to recruit", 12, { fontStyle: "900", color: "#e7d3a3" }).setOrigin(0, 0.5));
+        const locked = alignInk(text(this, x0, r3, "Beat Morwenna (Lv " + (5 * LEVELS_PER_CHAPTER) + ") to recruit", 12, { fontStyle: "900", color: "#e7d3a3" }).setOrigin(0, 0.5));
         if (inkWidth(locked) > cx1 - x0 - 2) locked.setScale((cx1 - x0 - 2) / inkWidth(locked));
         layoutCardText(locked);
         return;

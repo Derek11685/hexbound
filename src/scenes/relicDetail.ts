@@ -5,6 +5,7 @@ import { button, iconButton, drawBack, panel, innerCard } from "../ui/widgets";
 import { sfx } from "../audio/sfx";
 import { save } from "../meta/save";
 import { RELICS, Relic, relicOwned, RELIC_GOLD } from "../meta/relics";
+import { LEVELS_PER_CHAPTER } from "../meta/levels";
 import { levelById, CHAPTERS } from "../meta/progression";
 import { COLORS, COLOR_ELEMENT, BossAttackKind, BossDef, LevelDef } from "../engine/types";
 
@@ -42,7 +43,7 @@ export interface BossDossier {
 export function dossierFor(relic: Relic): BossDossier | null {
   const def = levelById(relic.boss);
   if (!def?.boss) return null;
-  const chapter = Math.ceil(relic.boss / 40);
+  const chapter = Math.ceil(relic.boss / LEVELS_PER_CHAPTER);
   return { relic, def, boss: def.boss, chapter, chapterName: CHAPTERS[chapter - 1]?.name ?? "", owned: relicOwned(relic) };
 }
 

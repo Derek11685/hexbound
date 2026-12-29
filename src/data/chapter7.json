@@ -3,7 +3,7 @@
   "name": "Sunken Tides",
   "levels": [
     {
-      "id": 241,
+      "id": 301,
       "chapter": 7,
       "name": "Kelp Forest",
       "moves": 19,
@@ -35,7 +35,7 @@
       "weak": 4
     },
     {
-      "id": 242,
+      "id": 302,
       "chapter": 7,
       "name": "Coral Gardens",
       "moves": 20,
@@ -63,7 +63,7 @@
       "weak": 4
     },
     {
-      "id": 243,
+      "id": 303,
       "chapter": 7,
       "name": "Lantern Reef",
       "moves": 21,
@@ -98,7 +98,7 @@
       "weak": 4
     },
     {
-      "id": 244,
+      "id": 304,
       "chapter": 7,
       "name": "Turtle Shoals",
       "moves": 18,
@@ -138,7 +138,7 @@
       "weak": 4
     },
     {
-      "id": 245,
+      "id": 305,
       "chapter": 7,
       "name": "Tidepool Shelf",
       "moves": 20,
@@ -177,7 +177,46 @@
       }
     },
     {
-      "id": 246,
+      "id": 306,
+      "chapter": 7,
+      "name": "Anemone Garden",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        12700,
+        23100,
+        28400
+      ],
+      "goals": [
+        {
+          "type": "stone"
+        },
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "oooiooo.",
+        "sooooooo",
+        ".ooooooo",
+        "ioooooii",
+        "ssoooso.",
+        "oooooooo",
+        ".siooooi"
+      ],
+      "weak": 0,
+      "currents": [
+        0
+      ],
+      "gemKind": {
+        "kind": "lantern",
+        "chance": 0.08,
+        "start": 3,
+        "max": 5
+      }
+    },
+    {
+      "id": 307,
       "chapter": 7,
       "name": "Clam Beds",
       "moves": 20,
@@ -209,7 +248,7 @@
       "weak": 5
     },
     {
-      "id": 247,
+      "id": 308,
       "chapter": 7,
       "name": "Kelp Forest",
       "moves": 23,
@@ -249,7 +288,7 @@
       }
     },
     {
-      "id": 248,
+      "id": 309,
       "chapter": 7,
       "name": "Riptide Run",
       "moves": 18,
@@ -287,7 +326,7 @@
       "weak": 4
     },
     {
-      "id": 249,
+      "id": 310,
       "chapter": 7,
       "name": "Sunken Archway",
       "moves": 26,
@@ -326,7 +365,46 @@
       }
     },
     {
-      "id": 250,
+      "id": 311,
+      "chapter": 7,
+      "name": "Coral Shelf",
+      "moves": 26,
+      "colors": 6,
+      "stars": [
+        10400,
+        19000,
+        22800
+      ],
+      "goals": [
+        {
+          "type": "armor"
+        },
+        {
+          "type": "chain"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oo.oo.oo",
+        "oooooooo",
+        "oooaoacc",
+        "co.oo.ac",
+        "oooooooc",
+        "aoooaaoo"
+      ],
+      "weak": 4,
+      "currents": [
+        0
+      ],
+      "gemKind": {
+        "kind": "lantern",
+        "chance": 0.08,
+        "start": 3,
+        "max": 5
+      }
+    },
+    {
+      "id": 312,
       "chapter": 7,
       "name": "Shipwreck",
       "moves": 22,
@@ -360,7 +438,7 @@
       "difficulty": "hard"
     },
     {
-      "id": 251,
+      "id": 313,
       "chapter": 7,
       "name": "Riptide Channel",
       "moves": 22,
@@ -402,7 +480,7 @@
       }
     },
     {
-      "id": 252,
+      "id": 314,
       "chapter": 7,
       "name": "Treasure Hold",
       "moves": 18,
@@ -432,7 +510,7 @@
       "weak": 4
     },
     {
-      "id": 253,
+      "id": 315,
       "chapter": 7,
       "name": "Pearl Grotto",
       "moves": 25,
@@ -471,7 +549,46 @@
       }
     },
     {
-      "id": 254,
+      "id": 316,
+      "chapter": 7,
+      "name": "Sunken Steps",
+      "moves": 25,
+      "colors": 6,
+      "stars": [
+        11400,
+        20700,
+        25600
+      ],
+      "goals": [
+        {
+          "type": "stone"
+        },
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "ooiiiooo",
+        ".oooooo.",
+        ".oossoi.",
+        "..oooo..",
+        ".iossoo.",
+        "oooioooo",
+        "oiooosso"
+      ],
+      "weak": 2,
+      "currents": [
+        0
+      ],
+      "gemKind": {
+        "kind": "lantern",
+        "chance": 0.08,
+        "start": 3,
+        "max": 5
+      }
+    },
+    {
+      "id": 317,
       "chapter": 7,
       "name": "Drowned Plaza",
       "moves": 20,
@@ -511,7 +628,7 @@
       "weak": 4
     },
     {
-      "id": 255,
+      "id": 318,
       "chapter": 7,
       "name": "Coral Labyrinth",
       "moves": 20,
@@ -551,7 +668,7 @@
       }
     },
     {
-      "id": 256,
+      "id": 319,
       "chapter": 7,
       "name": "Marble Arches",
       "moves": 18,
@@ -578,7 +695,7 @@
       "weak": 4
     },
     {
-      "id": 257,
+      "id": 320,
       "chapter": 7,
       "name": "Shipwreck Shoal",
       "moves": 23,
@@ -617,7 +734,46 @@
       }
     },
     {
-      "id": 258,
+      "id": 321,
+      "chapter": 7,
+      "name": "Tidepool Hollow",
+      "moves": 23,
+      "colors": 6,
+      "stars": [
+        13900,
+        25300,
+        30100
+      ],
+      "goals": [
+        {
+          "type": "armor"
+        },
+        {
+          "type": "chain"
+        }
+      ],
+      "layout": [
+        "cooooooo",
+        "oao..ooo",
+        "ooc..ooo",
+        "aacaoaoo",
+        "oooooooo",
+        "ooo..ooa",
+        "oaooococ"
+      ],
+      "weak": 0,
+      "currents": [
+        0
+      ],
+      "gemKind": {
+        "kind": "lantern",
+        "chance": 0.08,
+        "start": 3,
+        "max": 5
+      }
+    },
+    {
+      "id": 322,
       "chapter": 7,
       "name": "Mermaid Steps",
       "moves": 20,
@@ -664,7 +820,7 @@
       "weak": 4
     },
     {
-      "id": 259,
+      "id": 323,
       "chapter": 7,
       "name": "Abyssal Step",
       "moves": 28,
@@ -707,7 +863,7 @@
       }
     },
     {
-      "id": 260,
+      "id": 324,
       "chapter": 7,
       "name": "Jellyfish Trench",
       "moves": 18,
@@ -741,7 +897,7 @@
       "weak": 4
     },
     {
-      "id": 261,
+      "id": 325,
       "chapter": 7,
       "name": "Undertow Drift",
       "moves": 22,
@@ -780,7 +936,46 @@
       }
     },
     {
-      "id": 262,
+      "id": 326,
+      "chapter": 7,
+      "name": "Kelp Hollow",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        11900,
+        21600,
+        27100
+      ],
+      "goals": [
+        {
+          "type": "stone"
+        },
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "ioioioii",
+        ".oooioo.",
+        "..oooo..",
+        ".siooso.",
+        "osooosio",
+        "osoosoos",
+        "oooooooo"
+      ],
+      "weak": 4,
+      "currents": [
+        0
+      ],
+      "gemKind": {
+        "kind": "lantern",
+        "chance": 0.08,
+        "start": 3,
+        "max": 5
+      }
+    },
+    {
+      "id": 327,
       "chapter": 7,
       "name": "Sea Lantern Row",
       "moves": 20,
@@ -814,7 +1009,7 @@
       "weak": 4
     },
     {
-      "id": 263,
+      "id": 328,
       "chapter": 7,
       "name": "Lantern Trench",
       "moves": 25,
@@ -854,7 +1049,7 @@
       }
     },
     {
-      "id": 264,
+      "id": 329,
       "chapter": 7,
       "name": "Pearl Market",
       "moves": 18,
@@ -908,7 +1103,7 @@
       "weak": 5
     },
     {
-      "id": 265,
+      "id": 330,
       "chapter": 7,
       "name": "Brine Cavern",
       "moves": 22,
@@ -948,7 +1143,46 @@
       }
     },
     {
-      "id": 266,
+      "id": 331,
+      "chapter": 7,
+      "name": "Pearl Bed",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        10100,
+        19600,
+        26100
+      ],
+      "goals": [
+        {
+          "type": "armor"
+        },
+        {
+          "type": "chain"
+        }
+      ],
+      "layout": [
+        "oocooooo",
+        "oooaccca",
+        "oooooooo",
+        "ooooooao",
+        "oooooaoc",
+        "aooooooo",
+        "oaaooaoo"
+      ],
+      "weak": 2,
+      "currents": [
+        0
+      ],
+      "gemKind": {
+        "kind": "lantern",
+        "chance": 0.08,
+        "start": 3,
+        "max": 5
+      }
+    },
+    {
+      "id": 332,
       "chapter": 7,
       "name": "Sunken Bell",
       "moves": 20,
@@ -981,7 +1215,7 @@
       "weak": 4
     },
     {
-      "id": 267,
+      "id": 333,
       "chapter": 7,
       "name": "Naga's Crossing",
       "moves": 23,
@@ -1023,7 +1257,7 @@
       }
     },
     {
-      "id": 268,
+      "id": 334,
       "chapter": 7,
       "name": "Undertow",
       "moves": 18,
@@ -1064,7 +1298,7 @@
       "weak": 4
     },
     {
-      "id": 269,
+      "id": 335,
       "chapter": 7,
       "name": "Whirlpool Rim",
       "moves": 28,
@@ -1104,7 +1338,46 @@
       }
     },
     {
-      "id": 270,
+      "id": 336,
+      "chapter": 7,
+      "name": "Barnacle Reef",
+      "moves": 28,
+      "colors": 6,
+      "stars": [
+        10000,
+        18300,
+        22500
+      ],
+      "goals": [
+        {
+          "type": "stone"
+        },
+        {
+          "type": "ice"
+        }
+      ],
+      "layout": [
+        "oooioio.",
+        "oooiooos",
+        ".oiooios",
+        "oosoooso",
+        "oososss.",
+        "ooiooooi",
+        ".ooiooio"
+      ],
+      "weak": 0,
+      "currents": [
+        0
+      ],
+      "gemKind": {
+        "kind": "lantern",
+        "chance": 0.08,
+        "start": 3,
+        "max": 5
+      }
+    },
+    {
+      "id": 337,
       "chapter": 7,
       "name": "Statue of the Sea King",
       "moves": 20,
@@ -1134,7 +1407,7 @@
       "weak": 4
     },
     {
-      "id": 271,
+      "id": 338,
       "chapter": 7,
       "name": "Barnacle Gate",
       "moves": 22,
@@ -1174,7 +1447,7 @@
       }
     },
     {
-      "id": 272,
+      "id": 339,
       "chapter": 7,
       "name": "Glowing Abyss",
       "moves": 18,
@@ -1214,7 +1487,47 @@
       "weak": 4
     },
     {
-      "id": 273,
+      "id": 340,
+      "chapter": 7,
+      "name": "Abyssal Gate",
+      "moves": 25,
+      "colors": 6,
+      "stars": [
+        10800,
+        19600,
+        23800
+      ],
+      "goals": [
+        {
+          "type": "stone"
+        },
+        {
+          "type": "lantern",
+          "count": 7
+        }
+      ],
+      "layout": [
+        "oosooooo",
+        "ooooooso",
+        "oooooooo",
+        "oosooooo",
+        "oooooooo",
+        "sooooooo",
+        "SooooooS"
+      ],
+      "gemKind": {
+        "kind": "lantern",
+        "chance": 0.06,
+        "start": 3,
+        "max": 4
+      },
+      "currents": [
+        4
+      ],
+      "weak": 4
+    },
+    {
+      "id": 341,
       "chapter": 7,
       "name": "Deepsea Spire",
       "moves": 25,
@@ -1253,7 +1566,7 @@
       }
     },
     {
-      "id": 274,
+      "id": 342,
       "chapter": 7,
       "name": "Palace Moat",
       "moves": 22,
@@ -1289,7 +1602,7 @@
       "difficulty": "hard"
     },
     {
-      "id": 275,
+      "id": 343,
       "chapter": 7,
       "name": "Siren's Reef",
       "moves": 20,
@@ -1331,7 +1644,49 @@
       }
     },
     {
-      "id": 276,
+      "id": 344,
+      "chapter": 7,
+      "name": "Siren's Hollow",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        13500,
+        24500,
+        29500
+      ],
+      "goals": [
+        {
+          "type": "lantern",
+          "count": 8
+        },
+        {
+          "type": "collect",
+          "color": 5,
+          "count": 31
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "oooooooo",
+        ".oooooo.",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "ooo..ooo"
+      ],
+      "weak": 0,
+      "currents": [
+        0
+      ],
+      "gemKind": {
+        "kind": "lantern",
+        "chance": 0.08,
+        "start": 3,
+        "max": 5
+      }
+    },
+    {
+      "id": 345,
       "chapter": 7,
       "name": "Tentacle Gate",
       "moves": 18,
@@ -1374,7 +1729,7 @@
       "weak": 4
     },
     {
-      "id": 277,
+      "id": 346,
       "chapter": 7,
       "name": "Tidal Sanctum",
       "moves": 23,
@@ -1413,7 +1768,7 @@
       }
     },
     {
-      "id": 278,
+      "id": 347,
       "chapter": 7,
       "name": "Maelstrom Edge",
       "moves": 28,
@@ -1453,7 +1808,46 @@
       }
     },
     {
-      "id": 279,
+      "id": 348,
+      "chapter": 7,
+      "name": "Kraken's Trench",
+      "moves": 28,
+      "colors": 6,
+      "stars": [
+        11500,
+        20900,
+        26700
+      ],
+      "goals": [
+        {
+          "type": "armor"
+        },
+        {
+          "type": "chain"
+        }
+      ],
+      "layout": [
+        "ooooooco",
+        "aaoooooa",
+        "oooooooo",
+        "ocaooooo",
+        "oaaoaooc",
+        "aoooaoco",
+        "ooooocoo"
+      ],
+      "weak": 3,
+      "currents": [
+        0
+      ],
+      "gemKind": {
+        "kind": "lantern",
+        "chance": 0.08,
+        "start": 3,
+        "max": 5
+      }
+    },
+    {
+      "id": 349,
       "chapter": 7,
       "name": "Kraken's Deep",
       "moves": 24,
@@ -1492,7 +1886,7 @@
       }
     },
     {
-      "id": 280,
+      "id": 350,
       "chapter": 7,
       "name": "The Kraken Queen",
       "moves": 42,

@@ -3,7 +3,7 @@
   "name": "Mirefen Bog",
   "levels": [
     {
-      "id": 161,
+      "id": 201,
       "chapter": 5,
       "name": "Mirefen Edge",
       "moves": 18,
@@ -31,7 +31,7 @@
       "weak": 3
     },
     {
-      "id": 162,
+      "id": 202,
       "chapter": 5,
       "name": "Reed Maze",
       "moves": 19,
@@ -63,7 +63,7 @@
       "weak": 3
     },
     {
-      "id": 163,
+      "id": 203,
       "chapter": 5,
       "name": "Bubbling Pools",
       "moves": 22,
@@ -97,7 +97,7 @@
       "weak": 3
     },
     {
-      "id": 164,
+      "id": 204,
       "chapter": 5,
       "name": "Lily Steps",
       "moves": 17,
@@ -127,7 +127,7 @@
       "weak": 1
     },
     {
-      "id": 165,
+      "id": 205,
       "chapter": 5,
       "name": "Will-o'-Wisp Fen",
       "moves": 20,
@@ -157,7 +157,37 @@
       "weak": 4
     },
     {
-      "id": 166,
+      "id": 206,
+      "chapter": 5,
+      "name": "Misty Boardwalk",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        7500,
+        14800,
+        17800
+      ],
+      "goals": [
+        {
+          "type": "swamp"
+        },
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "ooo..ooo",
+        "ooo..sss",
+        "oooosooo",
+        "mmooooso",
+        "ooo..ooo",
+        "ooooooom"
+      ],
+      "weak": 4
+    },
+    {
+      "id": 207,
       "chapter": 5,
       "name": "Toad Hollow",
       "moves": 19,
@@ -189,7 +219,7 @@
       "weak": 3
     },
     {
-      "id": 167,
+      "id": 208,
       "chapter": 5,
       "name": "Sinking Causeway",
       "moves": 23,
@@ -221,7 +251,7 @@
       "weak": 0
     },
     {
-      "id": 168,
+      "id": 209,
       "chapter": 5,
       "name": "Will-o'-Wisp Way",
       "moves": 17,
@@ -275,7 +305,7 @@
       "weak": 5
     },
     {
-      "id": 169,
+      "id": 210,
       "chapter": 5,
       "name": "Toadstool Bank",
       "moves": 26,
@@ -305,7 +335,37 @@
       "weak": 2
     },
     {
-      "id": 170,
+      "id": 211,
+      "chapter": 5,
+      "name": "Frog Hollow",
+      "moves": 26,
+      "colors": 6,
+      "stars": [
+        8400,
+        15300,
+        19400
+      ],
+      "goals": [
+        {
+          "type": "armor"
+        },
+        {
+          "type": "chain"
+        }
+      ],
+      "layout": [
+        "oooocooo",
+        ".ooaooo.",
+        "..oooa..",
+        ".ooooao.",
+        "ocaoooao",
+        "ocoooaoo",
+        "ococoooo"
+      ],
+      "weak": 2
+    },
+    {
+      "id": 212,
       "chapter": 5,
       "name": "Sunken Shrine",
       "moves": 21,
@@ -336,7 +396,7 @@
       "difficulty": "hard"
     },
     {
-      "id": 171,
+      "id": 213,
       "chapter": 5,
       "name": "Mirelight Shallows",
       "moves": 22,
@@ -366,7 +426,7 @@
       "weak": 4
     },
     {
-      "id": 172,
+      "id": 214,
       "chapter": 5,
       "name": "Hag's Garden",
       "moves": 17,
@@ -396,7 +456,7 @@
       "weak": 0
     },
     {
-      "id": 173,
+      "id": 215,
       "chapter": 5,
       "name": "Peatbog Crossing",
       "moves": 25,
@@ -426,7 +486,37 @@
       "weak": 0
     },
     {
-      "id": 174,
+      "id": 216,
+      "chapter": 5,
+      "name": "Bog Lantern Path",
+      "moves": 25,
+      "colors": 6,
+      "stars": [
+        14500,
+        26400,
+        32900
+      ],
+      "goals": [
+        {
+          "type": "swamp"
+        },
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "ooooooos",
+        "ooosooos",
+        "osoooooo",
+        "ooooooss",
+        "momooomo",
+        "omoooooo"
+      ],
+      "weak": 0
+    },
+    {
+      "id": 217,
       "chapter": 5,
       "name": "Fog Lantern",
       "moves": 19,
@@ -477,7 +567,7 @@
       "weak": 3
     },
     {
-      "id": 175,
+      "id": 218,
       "chapter": 5,
       "name": "Hexed Bayou",
       "moves": 20,
@@ -509,7 +599,7 @@
       "weak": 2
     },
     {
-      "id": 176,
+      "id": 219,
       "chapter": 5,
       "name": "Murkwater",
       "moves": 17,
@@ -536,7 +626,7 @@
       "weak": 3
     },
     {
-      "id": 177,
+      "id": 220,
       "chapter": 5,
       "name": "Cauldron Hollow",
       "moves": 23,
@@ -566,7 +656,37 @@
       "weak": 4
     },
     {
-      "id": 178,
+      "id": 221,
+      "chapter": 5,
+      "name": "Sludge Flats",
+      "moves": 23,
+      "colors": 6,
+      "stars": [
+        12400,
+        23400,
+        27500
+      ],
+      "goals": [
+        {
+          "type": "armor"
+        },
+        {
+          "type": "chain"
+        }
+      ],
+      "layout": [
+        "oocoooo.",
+        "oooocaoo",
+        ".coaoaao",
+        "aooooooo",
+        "oooaooo.",
+        "oocooooa",
+        ".oooocoo"
+      ],
+      "weak": 4
+    },
+    {
+      "id": 222,
       "chapter": 5,
       "name": "Rotting Bridge",
       "moves": 19,
@@ -598,7 +718,7 @@
       "weak": 1
     },
     {
-      "id": 179,
+      "id": 223,
       "chapter": 5,
       "name": "Mossfen Reach",
       "moves": 28,
@@ -629,7 +749,7 @@
       "difficulty": "hard"
     },
     {
-      "id": 180,
+      "id": 224,
       "chapter": 5,
       "name": "Leech Bank",
       "moves": 17,
@@ -664,7 +784,7 @@
       "weak": 3
     },
     {
-      "id": 181,
+      "id": 225,
       "chapter": 5,
       "name": "Rotting Pier",
       "moves": 22,
@@ -694,7 +814,37 @@
       "weak": 2
     },
     {
-      "id": 182,
+      "id": 226,
+      "chapter": 5,
+      "name": "Cypress Knees",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        9100,
+        16600,
+        19900
+      ],
+      "goals": [
+        {
+          "type": "swamp"
+        },
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "so.oo.os",
+        "ooooooos",
+        "somoooso",
+        "mm.oo.so",
+        "ooooooms",
+        "ooomoooo"
+      ],
+      "weak": 2
+    },
+    {
+      "id": 227,
       "chapter": 5,
       "name": "Cauldron Steam",
       "moves": 19,
@@ -724,7 +874,7 @@
       "weak": 3
     },
     {
-      "id": 183,
+      "id": 228,
       "chapter": 5,
       "name": "Witchfire Basin",
       "moves": 25,
@@ -756,7 +906,7 @@
       "weak": 4
     },
     {
-      "id": 184,
+      "id": 229,
       "chapter": 5,
       "name": "Witchlight Ring",
       "moves": 17,
@@ -808,7 +958,7 @@
       "weak": 2
     },
     {
-      "id": 185,
+      "id": 230,
       "chapter": 5,
       "name": "Murkwater Bend",
       "moves": 22,
@@ -839,7 +989,37 @@
       "difficulty": "hard"
     },
     {
-      "id": 186,
+      "id": 231,
+      "chapter": 5,
+      "name": "Murky Shallows",
+      "moves": 22,
+      "colors": 6,
+      "stars": [
+        9500,
+        17400,
+        21000
+      ],
+      "goals": [
+        {
+          "type": "armor"
+        },
+        {
+          "type": "chain"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        ".aooooa.",
+        ".ocoooo.",
+        "..aaao..",
+        ".cooaoo.",
+        "ooooaooa",
+        "occoocoo"
+      ],
+      "weak": 0
+    },
+    {
+      "id": 232,
       "chapter": 5,
       "name": "Drowned Bell",
       "moves": 19,
@@ -874,7 +1054,7 @@
       "weak": 3
     },
     {
-      "id": 187,
+      "id": 233,
       "chapter": 5,
       "name": "Bramble Marsh",
       "moves": 23,
@@ -904,7 +1084,7 @@
       "weak": 2
     },
     {
-      "id": 188,
+      "id": 234,
       "chapter": 5,
       "name": "Hundred Hollows",
       "moves": 21,
@@ -940,7 +1120,7 @@
       "weak": 3
     },
     {
-      "id": 189,
+      "id": 235,
       "chapter": 5,
       "name": "Cursed Reedbed",
       "moves": 28,
@@ -976,7 +1156,42 @@
       }
     },
     {
-      "id": 190,
+      "id": 236,
+      "chapter": 5,
+      "name": "Witchmoss Bend",
+      "moves": 28,
+      "colors": 6,
+      "stars": [
+        7700,
+        14000,
+        19900
+      ],
+      "goals": [
+        {
+          "type": "swamp"
+        },
+        {
+          "type": "stone"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "ooo..ooo",
+        "ooo..oso",
+        "osoossms",
+        "osoomooo",
+        "moo..soo",
+        "omomoooo"
+      ],
+      "weak": 4,
+      "runeBombs": {
+        "every": 5,
+        "timer": 8,
+        "max": 2
+      }
+    },
+    {
+      "id": 237,
       "chapter": 5,
       "name": "Mirefen Deep",
       "moves": 19,
@@ -1006,7 +1221,7 @@
       "weak": 4
     },
     {
-      "id": 191,
+      "id": 238,
       "chapter": 5,
       "name": "Festering Ford",
       "moves": 22,
@@ -1038,7 +1253,7 @@
       "weak": 0
     },
     {
-      "id": 192,
+      "id": 239,
       "chapter": 5,
       "name": "Hex Circle",
       "moves": 17,
@@ -1070,7 +1285,39 @@
       "weak": 3
     },
     {
-      "id": 193,
+      "id": 240,
+      "chapter": 5,
+      "name": "Toadstool Ring",
+      "moves": 25,
+      "colors": 6,
+      "stars": [
+        14200,
+        25800,
+        30700
+      ],
+      "goals": [
+        {
+          "type": "swamp"
+        },
+        {
+          "type": "collect",
+          "color": 1,
+          "count": 50
+        }
+      ],
+      "layout": [
+        "ooomoooo",
+        "mooooomm",
+        "oooooooo",
+        "oomroooo",
+        "mmooooom",
+        "oooooooo",
+        "moooooom"
+      ],
+      "weak": 3
+    },
+    {
+      "id": 241,
       "chapter": 5,
       "name": "Swampgas Drift",
       "moves": 25,
@@ -1100,7 +1347,7 @@
       "weak": 2
     },
     {
-      "id": 194,
+      "id": 242,
       "chapter": 5,
       "name": "Bogbound",
       "moves": 21,
@@ -1136,7 +1383,7 @@
       "difficulty": "hard"
     },
     {
-      "id": 195,
+      "id": 243,
       "chapter": 5,
       "name": "Nightshade Slough",
       "moves": 20,
@@ -1166,7 +1413,37 @@
       "weak": 4
     },
     {
-      "id": 196,
+      "id": 244,
+      "chapter": 5,
+      "name": "Sunken Causeway",
+      "moves": 20,
+      "colors": 6,
+      "stars": [
+        14800,
+        26800,
+        31500
+      ],
+      "goals": [
+        {
+          "type": "cocoon"
+        },
+        {
+          "type": "swamp"
+        }
+      ],
+      "layout": [
+        "oooooooo",
+        "ooooooko",
+        "ooooooko",
+        "okoookoo",
+        "koooomok",
+        "mooookmo",
+        "oommoooo"
+      ],
+      "weak": 4
+    },
+    {
+      "id": 245,
       "chapter": 5,
       "name": "Witch's Doorstep",
       "moves": 17,
@@ -1225,7 +1502,7 @@
       "weak": 3
     },
     {
-      "id": 197,
+      "id": 246,
       "chapter": 5,
       "name": "Bogwitch's Steps",
       "moves": 23,
@@ -1255,7 +1532,7 @@
       "weak": 0
     },
     {
-      "id": 198,
+      "id": 247,
       "chapter": 5,
       "name": "Drowned Barrow",
       "moves": 28,
@@ -1286,7 +1563,37 @@
       "difficulty": "super"
     },
     {
-      "id": 199,
+      "id": 248,
+      "chapter": 5,
+      "name": "Morwenna's Path",
+      "moves": 28,
+      "colors": 6,
+      "stars": [
+        10000,
+        18100,
+        22600
+      ],
+      "goals": [
+        {
+          "type": "armor"
+        },
+        {
+          "type": "chain"
+        }
+      ],
+      "layout": [
+        "coooocoo",
+        ".coaoao.",
+        ".aaoooa.",
+        "..ooao..",
+        ".caaooo.",
+        "ooaoocoo",
+        "oooooooo"
+      ],
+      "weak": 1
+    },
+    {
+      "id": 249,
       "chapter": 5,
       "name": "Morwenna's Gate",
       "moves": 24,
@@ -1316,7 +1623,7 @@
       "weak": 2
     },
     {
-      "id": 200,
+      "id": 250,
       "chapter": 5,
       "name": "Morwenna the Bog Witch",
       "moves": 47,

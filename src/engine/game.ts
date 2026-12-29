@@ -3,6 +3,7 @@ import { monsterBonus } from "./monsterBonus";
 import { Rng, shuffleInPlace } from "./rng";
 import { LevelDef, Pos, Special, key, unkey, BossAttackKind, BossPhase, Gem, GemKind } from "./types";
 import { hexDist } from "./hex";
+import { LEVELS_PER_CHAPTER } from "../meta/levels";
 
 export const HEROES = [
   { id: "aldric", name: "Sir Aldric", title: "Knight of the North", element: "Frost", color: 1, tint: 0x4fb4ff, spell: "Glacier Cleave", desc: "Shatters two full columns and freezes the boss's next attack." },
@@ -12,7 +13,7 @@ export const HEROES = [
   { id: "valka", name: "Valka Emberheart", title: "Phoenix Valkyrie", element: "Fire", color: 0, tint: 0xff7a3d, spell: "Phoenix Dive", desc: "Dives into the most crowded spot and blasts all three lines through it." },
 ] as const;
 /** Level of the boss whose defeat unlocks each hero (heroes 0-2 are starters). */
-export const HERO_UNLOCK: Record<number, number> = { 3: 200 };
+export const HERO_UNLOCK: Record<number, number> = { 3: 5 * LEVELS_PER_CHAPTER }; // Valka: beat Morwenna, the Chapter 5 boss
 /** Passive party bonuses from boss relics (see meta/relics.ts). */
 export interface PartyMods { chargeStart?: number; chargeMul?: number; spellDamage?: number; }
 export const CHARGE_MAX = 24;
