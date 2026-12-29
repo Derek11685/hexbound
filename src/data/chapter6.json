@@ -186,25 +186,26 @@
           "type": "corrupt"
         },
         {
-          "type": "ice"
+          "type": "golden",
+          "count": 5
         }
       ],
       "layout": [
+        "..oooo..",
+        ".oooooo.",
+        "ooooxooo",
+        "oooooxoo",
         "oooooooo",
         "oooooooo",
-        ".ooxooi.",
-        "ooooxioo",
-        "ooooxixo",
-        "oooooooi",
-        "ioo..ooi"
+        "oooooooo"
       ],
-      "weak": 5,
       "gemKind": {
         "kind": "golden",
-        "chance": 0.09,
+        "chance": 0.05,
         "start": 3,
-        "max": 6
-      }
+        "max": 4
+      },
+      "weak": 3
     },
     {
       "id": 257,
@@ -340,7 +341,7 @@
       "id": 261,
       "chapter": 6,
       "name": "Dune Hollow",
-      "moves": 26,
+      "moves": 20,
       "colors": 6,
       "stars": [
         8900,
@@ -349,28 +350,19 @@
       ],
       "goals": [
         {
-          "type": "armor"
-        },
-        {
           "type": "corrupt"
         }
       ],
       "layout": [
-        "..oooo..",
-        "oooaoooo",
-        "ooxoaoox",
-        "axaoaoox",
+        "xoxoxoxo",
         "oooooooo",
+        ".oooooo.",
+        ".oooooo.",
+        ".oooooo.",
         "oooooooo",
-        "..oaoo.."
+        "oooooooo"
       ],
-      "weak": 3,
-      "gemKind": {
-        "kind": "golden",
-        "chance": 0.09,
-        "start": 3,
-        "max": 6
-      }
+      "weak": 5
     },
     {
       "id": 262,
@@ -521,7 +513,7 @@
       "id": 266,
       "chapter": 6,
       "name": "Scarab Trail",
-      "moves": 25,
+      "moves": 20,
       "colors": 6,
       "stars": [
         14700,
@@ -530,28 +522,31 @@
       ],
       "goals": [
         {
-          "type": "corrupt"
+          "type": "golden",
+          "count": 8
         },
         {
-          "type": "ice"
+          "type": "collect",
+          "color": 5,
+          "count": 38
         }
       ],
       "layout": [
+        "cooooooc",
+        "cooooooc",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
         ".oooooo.",
-        "iooooxoo",
-        "ooooooxx",
-        "oooxoooi",
-        "ooioiooo",
-        "iooooxoo",
-        ".oiiooo."
+        "..oooo.."
       ],
-      "weak": 1,
       "gemKind": {
         "kind": "golden",
-        "chance": 0.09,
+        "chance": 0.05,
         "start": 3,
-        "max": 6
-      }
+        "max": 4
+      },
+      "weak": 4
     },
     {
       "id": 267,
@@ -714,7 +709,7 @@
       "id": 271,
       "chapter": 6,
       "name": "Oasis Spring",
-      "moves": 23,
+      "moves": 20,
       "colors": 6,
       "stars": [
         9900,
@@ -723,28 +718,22 @@
       ],
       "goals": [
         {
-          "type": "armor"
+          "type": "corrupt"
         },
         {
-          "type": "corrupt"
+          "type": "chain"
         }
       ],
       "layout": [
+        ".xcccxx.",
+        "ccoooooc",
         "oooooooo",
         "oooooooo",
-        "ooooaoao",
-        "ooxoxxoo",
-        "oaoooooo",
-        "oaoaxooo",
-        "oaooaooo"
+        "oooooooo",
+        "oooooooo",
+        ".oooooo."
       ],
-      "weak": 5,
-      "gemKind": {
-        "kind": "golden",
-        "chance": 0.09,
-        "start": 3,
-        "max": 6
-      }
+      "weak": 2
     },
     {
       "id": 272,
@@ -893,7 +882,7 @@
       "id": 276,
       "chapter": 6,
       "name": "Sandstone Arch",
-      "moves": 22,
+      "moves": 23,
       "colors": 6,
       "stars": [
         17900,
@@ -902,22 +891,22 @@
       ],
       "goals": [
         {
-          "type": "corrupt"
+          "type": "armor"
         },
         {
-          "type": "ice"
+          "type": "corrupt"
         }
       ],
       "layout": [
         "oooooooo",
-        "oiooooox",
-        "o.ioix.o",
-        "xoooxxoo",
-        "o.oooi.o",
-        "ooooxiio",
-        "ioooiooi"
+        "oooooooo",
+        "oooooooo",
+        "xoo..oxx",
+        "aaaaxaaa",
+        "oooooooo",
+        "oooooooo"
       ],
-      "weak": 3,
+      "weak": 5,
       "gemKind": {
         "kind": "golden",
         "chance": 0.09,
@@ -1064,7 +1053,7 @@
       "id": 281,
       "chapter": 6,
       "name": "Sunbaked Ruins",
-      "moves": 23,
+      "moves": 29,
       "colors": 6,
       "stars": [
         12200,
@@ -1073,28 +1062,23 @@
       ],
       "goals": [
         {
-          "type": "armor"
+          "type": "score",
+          "target": 43700
         },
         {
           "type": "corrupt"
         }
       ],
       "layout": [
-        ".oooooo.",
         "oooooooo",
-        "ao....ao",
+        "oo....oo",
         "oooooxoo",
-        "aooxaooo",
-        "ooaoaoox",
-        "oaaooxoo"
+        "oooooooo",
+        "oooroooo",
+        "oooooooo",
+        ".oooooo."
       ],
-      "weak": 1,
-      "gemKind": {
-        "kind": "golden",
-        "chance": 0.09,
-        "start": 3,
-        "max": 6
-      }
+      "weak": 0
     },
     {
       "id": 282,
@@ -1248,7 +1232,7 @@
       "id": 286,
       "chapter": 6,
       "name": "Mirage Well",
-      "moves": 28,
+      "moves": 20,
       "colors": 6,
       "stars": [
         14700,
@@ -1260,25 +1244,19 @@
           "type": "corrupt"
         },
         {
-          "type": "ice"
+          "type": "stone"
         }
       ],
       "layout": [
-        "oooioooo",
-        "xooioxoo",
-        ".oooixo.",
-        "oooooooi",
-        "oioxiioo",
-        "iooioxox",
-        "ooi..oox"
+        ".oooooo.",
+        "oooooooo",
+        "oooooooo",
+        "oooSxooo",
+        "oooSSooo",
+        "ooooSooo",
+        ".oooooo."
       ],
-      "weak": 5,
-      "gemKind": {
-        "kind": "golden",
-        "chance": 0.09,
-        "start": 3,
-        "max": 6
-      }
+      "weak": 0
     },
     {
       "id": 287,
@@ -1390,7 +1368,7 @@
       "id": 290,
       "chapter": 6,
       "name": "Jackal Ridge",
-      "moves": 25,
+      "moves": 30,
       "colors": 6,
       "stars": [
         12000,
@@ -1399,29 +1377,24 @@
       ],
       "goals": [
         {
-          "type": "golden",
-          "count": 11
+          "type": "corrupt"
         },
         {
-          "type": "ice"
+          "type": "collect",
+          "color": 1,
+          "count": 48
         }
       ],
       "layout": [
         "oooooooo",
         "oooooooo",
         "oooooooo",
+        "ooo..ooo",
         "oooooooo",
-        "oooooooo",
-        "iiiiiiii",
-        "iiiiiiii"
+        "oooooxoo",
+        "ooxooxoo"
       ],
-      "gemKind": {
-        "kind": "golden",
-        "chance": 0.07,
-        "start": 4,
-        "max": 5
-      },
-      "weak": 4
+      "weak": 1
     },
     {
       "id": 291,
@@ -1548,30 +1521,28 @@
       "goals": [
         {
           "type": "golden",
-          "count": 10
+          "count": 12
         },
         {
-          "type": "collect",
-          "color": 5,
-          "count": 29
+          "type": "ice"
         }
       ],
       "layout": [
-        "oooooooo",
-        "ooo..ooo",
-        "ooo..ooo",
-        "oooooooo",
-        "oooooooo",
-        "ooo..ooo",
+        "..oooo..",
+        ".ooiioo.",
+        "ooiiiioo",
+        "oiiooiio",
+        "iiooooii",
+        "iooooooi",
         "oooooooo"
       ],
-      "weak": 5,
       "gemKind": {
         "kind": "golden",
-        "chance": 0.09,
-        "start": 3,
-        "max": 6
-      }
+        "chance": 0.07,
+        "start": 4,
+        "max": 5
+      },
+      "weak": 4
     },
     {
       "id": 295,
@@ -1687,7 +1658,7 @@
       "id": 298,
       "chapter": 6,
       "name": "Sphinx's Path",
-      "moves": 28,
+      "moves": 30,
       "colors": 6,
       "stars": [
         11700,
@@ -1696,28 +1667,27 @@
       ],
       "goals": [
         {
-          "type": "armor"
+          "type": "corrupt"
         },
         {
-          "type": "corrupt"
+          "type": "chain"
+        },
+        {
+          "type": "collect",
+          "color": 2,
+          "count": 38
         }
       ],
       "layout": [
-        ".oooooo.",
         "oooooooo",
-        "oo....oo",
-        "oaaooaoo",
-        "ooaooooo",
-        "aoaoaxxo",
-        "oaoaxxoo"
+        "oooooooo",
+        ".oooooo.",
+        ".oooooo.",
+        ".oococo.",
+        "coxoxoco",
+        "oxoxoxox"
       ],
-      "weak": 2,
-      "gemKind": {
-        "kind": "golden",
-        "chance": 0.09,
-        "start": 3,
-        "max": 6
-      }
+      "weak": 1
     },
     {
       "id": 299,

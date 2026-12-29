@@ -179,19 +179,25 @@
           "type": "cloud"
         },
         {
-          "type": "stone"
+          "type": "ice"
         }
       ],
       "layout": [
-        "ooooooqo",
+        ".qqqqqq.",
+        "qqqiiiqq",
+        "iiioooii",
         "oooooooo",
-        "oqoqosoq",
-        "sosoqooo",
-        "ooooosoo",
-        "ooqooooo",
-        "qooooooq"
+        "oooooooo",
+        "oooooooo",
+        ".oooooo."
       ],
-      "weak": 1
+      "gemKind": {
+        "kind": "mimic",
+        "chance": 0.05,
+        "start": 3,
+        "max": 4
+      },
+      "weak": 0
     },
     {
       "id": 357,
@@ -323,7 +329,7 @@
       "id": 361,
       "chapter": 8,
       "name": "Cloudwalk",
-      "moves": 26,
+      "moves": 21,
       "colors": 6,
       "stars": [
         14600,
@@ -335,25 +341,19 @@
           "type": "cloud"
         },
         {
-          "type": "corrupt"
+          "type": "stone"
         }
       ],
       "layout": [
         "oooooooo",
-        "ooqooqoo",
-        "o.oooo.o",
-        "qoooxooq",
-        "o.qooo.q",
-        "qoqoxooo",
-        "oooxoqoo"
+        "sssossss",
+        "qqqsqqqq",
+        "ooo..ooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
       ],
-      "weak": 5,
-      "gemKind": {
-        "kind": "mimic",
-        "chance": 0.05,
-        "start": 2,
-        "max": 4
-      }
+      "weak": 3
     },
     {
       "id": 362,
@@ -500,7 +500,7 @@
       "id": 366,
       "chapter": 8,
       "name": "Thunder Gate",
-      "moves": 25,
+      "moves": 21,
       "colors": 6,
       "stars": [
         8700,
@@ -512,25 +512,19 @@
           "type": "cloud"
         },
         {
-          "type": "stone"
+          "type": "chain"
         }
       ],
       "layout": [
-        ".oooooo.",
-        "qoosqqqo",
-        "oo....oo",
-        "soooooos",
-        "qooqoqoq",
-        "oooooqoo",
-        "ooosooso"
+        "..oooo..",
+        ".cooooq.",
+        "qcoooocq",
+        "qooooocq",
+        "qooooooq",
+        "qooooooq",
+        "qooooooq"
       ],
-      "weak": 3,
-      "gemKind": {
-        "kind": "mimic",
-        "chance": 0.05,
-        "start": 2,
-        "max": 4
-      }
+      "weak": 0
     },
     {
       "id": 367,
@@ -690,7 +684,7 @@
       "id": 371,
       "chapter": 8,
       "name": "Skybridge",
-      "moves": 23,
+      "moves": 21,
       "colors": 6,
       "stars": [
         19300,
@@ -700,27 +694,40 @@
       "goals": [
         {
           "type": "cloud"
-        },
-        {
-          "type": "corrupt"
         }
       ],
       "layout": [
-        "oqoqoooq",
-        "oqoooooq",
-        ".oqoooo.",
-        "oxqoqooo",
-        "ooxoqooo",
-        "oooxooqx",
-        "qoo..ooo"
+        "oqooooqo",
+        "oqooooqo",
+        ".qqoooq.",
+        ".qooooq.",
+        ".qqooqq.",
+        "oqqooqqo",
+        "ooqooqoo"
       ],
-      "weak": 1,
-      "gemKind": {
-        "kind": "mimic",
-        "chance": 0.05,
-        "start": 2,
-        "max": 4
-      }
+      "portals": [
+        [
+          [
+            2,
+            3
+          ],
+          [
+            5,
+            3
+          ]
+        ],
+        [
+          [
+            0,
+            6
+          ],
+          [
+            7,
+            0
+          ]
+        ]
+      ],
+      "weak": 5
     },
     {
       "id": 372,
@@ -869,7 +876,7 @@
       "id": 376,
       "chapter": 8,
       "name": "Gargoyle Walk",
-      "moves": 22,
+      "moves": 21,
       "colors": 6,
       "stars": [
         11200,
@@ -882,24 +889,21 @@
         },
         {
           "type": "stone"
+        },
+        {
+          "type": "chain"
         }
       ],
       "layout": [
-        "..oooo..",
-        "sqsoqqqo",
-        "qooooooo",
-        "oqsssooo",
-        "ooqooooo",
-        "sqooqooo",
-        "..qooq.."
+        "oooqqooo",
+        "ooqqqqoo",
+        "oqqcoqqo",
+        "qsoooosq",
+        "coooooos",
+        ".oooooo.",
+        "..ooqo.."
       ],
-      "weak": 5,
-      "gemKind": {
-        "kind": "mimic",
-        "chance": 0.05,
-        "start": 2,
-        "max": 4
-      }
+      "weak": 0
     },
     {
       "id": 377,
@@ -1045,7 +1049,7 @@
       "id": 381,
       "chapter": 8,
       "name": "Static Hall",
-      "moves": 22,
+      "moves": 21,
       "colors": 6,
       "stars": [
         10700,
@@ -1054,28 +1058,32 @@
       ],
       "goals": [
         {
-          "type": "cloud"
+          "type": "collect",
+          "color": 4,
+          "count": 43
         },
         {
-          "type": "corrupt"
+          "type": "collect",
+          "color": 2,
+          "count": 43
         }
       ],
       "layout": [
-        ".qoqooo.",
-        "qooooooo",
-        "qoqoxqoo",
-        "qoxoooxq",
-        "oooxoxoq",
-        "oqoooqoo",
-        ".oqooqo."
+        "oooooooo",
+        "o.oooo.o",
+        "oooooooo",
+        "ooooqooo",
+        "oqoqoqoq",
+        "q.qoqo.o",
+        "oqoqoqoq"
       ],
-      "weak": 3,
       "gemKind": {
         "kind": "mimic",
-        "chance": 0.05,
-        "start": 2,
-        "max": 4
-      }
+        "chance": 0.06,
+        "start": 4,
+        "max": 5
+      },
+      "weak": 4
     },
     {
       "id": 382,
@@ -1222,7 +1230,7 @@
       "id": 386,
       "chapter": 8,
       "name": "Windshear Tower",
-      "moves": 28,
+      "moves": 21,
       "colors": 6,
       "stars": [
         11000,
@@ -1234,25 +1242,25 @@
           "type": "cloud"
         },
         {
-          "type": "stone"
+          "type": "armor"
         }
       ],
       "layout": [
-        "oooqqooq",
-        "soqooooq",
-        "oooooooo",
-        "ooosoqoq",
-        "ooooqoso",
-        "qqooosoo",
-        "sssqqooo"
+        "..qqqq..",
+        ".qqooqA.",
+        "Aqooooqo",
+        "qooooooq",
+        "oqooooqo",
+        ".oqooqo.",
+        "..oqqo.."
       ],
-      "weak": 1,
       "gemKind": {
         "kind": "mimic",
         "chance": 0.05,
-        "start": 2,
+        "start": 3,
         "max": 4
-      }
+      },
+      "weak": 3
     },
     {
       "id": 387,
@@ -1362,7 +1370,7 @@
       "id": 390,
       "chapter": 8,
       "name": "Stormglass Hall",
-      "moves": 25,
+      "moves": 22,
       "colors": 6,
       "stars": [
         15100,
@@ -1372,32 +1380,24 @@
       "goals": [
         {
           "type": "cloud"
-        },
-        {
-          "type": "chain"
-        },
-        {
-          "type": "collect",
-          "color": 3,
-          "count": 46
         }
       ],
       "layout": [
-        "oqoqoqqq",
-        "qoqoqoqo",
-        "oqoooooo",
+        "qqqqqqqq",
+        "oo....oo",
+        "qoooooqq",
         "oooooooo",
-        "ocooooco",
-        "oooccoqo",
-        "ooooooqo"
+        "oooooooo",
+        "ooqqqqoo",
+        ".oooooo."
       ],
+      "weak": 4,
       "gemKind": {
         "kind": "mimic",
         "chance": 0.05,
-        "start": 3,
+        "start": 2,
         "max": 4
-      },
-      "weak": 3
+      }
     },
     {
       "id": 391,
@@ -1506,7 +1506,7 @@
       "id": 394,
       "chapter": 8,
       "name": "Lich's Stair",
-      "moves": 20,
+      "moves": 25,
       "colors": 6,
       "stars": [
         13900,
@@ -1518,19 +1518,19 @@
           "type": "cloud"
         },
         {
-          "type": "armor"
+          "type": "corrupt"
         }
       ],
       "layout": [
-        "ooqqoqo.",
-        "ooooaooo",
-        ".oaooooo",
-        "oqoooqqq",
-        "oqqaaoo.",
-        "oqooaaao",
-        ".qqaoaoo"
+        ".qqqqqq.",
+        "qqqqqqqq",
+        "xxxooxxx",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        ".oooooo."
       ],
-      "weak": 1,
+      "weak": 5,
       "gemKind": {
         "kind": "mimic",
         "chance": 0.05,
@@ -1653,7 +1653,7 @@
       "id": 398,
       "chapter": 8,
       "name": "Citadel Gate",
-      "moves": 28,
+      "moves": 21,
       "colors": 6,
       "stars": [
         9900,
@@ -1665,25 +1665,27 @@
           "type": "cloud"
         },
         {
-          "type": "corrupt"
+          "type": "collect",
+          "color": 1,
+          "count": 48
         }
       ],
       "layout": [
-        ".oqqqoo.",
-        "oooooooq",
-        "qoqxoqoo",
-        "oooqqoxo",
-        "oqoxxqoo",
-        "ooooqqoq",
-        ".oqxoox."
+        "qqqqqqqq",
+        "qqqqqqqq",
+        "qqqqqqqq",
+        "qqq..qqq",
+        "ooqoooqo",
+        "oooorooo",
+        "oooooooo"
       ],
-      "weak": 4,
       "gemKind": {
         "kind": "mimic",
         "chance": 0.05,
-        "start": 2,
+        "start": 3,
         "max": 4
-      }
+      },
+      "weak": 3
     },
     {
       "id": 399,

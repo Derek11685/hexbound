@@ -171,7 +171,7 @@
       "id": 56,
       "chapter": 2,
       "name": "Snowhare Trail",
-      "moves": 20,
+      "moves": 19,
       "colors": 6,
       "stars": [
         9500,
@@ -180,19 +180,42 @@
       ],
       "goals": [
         {
-          "type": "ice"
+          "type": "score",
+          "target": 13300
         }
       ],
       "layout": [
-        "oooioooo",
-        "ooooooio",
-        ".ioooio.",
-        "oooIooIo",
+        "..oooo..",
+        ".oooooo.",
         "oooooooo",
-        "ooooooIo",
-        "oio..Ioi"
+        "oooooooo",
+        "oooooooo",
+        ".oooooo.",
+        "..oooo.."
       ],
-      "weak": 1
+      "weak": 4,
+      "portals": [
+        [
+          [
+            1,
+            2
+          ],
+          [
+            6,
+            4
+          ]
+        ],
+        [
+          [
+            2,
+            1
+          ],
+          [
+            5,
+            5
+          ]
+        ]
+      ]
     },
     {
       "id": 57,
@@ -327,7 +350,7 @@
       "id": 61,
       "chapter": 2,
       "name": "Icefall Ledge",
-      "moves": 26,
+      "moves": 28,
       "colors": 6,
       "stars": [
         10800,
@@ -336,22 +359,22 @@
       ],
       "goals": [
         {
-          "type": "chain"
+          "type": "stone"
         },
         {
-          "type": "corrupt"
+          "type": "ice"
         }
       ],
       "layout": [
-        "..oocc..",
-        "oooooooc",
-        "ooocxcxo",
-        "ooocoooo",
-        "ooooocoo",
+        "SoSoSoSo",
+        "oS....oS",
+        "ioioioio",
+        "oioioioi",
+        "ioioioio",
         "oooooooo",
-        "..oooo.."
+        ".oooooo."
       ],
-      "weak": 5
+      "weak": 4
     },
     {
       "id": 62,
@@ -490,7 +513,7 @@
       "id": 66,
       "chapter": 2,
       "name": "Frostpine Hollow",
-      "moves": 25,
+      "moves": 19,
       "colors": 6,
       "stars": [
         9900,
@@ -499,19 +522,31 @@
       ],
       "goals": [
         {
-          "type": "ice"
+          "type": "collect",
+          "color": 2,
+          "count": 38
+        },
+        {
+          "type": "collect",
+          "color": 0,
+          "count": 38
         }
       ],
       "layout": [
         ".oooooo.",
-        "oooioioo",
-        "oooooIoo",
-        "iooooooo",
-        "ooooooio",
-        "oIoioooo",
-        ".ooIoII."
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        ".oooooo."
       ],
-      "weak": 3
+      "weak": 1,
+      "runeBombs": {
+        "every": 20,
+        "timer": 10,
+        "max": 2
+      }
     },
     {
       "id": 67,
@@ -656,7 +691,7 @@
       "id": 71,
       "chapter": 2,
       "name": "Blue Ice Cave",
-      "moves": 23,
+      "moves": 21,
       "colors": 6,
       "stars": [
         9000,
@@ -665,22 +700,22 @@
       ],
       "goals": [
         {
-          "type": "chain"
+          "type": "corrupt"
         },
         {
-          "type": "corrupt"
+          "type": "ice"
         }
       ],
       "layout": [
-        "ooooooco",
-        "oococcoc",
-        "oocooooo",
-        "ocxocxoo",
-        "oooooxoo",
         "oooooooo",
-        "oooooooo"
+        "oooooooo",
+        "oooooooo",
+        "ooo..ooo",
+        "ooiiiiio",
+        "oooooooo",
+        "iixxxxii"
       ],
-      "weak": 1
+      "weak": 5
     },
     {
       "id": 72,
@@ -832,7 +867,7 @@
       "id": 76,
       "chapter": 2,
       "name": "Sleet Ridge",
-      "moves": 22,
+      "moves": 19,
       "colors": 6,
       "stars": [
         11600,
@@ -841,41 +876,24 @@
       ],
       "goals": [
         {
-          "type": "ice"
+          "type": "corrupt"
+        },
+        {
+          "type": "collect",
+          "color": 3,
+          "count": 33
         }
       ],
       "layout": [
-        "oooooooi",
-        "oIiIoooo",
-        "o.oooI.o",
-        "ooooiooo",
-        "o.ooIo.I",
-        "ooooIooi",
-        "Iooiiooo"
+        "..oooo..",
+        ".oooooo.",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "xxooooxx",
+        "oooooooo"
       ],
-      "weak": 5,
-      "portals": [
-        [
-          [
-            1,
-            1
-          ],
-          [
-            6,
-            5
-          ]
-        ],
-        [
-          [
-            6,
-            1
-          ],
-          [
-            1,
-            5
-          ]
-        ]
-      ]
+      "weak": 3
     },
     {
       "id": 77,
@@ -1017,7 +1035,7 @@
       "id": 81,
       "chapter": 2,
       "name": "Windward Pass",
-      "moves": 22,
+      "moves": 19,
       "colors": 6,
       "stars": [
         9400,
@@ -1026,22 +1044,25 @@
       ],
       "goals": [
         {
-          "type": "chain"
-        },
-        {
-          "type": "corrupt"
+          "type": "score",
+          "target": 20900
         }
       ],
       "layout": [
-        ".occooo.",
-        "oocooooc",
-        "co....oc",
-        "xooxoooc",
         "oooooooo",
-        "ooooooxc",
-        "cooooooo"
+        "oooooooo",
+        ".oooooo.",
+        ".oooooo.",
+        ".oooooo.",
+        "oooooooo",
+        "oooooooo"
       ],
-      "weak": 3
+      "weak": 5,
+      "runeBombs": {
+        "every": 14,
+        "timer": 8,
+        "max": 3
+      }
     },
     {
       "id": 82,
@@ -1224,38 +1245,45 @@
       ],
       "goals": [
         {
-          "type": "ice"
+          "type": "collect",
+          "color": 5,
+          "count": 48
+        },
+        {
+          "type": "collect",
+          "color": 4,
+          "count": 48
         }
       ],
       "layout": [
-        "oooooooi",
-        "ooIoiIoo",
-        ".ooooio.",
-        "ooIIoooo",
-        "Iooooioo",
-        "iooIooio",
-        "ooI..oIo"
+        "..oooo..",
+        ".oooooo.",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
       ],
-      "weak": 1,
+      "weak": 2,
       "portals": [
         [
           [
-            1,
-            1
+            3,
+            6
           ],
           [
-            6,
-            5
+            4,
+            0
           ]
         ],
         [
           [
-            6,
-            1
+            1,
+            4
           ],
           [
-            1,
-            5
+            6,
+            2
           ]
         ]
       ]
@@ -1371,7 +1399,7 @@
       "id": 90,
       "chapter": 2,
       "name": "Snowbound Cairn",
-      "moves": 25,
+      "moves": 30,
       "colors": 6,
       "stars": [
         7800,
@@ -1380,31 +1408,30 @@
       ],
       "goals": [
         {
-          "type": "corrupt"
+          "type": "ice"
+        },
+        {
+          "type": "stone"
+        },
+        {
+          "type": "chain"
         }
       ],
       "layout": [
-        "oxooooxo",
-        "oooooooo",
-        "oooxxooo",
-        "oooooooo",
-        "xoooooox",
-        "oooooooo",
-        "oooooooo"
+        "iIooooIi",
+        "i.oooo.i",
+        "iIcoocIi",
+        "iIcoocIi",
+        "iiSooSii",
+        "i.SooS.i",
+        "iiIooIii"
       ],
-      "weak": 0,
-      "portals": [
-        [
-          [
-            0,
-            0
-          ],
-          [
-            7,
-            0
-          ]
-        ]
-      ]
+      "weak": 2,
+      "runeBombs": {
+        "every": 18,
+        "timer": 10,
+        "max": 2
+      }
     },
     {
       "id": 91,
@@ -1511,7 +1538,7 @@
       "id": 94,
       "chapter": 2,
       "name": "Frozen Watch",
-      "moves": 20,
+      "moves": 25,
       "colors": 6,
       "stars": [
         12800,
@@ -1520,24 +1547,22 @@
       ],
       "goals": [
         {
-          "type": "stone"
+          "type": "chain"
         },
         {
-          "type": "collect",
-          "color": 5,
-          "count": 28
+          "type": "corrupt"
         }
       ],
       "layout": [
-        "oooooooo",
-        "oso..oos",
-        "ooo..soo",
-        "soosooso",
-        "ooosoooo",
-        "oos..oso",
-        "osoooooo"
+        "..oooo..",
+        ".ooccco.",
+        "occoxcco",
+        "ccooooxc",
+        "xoooooox",
+        ".oooooo.",
+        "..oooo.."
       ],
-      "weak": 1
+      "weak": 5
     },
     {
       "id": 95,
@@ -1681,7 +1706,7 @@
       "id": 98,
       "chapter": 2,
       "name": "Wyrm's Ledge",
-      "moves": 28,
+      "moves": 22,
       "colors": 6,
       "stars": [
         11000,
@@ -1690,22 +1715,50 @@
       ],
       "goals": [
         {
-          "type": "chain"
+          "type": "score",
+          "target": 24700
         },
         {
-          "type": "corrupt"
+          "type": "stone"
         }
       ],
       "layout": [
-        ".oococc.",
-        "oocoocoo",
-        "oc....oo",
-        "ooooooco",
-        "oooxoxoo",
-        "ooocxoxo",
-        "ooooccoc"
+        "oooooooo",
+        "oo....oo",
+        "oooooooo",
+        "ooooSoSo",
+        "oSoSoSoS",
+        "SoSoSoSo",
+        ".SoSooo."
       ],
-      "weak": 4
+      "weak": 0,
+      "portals": [
+        [
+          [
+            2,
+            0
+          ],
+          [
+            5,
+            6
+          ]
+        ],
+        [
+          [
+            2,
+            3
+          ],
+          [
+            5,
+            3
+          ]
+        ]
+      ],
+      "runeBombs": {
+        "every": 18,
+        "timer": 10,
+        "max": 2
+      }
     },
     {
       "id": 99,

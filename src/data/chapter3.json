@@ -152,7 +152,7 @@
       "id": 106,
       "chapter": 3,
       "name": "Dewsilk Path",
-      "moves": 20,
+      "moves": 19,
       "colors": 6,
       "stars": [
         6900,
@@ -162,21 +162,18 @@
       "goals": [
         {
           "type": "cocoon"
-        },
-        {
-          "type": "web"
         }
       ],
       "layout": [
-        "ooooooo.",
-        "oooowooo",
-        ".oookwwo",
-        "ookoowoo",
-        "oookook.",
-        "oooowooo",
-        ".ooooooo"
+        "okooooko",
+        "kooooook",
+        "oooooooo",
+        "ooo..ooo",
+        "oooooooo",
+        "okooooko",
+        "ookookoo"
       ],
-      "weak": 2
+      "weak": 0
     },
     {
       "id": 107,
@@ -306,7 +303,7 @@
       "id": 111,
       "chapter": 3,
       "name": "Mothwing Hollow",
-      "moves": 26,
+      "moves": 22,
       "colors": 6,
       "stars": [
         11100,
@@ -318,21 +315,24 @@
           "type": "cocoon"
         },
         {
+          "type": "web"
+        },
+        {
           "type": "collect",
-          "color": 4,
-          "count": 20
+          "color": 3,
+          "count": 46
         }
       ],
       "layout": [
+        "wwwwwwww",
         "oooooooo",
-        "oo.ko.ok",
-        "oooooook",
+        "wwwwwwww",
         "oooooooo",
-        "oo.oo.ko",
-        "oooooook",
-        "oooooook"
+        "wkkkkkkw",
+        "oooooooo",
+        "kkkkkkkk"
       ],
-      "weak": 0
+      "weak": 2
     },
     {
       "id": 112,
@@ -459,7 +459,7 @@
       "id": 116,
       "chapter": 3,
       "name": "Threadbare Bridge",
-      "moves": 25,
+      "moves": 19,
       "colors": 6,
       "stars": [
         7200,
@@ -468,22 +468,22 @@
       ],
       "goals": [
         {
-          "type": "cocoon"
+          "type": "corrupt"
         },
         {
           "type": "web"
         }
       ],
       "layout": [
-        "owoooowo",
-        ".kookko.",
-        ".oooooo.",
-        "..oooo..",
-        ".oooooo.",
-        "ooooooww",
-        "ooookwok"
+        "..xoxo..",
+        ".wowowo.",
+        "wowowowo",
+        "owowowow",
+        "wowowowo",
+        "owooowow",
+        "oooooooo"
       ],
-      "weak": 4
+      "weak": 2
     },
     {
       "id": 117,
@@ -610,7 +610,7 @@
       "id": 121,
       "chapter": 3,
       "name": "Spiderling Den",
-      "moves": 23,
+      "moves": 19,
       "colors": 6,
       "stars": [
         13800,
@@ -622,21 +622,24 @@
           "type": "cocoon"
         },
         {
+          "type": "chain"
+        },
+        {
           "type": "collect",
-          "color": 0,
-          "count": 25
+          "color": 2,
+          "count": 46
         }
       ],
       "layout": [
-        "oooooooo",
-        "kko..ook",
-        "ooo..koo",
-        "oooooooo",
-        "oooooooo",
-        "kko..oko",
-        "oooooooo"
+        ".oooooo.",
+        "oococooo",
+        "ococococ",
+        "kokokoko",
+        "okokokok",
+        "kokokoko",
+        ".kokoko."
       ],
-      "weak": 2
+      "weak": 5
     },
     {
       "id": 122,
@@ -764,7 +767,7 @@
       "id": 126,
       "chapter": 3,
       "name": "Gloamwood Trail",
-      "moves": 22,
+      "moves": 26,
       "colors": 6,
       "stars": [
         12100,
@@ -773,22 +776,26 @@
       ],
       "goals": [
         {
-          "type": "cocoon"
+          "type": "collect",
+          "color": 4,
+          "count": 29
         },
         {
-          "type": "web"
+          "type": "collect",
+          "color": 2,
+          "count": 46
         }
       ],
       "layout": [
-        "oowooooo",
-        ".oooook.",
-        "..ooko..",
-        ".wokooo.",
-        "okkooooo",
-        "ooooowow",
-        "oooookow"
+        "wwwwwwww",
+        "oooooooo",
+        "wwwwwwww",
+        "oooooooo",
+        "wwwwwwww",
+        ".oooooo.",
+        "..wwww.."
       ],
-      "weak": 0
+      "weak": 3
     },
     {
       "id": 127,
@@ -916,7 +923,7 @@
       "id": 131,
       "chapter": 3,
       "name": "Webspinner's Nook",
-      "moves": 22,
+      "moves": 19,
       "colors": 6,
       "stars": [
         12800,
@@ -925,24 +932,24 @@
       ],
       "goals": [
         {
-          "type": "cocoon"
-        },
-        {
-          "type": "collect",
-          "color": 2,
-          "count": 25
+          "type": "web"
         }
       ],
       "layout": [
-        "oooooooo",
-        "okookooo",
-        "ookkkooo",
-        "oooooooo",
-        "ooookooo",
-        "oooookoo",
-        "ooookooo"
+        "wtwowtww",
+        "owowowow",
+        "wowowowo",
+        "owowowow",
+        "wowowowo",
+        "owowowow",
+        "wowowowo"
       ],
-      "weak": 4
+      "runeBombs": {
+        "every": 18,
+        "timer": 10,
+        "max": 2
+      },
+      "weak": 0
     },
     {
       "id": 132,
@@ -1098,7 +1105,7 @@
       "id": 136,
       "chapter": 3,
       "name": "Pale Cocoon",
-      "moves": 28,
+      "moves": 22,
       "colors": 6,
       "stars": [
         8900,
@@ -1107,22 +1114,27 @@
       ],
       "goals": [
         {
+          "type": "corrupt"
+        },
+        {
           "type": "cocoon"
         },
         {
-          "type": "web"
+          "type": "collect",
+          "color": 4,
+          "count": 48
         }
       ],
       "layout": [
-        "oooooow.",
-        "owooooow",
-        ".okoooko",
-        "okoookoo",
-        "kwoowoo.",
-        "oooooooo",
-        ".ooookok"
+        "..xoxo..",
+        ".kokoko.",
+        "kokokoko",
+        "okokokok",
+        "kokokoko",
+        "okoookok",
+        "oooooooo"
       ],
-      "weak": 2
+      "weak": 4
     },
     {
       "id": 137,
@@ -1220,7 +1232,7 @@
       "id": 140,
       "chapter": 3,
       "name": "Dusk Moth Glade",
-      "moves": 25,
+      "moves": 21,
       "colors": 6,
       "stars": [
         17200,
@@ -1229,24 +1241,25 @@
       ],
       "goals": [
         {
-          "type": "cocoon"
+          "type": "web"
         },
         {
-          "type": "collect",
-          "color": 0,
-          "count": 53
+          "type": "stone"
+        },
+        {
+          "type": "chain"
         }
       ],
       "layout": [
-        "ooookkkk",
-        "kokookkk",
-        "okoooooo",
-        "okkkkokk",
-        "ookookok",
-        "kkkkokok",
-        "oookkkoo"
+        ".owowow.",
+        "owowowow",
+        "wowowowo",
+        "owowowow",
+        "woSoSowo",
+        "oSococoS",
+        ".ocoooc."
       ],
-      "weak": 5
+      "weak": 3
     },
     {
       "id": 141,
@@ -1350,7 +1363,7 @@
       "id": 144,
       "chapter": 3,
       "name": "Silken Hollow",
-      "moves": 20,
+      "moves": 25,
       "colors": 6,
       "stars": [
         13400,
@@ -1359,22 +1372,24 @@
       ],
       "goals": [
         {
-          "type": "web"
+          "type": "cocoon"
         },
         {
-          "type": "stone"
+          "type": "collect",
+          "color": 5,
+          "count": 28
         }
       ],
       "layout": [
-        "ooowwowo",
-        "swoosooo",
-        ".osoooo.",
-        "sowwoooo",
-        "woooooso",
-        "oowsowso",
-        "oow..owo"
+        "oooooooo",
+        "oooooooo",
+        "okooooko",
+        "koo..ook",
+        "okooooko",
+        "ookookoo",
+        "oookoooo"
       ],
-      "weak": 2
+      "weak": 5
     },
     {
       "id": 145,
@@ -1481,7 +1496,7 @@
       "id": 148,
       "chapter": 3,
       "name": "Widow's Threshold",
-      "moves": 28,
+      "moves": 23,
       "colors": 6,
       "stars": [
         12200,
@@ -1490,24 +1505,22 @@
       ],
       "goals": [
         {
-          "type": "cocoon"
+          "type": "web"
         },
         {
-          "type": "collect",
-          "color": 3,
-          "count": 29
+          "type": "stone"
         }
       ],
       "layout": [
+        "..ssso..",
+        ".oooooo.",
+        "sswwwwss",
         "oooooooo",
+        "wwwwowww",
         "oooooooo",
-        "oooooooo",
-        "oookooko",
-        "koooooko",
-        "okookkko",
-        "ookooooo"
+        "oooooooo"
       ],
-      "weak": 5
+      "weak": 2
     },
     {
       "id": 149,

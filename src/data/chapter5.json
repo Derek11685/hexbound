@@ -172,19 +172,19 @@
           "type": "swamp"
         },
         {
-          "type": "stone"
+          "type": "ice"
         }
       ],
       "layout": [
-        "oooooooo",
-        "ooo..ooo",
-        "ooo..sss",
-        "oooosooo",
-        "mmooooso",
-        "ooo..ooo",
-        "ooooooom"
+        "oomiimoo",
+        "oo....oo",
+        "ooiiiioo",
+        "ooiiiioo",
+        "ooiooioo",
+        "ooiooioo",
+        ".oiooim."
       ],
-      "weak": 4
+      "weak": 1
     },
     {
       "id": 207,
@@ -338,7 +338,7 @@
       "id": 211,
       "chapter": 5,
       "name": "Frog Hollow",
-      "moves": 26,
+      "moves": 20,
       "colors": 6,
       "stars": [
         8400,
@@ -347,22 +347,46 @@
       ],
       "goals": [
         {
-          "type": "armor"
+          "type": "swamp"
         },
         {
-          "type": "chain"
+          "type": "collect",
+          "color": 0,
+          "count": 24
         }
       ],
       "layout": [
-        "oooocooo",
-        ".ooaooo.",
-        "..oooa..",
-        ".ooooao.",
-        "ocaoooao",
-        "ocoooaoo",
-        "ococoooo"
+        ".oooooo.",
+        "oooooooo",
+        "ooooooom",
+        "moooooom",
+        "moooooom",
+        "oooooooo",
+        ".oooooo."
       ],
-      "weak": 2
+      "portals": [
+        [
+          [
+            2,
+            4
+          ],
+          [
+            5,
+            2
+          ]
+        ],
+        [
+          [
+            0,
+            1
+          ],
+          [
+            7,
+            5
+          ]
+        ]
+      ],
+      "weak": 5
     },
     {
       "id": 212,
@@ -489,7 +513,7 @@
       "id": 216,
       "chapter": 5,
       "name": "Bog Lantern Path",
-      "moves": 25,
+      "moves": 20,
       "colors": 6,
       "stars": [
         14500,
@@ -501,19 +525,19 @@
           "type": "swamp"
         },
         {
-          "type": "stone"
+          "type": "chain"
         }
       ],
       "layout": [
+        "momomomo",
+        "omococom",
+        "cocococo",
         "oooooooo",
-        "ooooooos",
-        "ooosooos",
-        "osoooooo",
-        "ooooooss",
-        "momooomo",
-        "omoooooo"
+        "oooooooo",
+        ".oooooo.",
+        "..oooo.."
       ],
-      "weak": 0
+      "weak": 5
     },
     {
       "id": 217,
@@ -659,7 +683,7 @@
       "id": 221,
       "chapter": 5,
       "name": "Sludge Flats",
-      "moves": 23,
+      "moves": 20,
       "colors": 6,
       "stars": [
         12400,
@@ -668,22 +692,19 @@
       ],
       "goals": [
         {
-          "type": "armor"
-        },
-        {
-          "type": "chain"
+          "type": "swamp"
         }
       ],
       "layout": [
-        "oocoooo.",
-        "oooocaoo",
-        ".coaoaao",
-        "aooooooo",
-        "oooaooo.",
-        "oocooooa",
-        ".oooocoo"
+        "..momo..",
+        ".momomo.",
+        "momooomo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo"
       ],
-      "weak": 4
+      "weak": 3
     },
     {
       "id": 222,
@@ -817,7 +838,7 @@
       "id": 226,
       "chapter": 5,
       "name": "Cypress Knees",
-      "moves": 22,
+      "moves": 21,
       "colors": 6,
       "stars": [
         9100,
@@ -826,22 +847,24 @@
       ],
       "goals": [
         {
-          "type": "swamp"
-        },
-        {
-          "type": "stone"
+          "type": "ice"
         }
       ],
       "layout": [
-        "oooooooo",
-        "so.oo.os",
-        "ooooooos",
-        "somoooso",
-        "mm.oo.so",
-        "ooooooms",
-        "ooomoooo"
+        "otIIIIto",
+        "oIIooIIo",
+        ".IooooI.",
+        ".oooooo.",
+        ".IooooI.",
+        "oIIIIIIo",
+        "ooIIIIoo"
       ],
-      "weak": 2
+      "runeBombs": {
+        "every": 18,
+        "timer": 10,
+        "max": 2
+      },
+      "weak": 1
     },
     {
       "id": 227,
@@ -992,7 +1015,7 @@
       "id": 231,
       "chapter": 5,
       "name": "Murky Shallows",
-      "moves": 22,
+      "moves": 20,
       "colors": 6,
       "stars": [
         9500,
@@ -1001,22 +1024,44 @@
       ],
       "goals": [
         {
-          "type": "armor"
+          "type": "swamp"
         },
         {
-          "type": "chain"
+          "type": "ice"
         }
       ],
       "layout": [
         "oooooooo",
-        ".aooooa.",
-        ".ocoooo.",
-        "..aaao..",
-        ".cooaoo.",
-        "ooooaooa",
-        "occoocoo"
+        "oooooooo",
+        "oiiooioo",
+        "oooooooo",
+        "iimooiii",
+        ".oooooo.",
+        "..mmmm.."
       ],
-      "weak": 0
+      "portals": [
+        [
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            2
+          ]
+        ],
+        [
+          [
+            3,
+            2
+          ],
+          [
+            4,
+            4
+          ]
+        ]
+      ],
+      "weak": 2
     },
     {
       "id": 232,
@@ -1159,7 +1204,7 @@
       "id": 236,
       "chapter": 5,
       "name": "Witchmoss Bend",
-      "moves": 28,
+      "moves": 36,
       "colors": 6,
       "stars": [
         7700,
@@ -1168,27 +1213,28 @@
       ],
       "goals": [
         {
-          "type": "swamp"
+          "type": "score",
+          "target": 42800
         },
         {
-          "type": "stone"
+          "type": "swamp"
         }
       ],
       "layout": [
         "oooooooo",
-        "ooo..ooo",
-        "ooo..oso",
-        "osoossms",
-        "osoomooo",
-        "moo..soo",
-        "omomoooo"
+        "o.oooo.o",
+        "oooooooo",
+        "oooooooo",
+        "ommkkmmo",
+        "k.toot.k",
+        "oooooooo"
       ],
-      "weak": 4,
       "runeBombs": {
-        "every": 5,
-        "timer": 8,
+        "every": 18,
+        "timer": 10,
         "max": 2
-      }
+      },
+      "weak": 3
     },
     {
       "id": 237,
@@ -1288,7 +1334,7 @@
       "id": 240,
       "chapter": 5,
       "name": "Toadstool Ring",
-      "moves": 25,
+      "moves": 21,
       "colors": 6,
       "stars": [
         14200,
@@ -1300,21 +1346,19 @@
           "type": "swamp"
         },
         {
-          "type": "collect",
-          "color": 1,
-          "count": 50
+          "type": "corrupt"
         }
       ],
       "layout": [
-        "ooomoooo",
-        "mooooomm",
+        "..oooo..",
+        ".oooooo.",
         "oooooooo",
-        "oomroooo",
-        "mmooooom",
+        "ommoxxmo",
         "oooooooo",
-        "moooooom"
+        ".oooooo.",
+        "..oooo.."
       ],
-      "weak": 3
+      "weak": 4
     },
     {
       "id": 241,
@@ -1416,7 +1460,7 @@
       "id": 244,
       "chapter": 5,
       "name": "Sunken Causeway",
-      "moves": 20,
+      "moves": 25,
       "colors": 6,
       "stars": [
         14800,
@@ -1425,22 +1469,22 @@
       ],
       "goals": [
         {
-          "type": "cocoon"
+          "type": "armor"
         },
         {
-          "type": "swamp"
+          "type": "chain"
         }
       ],
       "layout": [
-        "oooooooo",
-        "ooooooko",
-        "ooooooko",
-        "okoookoo",
-        "koooomok",
-        "mooookmo",
-        "oommoooo"
+        "oooaaooo",
+        "oo....oo",
+        "oooaaooo",
+        "oooaaooo",
+        "oooccooo",
+        "oooccaoo",
+        ".oacoao."
       ],
-      "weak": 4
+      "weak": 2
     },
     {
       "id": 245,
@@ -1566,7 +1610,7 @@
       "id": 248,
       "chapter": 5,
       "name": "Morwenna's Path",
-      "moves": 28,
+      "moves": 26,
       "colors": 6,
       "stars": [
         10000,
@@ -1575,22 +1619,51 @@
       ],
       "goals": [
         {
-          "type": "armor"
+          "type": "swamp"
         },
         {
-          "type": "chain"
+          "type": "collect",
+          "color": 4,
+          "count": 46
         }
       ],
       "layout": [
-        "coooocoo",
-        ".coaoao.",
-        ".aaoooa.",
-        "..ooao..",
-        ".caaooo.",
-        "ooaoocoo",
-        "oooooooo"
+        ".otoomo.",
+        "oooootoo",
+        "oooooooo",
+        "oooooooo",
+        "oooomooo",
+        "ooommooo",
+        ".oommoo."
       ],
-      "weak": 1
+      "runeBombs": {
+        "every": 18,
+        "timer": 10,
+        "max": 2
+      },
+      "portals": [
+        [
+          [
+            2,
+            3
+          ],
+          [
+            5,
+            3
+          ]
+        ],
+        [
+          [
+            2,
+            2
+          ],
+          [
+            5,
+            4
+          ]
+        ]
+      ],
+      "weak": 3
     },
     {
       "id": 249,

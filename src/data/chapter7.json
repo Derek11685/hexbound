@@ -192,28 +192,29 @@
           "type": "stone"
         },
         {
-          "type": "ice"
+          "type": "lantern",
+          "count": 5
         }
       ],
       "layout": [
-        "oooiooo.",
-        "sooooooo",
-        ".ooooooo",
-        "ioooooii",
-        "ssoooso.",
+        "oosoosoo",
+        "o.oooo.o",
+        "ooooooos",
         "oooooooo",
-        ".siooooi"
-      ],
-      "weak": 0,
-      "currents": [
-        0
+        "oooooooo",
+        "o.oooo.o",
+        "ooossooo"
       ],
       "gemKind": {
         "kind": "lantern",
-        "chance": 0.08,
+        "chance": 0.06,
         "start": 3,
-        "max": 5
-      }
+        "max": 4
+      },
+      "currents": [
+        6
+      ],
+      "weak": 4
     },
     {
       "id": 307,
@@ -368,7 +369,7 @@
       "id": 311,
       "chapter": 7,
       "name": "Coral Shelf",
-      "moves": 26,
+      "moves": 21,
       "colors": 6,
       "stars": [
         10400,
@@ -377,31 +378,30 @@
       ],
       "goals": [
         {
-          "type": "armor"
-        },
-        {
-          "type": "chain"
+          "type": "lantern",
+          "count": 7
         }
       ],
       "layout": [
         "oooooooo",
-        "oo.oo.oo",
+        "o.oooo.o",
         "oooooooo",
-        "oooaoacc",
-        "co.oo.ac",
-        "oooooooc",
-        "aoooaaoo"
-      ],
-      "weak": 4,
-      "currents": [
-        0
+        "oooooooo",
+        "oooooooo",
+        "o.oooo.o",
+        "oooooooo"
       ],
       "gemKind": {
         "kind": "lantern",
-        "chance": 0.08,
+        "chance": 0.06,
         "start": 3,
-        "max": 5
-      }
+        "max": 4
+      },
+      "currents": [
+        -5,
+        2
+      ],
+      "weak": 3
     },
     {
       "id": 312,
@@ -552,7 +552,7 @@
       "id": 316,
       "chapter": 7,
       "name": "Sunken Steps",
-      "moves": 25,
+      "moves": 21,
       "colors": 6,
       "stars": [
         11400,
@@ -564,28 +564,19 @@
           "type": "stone"
         },
         {
-          "type": "ice"
+          "type": "chain"
         }
       ],
       "layout": [
-        "ooiiiooo",
-        ".oooooo.",
-        ".oossoi.",
-        "..oooo..",
-        ".iossoo.",
-        "oooioooo",
-        "oiooosso"
+        "oooooooo",
+        "o.osso.o",
+        "ooossooo",
+        "oooSSooo",
+        "oooccooo",
+        "o.occo.o",
+        "oooooooo"
       ],
-      "weak": 2,
-      "currents": [
-        0
-      ],
-      "gemKind": {
-        "kind": "lantern",
-        "chance": 0.08,
-        "start": 3,
-        "max": 5
-      }
+      "weak": 1
     },
     {
       "id": 317,
@@ -737,7 +728,7 @@
       "id": 321,
       "chapter": 7,
       "name": "Tidepool Hollow",
-      "moves": 23,
+      "moves": 21,
       "colors": 6,
       "stars": [
         13900,
@@ -746,31 +737,19 @@
       ],
       "goals": [
         {
-          "type": "armor"
-        },
-        {
-          "type": "chain"
+          "type": "stone"
         }
       ],
       "layout": [
-        "cooooooo",
-        "oao..ooo",
-        "ooc..ooo",
-        "aacaoaoo",
+        ".oooooo.",
         "oooooooo",
-        "ooo..ooa",
-        "oaooococ"
+        "oooooooo",
+        "oooooooo",
+        "sSSSoSSS",
+        "ooossooo",
+        ".oooooo."
       ],
-      "weak": 0,
-      "currents": [
-        0
-      ],
-      "gemKind": {
-        "kind": "lantern",
-        "chance": 0.08,
-        "start": 3,
-        "max": 5
-      }
+      "weak": 3
     },
     {
       "id": 322,
@@ -939,7 +918,7 @@
       "id": 326,
       "chapter": 7,
       "name": "Kelp Hollow",
-      "moves": 22,
+      "moves": 30,
       "colors": 6,
       "stars": [
         11900,
@@ -948,31 +927,39 @@
       ],
       "goals": [
         {
-          "type": "stone"
+          "type": "collect",
+          "color": 5,
+          "count": 43
         },
         {
-          "type": "ice"
+          "type": "lantern",
+          "count": 6
         }
       ],
       "layout": [
-        "ioioioii",
-        ".oooioo.",
-        "..oooo..",
-        ".siooso.",
-        "osooosio",
-        "osoosoos",
+        "toooooot",
+        "oooooooo",
+        "oooooooo",
+        "ooo..ooo",
+        "oooooooo",
+        "oooooooo",
         "oooooooo"
-      ],
-      "weak": 4,
-      "currents": [
-        0
       ],
       "gemKind": {
         "kind": "lantern",
-        "chance": 0.08,
+        "chance": 0.06,
         "start": 3,
-        "max": 5
-      }
+        "max": 4
+      },
+      "runeBombs": {
+        "every": 18,
+        "timer": 10,
+        "max": 2
+      },
+      "currents": [
+        6
+      ],
+      "weak": 1
     },
     {
       "id": 327,
@@ -1146,7 +1133,7 @@
       "id": 331,
       "chapter": 7,
       "name": "Pearl Bed",
-      "moves": 22,
+      "moves": 24,
       "colors": 6,
       "stars": [
         10100,
@@ -1155,31 +1142,46 @@
       ],
       "goals": [
         {
-          "type": "armor"
+          "type": "stone"
         },
         {
-          "type": "chain"
+          "type": "collect",
+          "color": 0,
+          "count": 48
         }
       ],
       "layout": [
-        "oocooooo",
-        "oooaccca",
-        "oooooooo",
-        "ooooooao",
-        "oooooaoc",
-        "aooooooo",
-        "oaaooaoo"
+        "..oooo..",
+        ".sooooo.",
+        "osooooso",
+        "osooooso",
+        "oSooooSo",
+        "oSooooSo",
+        "oooooooo"
       ],
-      "weak": 2,
-      "currents": [
-        0
+      "portals": [
+        [
+          [
+            0,
+            3
+          ],
+          [
+            7,
+            3
+          ]
+        ],
+        [
+          [
+            0,
+            4
+          ],
+          [
+            7,
+            2
+          ]
+        ]
       ],
-      "gemKind": {
-        "kind": "lantern",
-        "chance": 0.08,
-        "start": 3,
-        "max": 5
-      }
+      "weak": 5
     },
     {
       "id": 332,
@@ -1341,7 +1343,7 @@
       "id": 336,
       "chapter": 7,
       "name": "Barnacle Reef",
-      "moves": 28,
+      "moves": 21,
       "colors": 6,
       "stars": [
         10000,
@@ -1350,31 +1352,33 @@
       ],
       "goals": [
         {
-          "type": "stone"
+          "type": "lantern",
+          "count": 8
         },
         {
           "type": "ice"
         }
       ],
       "layout": [
-        "oooioio.",
-        "oooiooos",
-        ".oiooios",
-        "oosoooso",
-        "oososss.",
-        "ooiooooi",
-        ".ooiooio"
-      ],
-      "weak": 0,
-      "currents": [
-        0
+        "oooiiooo",
+        "ooiiiioo",
+        ".iiiiii.",
+        ".iooooi.",
+        ".oooooo.",
+        "oooooooo",
+        "oooiiooo"
       ],
       "gemKind": {
         "kind": "lantern",
-        "chance": 0.08,
+        "chance": 0.06,
         "start": 3,
-        "max": 5
-      }
+        "max": 4
+      },
+      "currents": [
+        6,
+        -5
+      ],
+      "weak": 2
     },
     {
       "id": 337,
@@ -1490,7 +1494,7 @@
       "id": 340,
       "chapter": 7,
       "name": "Abyssal Gate",
-      "moves": 25,
+      "moves": 22,
       "colors": 6,
       "stars": [
         10800,
@@ -1502,29 +1506,19 @@
           "type": "stone"
         },
         {
-          "type": "lantern",
-          "count": 7
+          "type": "armor"
         }
       ],
       "layout": [
-        "oosooooo",
-        "ooooooso",
+        "sosososo",
+        "oAoAoAos",
+        "Aooooooo",
         "oooooooo",
-        "oosooooo",
         "oooooooo",
-        "sooooooo",
-        "SooooooS"
+        ".oooooo.",
+        "..oooo.."
       ],
-      "gemKind": {
-        "kind": "lantern",
-        "chance": 0.06,
-        "start": 3,
-        "max": 4
-      },
-      "currents": [
-        4
-      ],
-      "weak": 4
+      "weak": 5
     },
     {
       "id": 341,
@@ -1647,7 +1641,7 @@
       "id": 344,
       "chapter": 7,
       "name": "Siren's Hollow",
-      "moves": 20,
+      "moves": 25,
       "colors": 6,
       "stars": [
         13500,
@@ -1656,27 +1650,24 @@
       ],
       "goals": [
         {
-          "type": "lantern",
-          "count": 8
+          "type": "armor"
         },
         {
-          "type": "collect",
-          "color": 5,
-          "count": 31
+          "type": "chain"
         }
       ],
       "layout": [
-        "oooooooo",
-        "oooooooo",
-        ".oooooo.",
-        "oooooooo",
-        "oooooooo",
-        "oooooooo",
-        "ooo..ooo"
+        "oocoocoo",
+        "o.aooa.o",
+        "oaooooao",
+        "aooooooa",
+        "oaooooao",
+        "o.cooa.o",
+        "oooccooo"
       ],
-      "weak": 0,
+      "weak": 5,
       "currents": [
-        0
+        3
       ],
       "gemKind": {
         "kind": "lantern",
@@ -1811,7 +1802,7 @@
       "id": 348,
       "chapter": 7,
       "name": "Kraken's Trench",
-      "moves": 28,
+      "moves": 21,
       "colors": 6,
       "stars": [
         11500,
@@ -1820,31 +1811,35 @@
       ],
       "goals": [
         {
-          "type": "armor"
+          "type": "stone"
+        },
+        {
+          "type": "lantern",
+          "count": 8
         },
         {
           "type": "chain"
         }
       ],
       "layout": [
-        "ooooooco",
-        "aaoooooa",
+        "..oooo..",
+        ".oooooo.",
         "oooooooo",
-        "ocaooooo",
-        "oaaoaooc",
-        "aoooaoco",
-        "ooooocoo"
-      ],
-      "weak": 3,
-      "currents": [
-        0
+        "oooooooo",
+        "ocssssco",
+        ".oooooo.",
+        "..ssss.."
       ],
       "gemKind": {
         "kind": "lantern",
-        "chance": 0.08,
+        "chance": 0.06,
         "start": 3,
-        "max": 5
-      }
+        "max": 4
+      },
+      "currents": [
+        -6
+      ],
+      "weak": 0
     },
     {
       "id": 349,

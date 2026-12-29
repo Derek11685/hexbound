@@ -148,10 +148,9 @@
     },
     {
       "id": 6,
-      "chapter": 1,
       "name": "Fern Hollow",
-      "moves": 20,
-      "colors": 5,
+      "moves": 19,
+      "colors": 6,
       "stars": [
         11000,
         22200,
@@ -159,24 +158,20 @@
       ],
       "goals": [
         {
-          "type": "stone"
-        },
-        {
-          "type": "collect",
-          "color": 2,
-          "count": 16
+          "type": "ice"
         }
       ],
       "layout": [
-        "oooooooo",
-        "oso..ooo",
-        "ooo..ooo",
-        "oooooooo",
-        "ooosoooo",
-        "ooo..ooo",
-        "oossoooo"
+        "ooIiiIoo",
+        "ooIiiIoo",
+        ".oIiiIo.",
+        ".oIiiIo.",
+        ".oiiiio.",
+        "oIiiiiIo",
+        "oIiiiiIo"
       ],
-      "weak": 1
+      "chapter": 1,
+      "weak": 2
     },
     {
       "id": 7,
@@ -303,10 +298,9 @@
     },
     {
       "id": 11,
-      "chapter": 1,
       "name": "Dewdrop Dell",
-      "moves": 26,
-      "colors": 5,
+      "moves": 19,
+      "colors": 6,
       "stars": [
         11100,
         20800,
@@ -314,26 +308,21 @@
       ],
       "goals": [
         {
-          "type": "collect",
-          "color": 4,
-          "count": 21
-        },
-        {
-          "type": "collect",
-          "color": 2,
-          "count": 18
+          "type": "score",
+          "target": 13300
         }
       ],
       "layout": [
         "oooooooo",
-        ".oooooo.",
-        "..oooo..",
-        ".oooooo.",
         "oooooooo",
         "oooooooo",
-        "oooooooo"
+        "oooooooo",
+        "oooooooo",
+        ".oooooo.",
+        "..oooo.."
       ],
-      "weak": 0
+      "chapter": 1,
+      "weak": 3
     },
     {
       "id": 12,
@@ -450,9 +439,8 @@
     },
     {
       "id": 16,
-      "chapter": 1,
       "name": "Bramble Gate",
-      "moves": 31,
+      "moves": 19,
       "colors": 6,
       "stars": [
         11700,
@@ -462,23 +450,19 @@
       "goals": [
         {
           "type": "stone"
-        },
-        {
-          "type": "collect",
-          "color": 3,
-          "count": 17
         }
       ],
       "layout": [
         "oooooooo",
-        "ooooooos",
-        "sosooooo",
+        "o.ssso.o",
+        "osSooSso",
+        "soooooos",
         "oooooooo",
-        "oooooooo",
-        "ooossooo",
+        "o.oooo.o",
         "oooooooo"
       ],
-      "weak": 2
+      "chapter": 1,
+      "weak": 4
     },
     {
       "id": 17,
@@ -598,9 +582,8 @@
     },
     {
       "id": 21,
-      "chapter": 1,
       "name": "Owl's Roost",
-      "moves": 23,
+      "moves": 19,
       "colors": 6,
       "stars": [
         10200,
@@ -609,26 +592,20 @@
       ],
       "goals": [
         {
-          "type": "collect",
-          "color": 5,
-          "count": 23
-        },
-        {
-          "type": "collect",
-          "color": 2,
-          "count": 21
+          "type": "chain"
         }
       ],
       "layout": [
-        "ooooooo.",
+        "..oooo..",
+        ".oooooo.",
         "oooooooo",
-        ".ooooooo",
-        "oooooooo",
-        "ooooooo.",
-        "oooooooo",
-        ".ooooooo"
+        "oocococo",
+        "ococococ",
+        ".ocococ.",
+        "..ococ.."
       ],
-      "weak": 0
+      "chapter": 1,
+      "weak": 1
     },
     {
       "id": 22,
@@ -756,9 +733,8 @@
     },
     {
       "id": 26,
-      "chapter": 1,
       "name": "Birchshade Bend",
-      "moves": 22,
+      "moves": 29,
       "colors": 6,
       "stars": [
         8900,
@@ -767,24 +743,26 @@
       ],
       "goals": [
         {
-          "type": "stone"
+          "type": "collect",
+          "color": 0,
+          "count": 57
         },
         {
-          "type": "collect",
-          "color": 5,
-          "count": 18
+          "type": "score",
+          "target": 19000
         }
       ],
       "layout": [
         "oooooooo",
-        "oo.oo.oo",
-        "sooooooo",
-        "oooossoo",
-        "oo.so.os",
-        "ooooooso",
-        "ooooooos"
+        "oo....oo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        "oooooooo",
+        ".oooooo."
       ],
-      "weak": 4
+      "chapter": 1,
+      "weak": 1
     },
     {
       "id": 27,
@@ -913,26 +891,24 @@
       ],
       "goals": [
         {
-          "type": "collect",
-          "color": 1,
-          "count": 26
+          "type": "stone"
         },
         {
           "type": "collect",
-          "color": 4,
-          "count": 23
+          "color": 0,
+          "count": 19
         }
       ],
       "layout": [
+        ".ssssss.",
         "oooooooo",
-        ".oooooo.",
-        ".oooooo.",
-        "..oooo..",
-        ".oooooo.",
         "oooooooo",
-        "oooooooo"
+        "oooooooo",
+        "oooooooo",
+        "ooosoooo",
+        ".oooooo."
       ],
-      "weak": 2
+      "weak": 4
     },
     {
       "id": 32,
@@ -1061,7 +1037,6 @@
     },
     {
       "id": 36,
-      "chapter": 1,
       "name": "Staghorn Grove",
       "moves": 28,
       "colors": 6,
@@ -1072,24 +1047,27 @@
       ],
       "goals": [
         {
-          "type": "stone"
+          "type": "collect",
+          "color": 2,
+          "count": 43
         },
         {
           "type": "collect",
-          "color": 1,
-          "count": 20
+          "color": 3,
+          "count": 43
         }
       ],
       "layout": [
         "oooooooo",
-        "ooo..soo",
-        "ooo..sso",
-        "oossoooo",
-        "ososoooo",
-        "ooo..soo",
+        "oooooooo",
+        "oooooooo",
+        "ooo..ooo",
+        "oooooooo",
+        "oooooooo",
         "oooooooo"
       ],
-      "weak": 0
+      "chapter": 1,
+      "weak": 5
     },
     {
       "id": 37,
@@ -1172,8 +1150,9 @@
     },
     {
       "id": 40,
+      "chapter": 1,
       "name": "Hollow Oak",
-      "moves": 25,
+      "moves": 23,
       "colors": 6,
       "stars": [
         8800,
@@ -1182,19 +1161,22 @@
       ],
       "goals": [
         {
-          "type": "stone"
+          "type": "chain"
+        },
+        {
+          "type": "ice"
         }
       ],
       "layout": [
+        "..oooo..",
+        ".iooooi.",
+        "cciiiicc",
+        "ooccccco",
         "oooooooo",
-        "SoSooSoS",
         "oooooooo",
-        "oSoSSoSo",
-        "oooooooo",
-        "SooSSooS",
         "oooooooo"
       ],
-      "chapter": 1
+      "weak": 0
     },
     {
       "id": 41,
@@ -1297,9 +1279,8 @@
     },
     {
       "id": 44,
-      "chapter": 1,
       "name": "Raven's Perch",
-      "moves": 20,
+      "moves": 24,
       "colors": 6,
       "stars": [
         10000,
@@ -1312,18 +1293,24 @@
         },
         {
           "type": "ice"
+        },
+        {
+          "type": "collect",
+          "color": 2,
+          "count": 38
         }
       ],
       "layout": [
-        "ooicoooo",
-        "oicoocoo",
-        "ioooocoi",
-        "ooocoooo",
-        "oooooooc",
-        "ocooooci",
-        "ccoooooo"
+        "ciIooIic",
+        "ciIooIic",
+        ".iIooIi.",
+        ".iIooIi.",
+        ".iooooi.",
+        "ciooooic",
+        "iiooooii"
       ],
-      "weak": 0
+      "chapter": 1,
+      "weak": 2
     },
     {
       "id": 45,
@@ -1426,7 +1413,6 @@
     },
     {
       "id": 48,
-      "chapter": 1,
       "name": "Ashfall Path",
       "moves": 28,
       "colors": 6,
@@ -1437,26 +1423,26 @@
       ],
       "goals": [
         {
-          "type": "collect",
-          "color": 2,
-          "count": 30
+          "type": "stone"
         },
         {
-          "type": "collect",
-          "color": 5,
-          "count": 27
+          "type": "ice"
+        },
+        {
+          "type": "chain"
         }
       ],
       "layout": [
-        "oooooooo",
-        ".oooooo.",
-        ".oooooo.",
-        "..oooo..",
-        ".oooooo.",
-        "oooooooo",
-        "oooooooo"
+        "IIcoooII",
+        "SIcoocIS",
+        "SIcoocIS",
+        "SIcoocIS",
+        "SIIooIIS",
+        ".IIooII.",
+        "..IooI.."
       ],
-      "weak": 3
+      "chapter": 1,
+      "weak": 2
     },
     {
       "id": 49,

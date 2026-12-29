@@ -152,7 +152,7 @@
       "id": 156,
       "chapter": 4,
       "name": "Rivet Bridge",
-      "moves": 20,
+      "moves": 19,
       "colors": 6,
       "stars": [
         11300,
@@ -164,19 +164,19 @@
           "type": "armor"
         },
         {
-          "type": "stone"
+          "type": "ice"
         }
       ],
       "layout": [
         "oooooooo",
-        "ososoooo",
-        "oosooooo",
-        "aaaosooo",
-        "oaooaooo",
-        "oooooooo",
-        "oooooooo"
+        "ooAAAooo",
+        "AAiiiiAA",
+        "iiiiiiii",
+        "iiooooii",
+        ".oooooo.",
+        "..oooo.."
       ],
-      "weak": 3
+      "weak": 4
     },
     {
       "id": 157,
@@ -296,7 +296,7 @@
       "id": 161,
       "chapter": 4,
       "name": "Steamwhistle Lane",
-      "moves": 26,
+      "moves": 19,
       "colors": 6,
       "stars": [
         10700,
@@ -308,19 +308,19 @@
           "type": "armor"
         },
         {
-          "type": "ice"
+          "type": "stone"
         }
       ],
       "layout": [
         "oooooooo",
-        "oooioioo",
-        "A.oooo.o",
-        "iooooooo",
-        "o.ooii.o",
-        "oooooAoA",
-        "oooioooo"
+        "o.oooo.o",
+        "oooooooo",
+        "soooooos",
+        "AAAssAAA",
+        "o.oAAo.o",
+        "oooooooo"
       ],
-      "weak": 1
+      "weak": 0
     },
     {
       "id": 162,
@@ -448,7 +448,7 @@
       "id": 166,
       "chapter": 4,
       "name": "Geartooth Alley",
-      "moves": 25,
+      "moves": 22,
       "colors": 6,
       "stars": [
         12300,
@@ -460,19 +460,21 @@
           "type": "armor"
         },
         {
-          "type": "stone"
+          "type": "collect",
+          "color": 3,
+          "count": 48
         }
       ],
       "layout": [
-        ".oooooo.",
-        "ssooaooo",
-        "oo....oo",
-        "sooaoooo",
-        "oaoosooa",
-        "soooaooo",
-        "oooooooa"
+        "oooooooo",
+        "oo....Ao",
+        "oAoooooA",
+        "AoAoroAo",
+        "oAoaoAoA",
+        "aoaoaoao",
+        ".aoaoao."
       ],
-      "weak": 5
+      "weak": 1
     },
     {
       "id": 167,
@@ -594,7 +596,7 @@
       "id": 171,
       "chapter": 4,
       "name": "Boilerworks",
-      "moves": 23,
+      "moves": 21,
       "colors": 6,
       "stars": [
         16700,
@@ -604,21 +606,18 @@
       "goals": [
         {
           "type": "armor"
-        },
-        {
-          "type": "ice"
         }
       ],
       "layout": [
-        "oooioooo",
+        "oaooooao",
+        "oo....oo",
         "oooooooo",
-        ".oooooA.",
-        "iooAooio",
-        "oAoooooo",
-        "oooooioA",
-        "ioo..ooi"
+        "oooooaoo",
+        "ooaooaoo",
+        "ooaooaoo",
+        ".oaooao."
       ],
-      "weak": 3
+      "weak": 5
     },
     {
       "id": 172,
@@ -762,7 +761,7 @@
       "id": 176,
       "chapter": 4,
       "name": "Flywheel Court",
-      "moves": 22,
+      "moves": 20,
       "colors": 6,
       "stars": [
         8800,
@@ -771,22 +770,20 @@
       ],
       "goals": [
         {
-          "type": "armor"
-        },
-        {
-          "type": "stone"
+          "type": "score",
+          "target": 39900
         }
       ],
       "layout": [
-        "..oooo..",
-        "osoasaas",
-        "oaaooooo",
-        "oooosooo",
-        "aaoooaso",
-        "ooooosoo",
-        "..oooo.."
+        ".oooooo.",
+        "oorooooo",
+        "oooooroo",
+        "oooooooo",
+        "oooroooo",
+        "oooooooo",
+        ".oooooo."
       ],
-      "weak": 1
+      "weak": 4
     },
     {
       "id": 177,
@@ -931,7 +928,7 @@
       "id": 181,
       "chapter": 4,
       "name": "Ironmonger Row",
-      "moves": 22,
+      "moves": 19,
       "colors": 6,
       "stars": [
         10400,
@@ -940,22 +937,46 @@
       ],
       "goals": [
         {
-          "type": "armor"
+          "type": "collect",
+          "color": 2,
+          "count": 33
         },
         {
           "type": "ice"
         }
       ],
       "layout": [
-        ".ooooio.",
         "oooooooo",
-        "ooiAiAoo",
-        "ooooAooo",
-        "oooioooo",
-        "oioooAAo",
-        ".oooooi."
+        "oooroooo",
+        "oooooooo",
+        "ooo..ooo",
+        "oooooooo",
+        "ioioioio",
+        "oioioioi"
       ],
-      "weak": 5
+      "portals": [
+        [
+          [
+            2,
+            4
+          ],
+          [
+            5,
+            2
+          ]
+        ],
+        [
+          [
+            0,
+            2
+          ],
+          [
+            7,
+            4
+          ]
+        ]
+      ],
+      "weak": 1
     },
     {
       "id": 182,
@@ -1098,7 +1119,7 @@
       "id": 186,
       "chapter": 4,
       "name": "Cinder Conveyor",
-      "moves": 28,
+      "moves": 19,
       "colors": 6,
       "stars": [
         13100,
@@ -1107,22 +1128,22 @@
       ],
       "goals": [
         {
-          "type": "armor"
+          "type": "chain"
         },
         {
-          "type": "stone"
+          "type": "armor"
         }
       ],
       "layout": [
-        "oooooooo",
-        "aoososso",
-        "aooaoaoa",
-        "ooosaaoa",
-        "ooosoooo",
-        "oaooooso",
+        "..oAAo..",
+        ".oAccAo.",
+        "oAcoocAo",
+        "Acooooco",
+        "ooAooooo",
+        "oooAoroo",
         "oooooooo"
       ],
-      "weak": 3
+      "weak": 1
     },
     {
       "id": 187,
@@ -1220,7 +1241,7 @@
       "id": 190,
       "chapter": 4,
       "name": "Piston Yard",
-      "moves": 25,
+      "moves": 21,
       "colors": 6,
       "stars": [
         10300,
@@ -1229,25 +1250,24 @@
       ],
       "goals": [
         {
-          "type": "armor"
+          "type": "ice"
         },
         {
-          "type": "stone"
-        },
-        {
-          "type": "chain"
+          "type": "collect",
+          "color": 1,
+          "count": 38
         }
       ],
       "layout": [
-        "AoAAoooA",
-        "oooooooo",
-        "cocoocAc",
-        "oooooooo",
-        "AAoAAoAA",
-        "oooooooo",
-        "ssssssss"
+        "IIIoIIII",
+        "oooroooo",
+        ".IoooII.",
+        ".oooooo.",
+        ".IIIIoI.",
+        "oIIIoroI",
+        "IIIIoooI"
       ],
-      "weak": 2
+      "weak": 0
     },
     {
       "id": 191,
@@ -1360,7 +1380,7 @@
       "id": 194,
       "chapter": 4,
       "name": "Brass Foundry",
-      "moves": 20,
+      "moves": 18,
       "colors": 6,
       "stars": [
         12600,
@@ -1369,36 +1389,25 @@
       ],
       "goals": [
         {
-          "type": "chain"
+          "type": "armor"
         },
         {
-          "type": "collect",
-          "color": 5,
-          "count": 29
+          "type": "stone"
+        },
+        {
+          "type": "chain"
         }
       ],
       "layout": [
-        "ooccooc.",
-        "ooooooco",
-        ".ooooooo",
-        "ooooooco",
-        "coooooo.",
-        "oooocooo",
-        ".ccocooc"
+        "AoAoAoAo",
+        "oAoAoAoA",
+        ".oAoAoA.",
+        ".sososo.",
+        ".ososos.",
+        "osococos",
+        "coooooco"
       ],
-      "weak": 3,
-      "portals": [
-        [
-          [
-            1,
-            0
-          ],
-          [
-            6,
-            6
-          ]
-        ]
-      ]
+      "weak": 2
     },
     {
       "id": 195,
@@ -1495,7 +1504,7 @@
       "id": 198,
       "chapter": 4,
       "name": "Golem's Gate",
-      "moves": 28,
+      "moves": 23,
       "colors": 6,
       "stars": [
         8700,
@@ -1504,22 +1513,36 @@
       ],
       "goals": [
         {
-          "type": "armor"
+          "type": "chain"
         },
         {
-          "type": "ice"
+          "type": "collect",
+          "color": 0,
+          "count": 30
         }
       ],
       "layout": [
-        ".oooooo.",
-        "ooooiooi",
-        "ooooooAA",
-        "iAiooooo",
-        "AAoooooo",
-        "ioioAooo",
-        ".oooooo."
+        "oooooooo",
+        "o.oooo.o",
+        "cooooooc",
+        "cccccccc",
+        "oooocooo",
+        "o.oooo.o",
+        "oooooooo"
       ],
-      "weak": 0
+      "weak": 3,
+      "portals": [
+        [
+          [
+            1,
+            4
+          ],
+          [
+            6,
+            2
+          ]
+        ]
+      ]
     },
     {
       "id": 199,
