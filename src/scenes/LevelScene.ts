@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { setupView, text, goldText, View, tween, wait, buzz, shakeCam, punchCam, setCamFree, setCamRest, settleCam, camRest, camBusy, stopCamFx, goScene } from "../ui/view";
 import { openSettings } from "../ui/settings";
+import { bossPortraitTexture } from "../ui/bossPortrait";
 import { panel, button, iconButton, drawPause, modal, ornateFrame, innerCard, GOLD, circleTexture } from "../ui/widgets";
 import { addJaggedIceTrim, addRaggedWebTrim } from "../ui/frameTrim";
 import { MonsterRig } from "../ui/monsterRig";
@@ -1735,7 +1736,7 @@ export class LevelScene extends Phaser.Scene {
   private goalIcon(icon: string, size: number): Phaser.GameObjects.Image {
     const key = icon === "score" ? "ustar_p" : icon.startsWith("gem") ? icon : icon === "ice" ? "ice_p" : icon === "stone" ? "stone1" : icon === "armor" ? "armor2" : icon === "boss" ? (this.def.boss?.icon ?? "boss_icon") : icon === "golden" ? "coin" : icon;
     const hexish = ["ice", "stone", "corrupt", "web", "cocoon", "armor", "swamp", "sand", "coral", "cloud"].includes(icon);
-    return this.add.image(0, 0, key).setDisplaySize(hexish ? size * 1.12 : size, hexish ? size * 0.97 : size);
+    return this.add.image(0, 0, icon === "boss" ? bossPortraitTexture(this, key) : key).setDisplaySize(hexish ? size * 1.12 : size, hexish ? size * 0.97 : size);
   }
   /** Top HUD: goal panel (left) · moves (centre) · score + star meter (right), mirrored on an 8-unit margin grid. */
   private buildHud(top: number, barH: number) {

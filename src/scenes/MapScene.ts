@@ -3,6 +3,7 @@ import { setupView, text, goldText, View, shakeCam, goScene, settleCam } from ".
 import { installMapInput } from "../ui/mapInput";
 import { button, iconButton, drawBack, drawGear, drawSword, panel, modal, ornateFrame, GOLD, ensureCoin, circleTexture } from "../ui/widgets";
 import { openSettings } from "../ui/settings";
+import { bossPortraitTexture, bossRingTexture } from "../ui/bossPortrait";
 import { alignInk, alignContainerText, inkHeight, inkWidth, stackRows, topbarWell, distributeRows, modalWell } from "../ui/textAlign";
 import { save, totalStars, persist, betaMap } from "../meta/save";
 import { sfx } from "../audio/sfx";
@@ -548,10 +549,11 @@ export class MapScene extends Phaser.Scene {
     c.add(sh);
     if (boss) {
       const ring = this.add.image(0, 0, "glow").setDisplaySize(r * 3.4, r * 3.4).setTint(0xb26cff).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.6);
-      const frame = this.add.image(0, 0, "iconbtn").setDisplaySize(r * 2.5, r * 2.5);
-      const img = this.add.image(0, 0, def.boss?.icon ?? "boss_icon").setDisplaySize(r * 1.75, r * 1.75);
+      const frame = this.add.image(0, 0, bossRingTexture(this)).setDisplaySize(r * 2.5, r * 2.5);
+      // The circular portrait extends beneath the inner edge of the gold ring.
+      const img = this.add.image(0, 0, bossPortraitTexture(this, def.boss?.icon ?? "boss_icon")).setDisplaySize(r * 2.5 * 0.79, r * 2.5 * 0.79);
       if (!unlocked) { img.setTint(0x555060); frame.setTint(0x777777); }
-      c.add([ring, frame, img]);
+      c.add([ring, img, frame]);
       this.tweens.add({ targets: ring, alpha: 0.15, duration: 1100, yoyo: true, repeat: -1 });
       // v0.8: BOSS ribbon sits under the portrait (below its stars) so the hero marker above never stacks on it
       const rib = this.add.graphics(); rib.fillStyle(0x2a0040, 0.92).fillRoundedRect(-28, r + 22, 56, 20, 10); rib.lineStyle(1.5, 0xd9a0ff, 1).strokeRoundedRect(-28, r + 22, 56, 20, 10);
