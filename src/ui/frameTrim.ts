@@ -42,6 +42,8 @@ function poly(c: Ctx, pts: P[], close = false) {
 }
 
 export function addRaggedWebTrim(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer, r: Rect) {
+  const def = (scene as Phaser.Scene & { def?: { chapter?: number } }).def;
+  if ((def?.chapter ?? 1) !== 3) return;
   makeTrim(scene, layer, r, "web", (c, W, H) => {
     const E = edges(W, H);
 
@@ -270,6 +272,8 @@ export function addRaggedWebTrim(scene: Phaser.Scene, layer: Phaser.GameObjects.
 }
 
 export function addJaggedIceTrim(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer, r: Rect) {
+  const def = (scene as Phaser.Scene & { def?: { chapter?: number } }).def;
+  if ((def?.chapter ?? 1) !== 2) return;
   makeTrim(scene, layer, r, "ice_bright", (c, W, H) => {
     const E = edges(W, H);
     const fill = (pts: P[], color: string | CanvasGradient) => { poly(c, pts, true); c.fillStyle = color; c.fill(); };

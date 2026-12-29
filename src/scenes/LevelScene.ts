@@ -81,6 +81,9 @@ export class LevelScene extends Phaser.Scene {
     dead: boolean; flash: number; frozen: number;
   };
   private monsterCallout?: Phaser.GameObjects.Container;
+  private monsterBonusState?: { count: number; phase: "in" | "hold" | "out"; elapsed: number; from: number };
+  private pendingMonsterKills = 0;
+  private monsterBonusLastFrame?: number;
   private pendingMinion?: Phaser.Time.TimerEvent;
   private minionEntering = false;
   private minionAttacking = false;
@@ -138,7 +141,7 @@ export class LevelScene extends Phaser.Scene {
     this.views = new Map(); this.iceV = new Map(); this.stoneV = new Map(); this.chainV = new Map(); this.corruptV = new Map(); this.webV = new Map(); this.cocoonV = new Map(); this.armorV = new Map(); this.swampV = new Map(); this.gearV = []; this.portalV = [];
     this.heroes = []; this.fx = {}; this.colorFx = []; this.hud = {}; this.busy = true; this.ended = false; this.selected = null; this.shownScore = 0; this.hintTweens = [];
     this.mode = "none"; this.boosterBtns = {}; this.modeText = undefined;
-    this.dragon = undefined; this.monsterCallout = undefined; this.pendingMinion = undefined; this.minionEntering = false; this.minionAttacking = false; this.enemyTintVersion = 0;
+    this.dragon = undefined; this.monsterCallout = undefined; this.monsterBonusState = undefined; this.pendingMonsterKills = 0; this.monsterBonusLastFrame = undefined; this.pendingMinion = undefined; this.minionEntering = false; this.minionAttacking = false; this.enemyTintVersion = 0;
     this.party = (save.party ?? [0, 1, 2]).slice(0, 3); this.cloudV = new Map(); this.currentV = []; this.winExtra = {}; this.advancedFrontier = false;
   }
 
@@ -545,10 +548,12 @@ export class LevelScene extends Phaser.Scene {
     this.hud.tabletGlow = glow;
     // boss-hud-overlays-v13: AAA painterly dark-fantasy board-frame hazard overlays
     const cells = this.g.board.all();
-    if (cells.some((c) => c.ice > 0)) this.addIceFrameTrim(r);
-    if (cells.some((c) => c.web)) this.addWebFrameTrim(r);
-    if (cells.some((c) => c.swamp)) this.addSwampFrameTrim(r);
-    if (cells.some((c) => c.corrupt)) this.addCorruptFrameTrim(r);
+    // Decorative rims belong to the displayed chapter (including Daily Trials), not to mixed obstacles.
+    const trimChapter = this.def.chapter ?? 1;
+    if (trimChapter === 2 && cells.some((c) => c.ice > 0)) this.addIceFrameTrim(r);
+    if (trimChapter === 3 && cells.some((c) => c.web)) this.addWebFrameTrim(r);
+    if (trimChapter === 5 && cells.some((c) => c.swamp)) this.addSwampFrameTrim(r);
+    if ((trimChapter === 6 || trimChapter === 8) && cells.some((c) => c.corrupt)) this.addCorruptFrameTrim(r);
     // mask so spawning gems above the board are hidden
     const m = this.make.graphics({}, false);
     m.fillStyle(0xffffff).fillRect(0, r.y + 10, this.v.W, r.h + 600);
@@ -1521,6 +1526,8 @@ export class LevelScene extends Phaser.Scene {
     const e = this.enemy;
     const tx = e.x + (Math.random() - 0.5) * 40, ty = this.isBoss ? e.y : e.y - e.h * 0.5;
     const n = Math.min(4, 1 + Math.floor(damage / 60));
+    const trackKill = killed && !this.isBoss;
+    if (trackKill) this.pendingMonsterKills++;
     for (let i = 0; i < n; i++) {
       const orb = this.add.image(from.x, from.y, "glow").setDisplaySize(26, 26).setTint(GEM_PAL[color]?.hex ?? 0xffffff).setBlendMode(Phaser.BlendModes.ADD);
       const core = this.add.image(from.x, from.y, "spark").setDisplaySize(10, 10).setBlendMode(Phaser.BlendModes.ADD);
@@ -1528,7 +1535,7 @@ export class LevelScene extends Phaser.Scene {
       const cx = (from.x + tx) / 2 + (Math.random() - 0.5) * 140, cy = Math.min(from.y, ty) - 30 - Math.random() * 40;
       const curve = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(from.x, from.y), new Phaser.Math.Vector2(cx, cy), new Phaser.Math.Vector2(tx, ty));
       this.tweens.addCounter({ from: 0, to: 1, delay: delay + i * 45, duration: 380, ease: "Quad.in", onUpdate: (tw) => { const p = curve.getPoint(tw.getValue() ?? 0); orb.setPosition(p.x, p.y); core.setPosition(p.x, p.y); },
-        onComplete: () => { orb.destroy(); core.destroy(); if (i === 0) this.enemyHit(damage, weak, killed, color); } });
+        onComplete: () => { orb.destroy(); core.destroy(); if (i === 0) { this.enemyHit(damage, weak, killed, color); if (trackKill) this.pendingMonsterKills--; } } });
     }
   }
   private enemyHit(damage: number, weak: boolean, killed: boolean, color: number) {
@@ -1626,37 +1633,46 @@ export class LevelScene extends Phaser.Scene {
   private showMonsterBonus() {
     const bonus = monsterBonus(this.def);
     const e = this.enemy;
-    if (this.monsterCallout?.active) {
-      this.tweens.killTweensOf(this.monsterCallout);
-      this.monsterCallout.destroy();
-    }
     const y0 = this.v.top + 6 + 58;
     const upper = y0 + 48;
     const lower = this.boardRect.y - 26 - 33 - 16;
-    const cy = (upper + lower) / 2;
-    const c = this.add.container(this.v.W / 2, cy);
-    c.setName("monster-bonus-callout");
-    const title = text(this, 0, -12, "MONSTER SLAIN!", 17, {
-      fontFamily: "Arial, Helvetica, sans-serif", fontStyle: "900", color: "#ffe7a6",
-      stroke: "#160b20", strokeThickness: 3,
-    });
-    const reward = text(this, 0, 11, "+" + bonus.score.toLocaleString() + " pts   ·   +" + bonus.gold + " gold", 15, {
-      fontFamily: "Arial, Helvetica, sans-serif", fontStyle: "900", color: "#ffffff",
-      stroke: "#160b20", strokeThickness: 3,
-    });
+    // Favor a little extra clearance below the level title and booster row.
+    const cy = (upper + lower) / 2 + (this.v.H > 820 ? Math.min(6, Math.max(0, (lower - upper - 54) / 3)) : 0);
+    let c = this.monsterCallout;
+    if (c?.active && this.monsterBonusState) {
+      // Combine rapid kills into one readable callout and restart its reading time.
+      this.monsterBonusState.count++;
+      const st = this.monsterBonusState;
+      if (st.phase === "out") { st.phase = "in"; st.from = c.alpha; st.elapsed = 0; }
+      else if (st.phase === "hold") st.elapsed = 0;
+    } else {
+      c = this.add.container(this.v.W / 2, cy);
+      c.setName("monster-bonus-callout");
+      const title = text(this, 0, -12, "MONSTER SLAIN!", 17, {
+        fontFamily: "Arial, Helvetica, sans-serif", fontStyle: "900", color: "#ffe7a6",
+        stroke: "#160b20", strokeThickness: 3,
+      });
+      const reward = text(this, 0, 11, "", 15, {
+        fontFamily: "Arial, Helvetica, sans-serif", fontStyle: "900", color: "#ffffff",
+        stroke: "#160b20", strokeThickness: 3,
+      });
+      c.add([this.add.graphics(), title, reward]);
+      c.setAlpha(0).setScale(0.96);
+      this.monsterBonusLastFrame = performance.now();
+      this.lTop.add(c);
+      this.monsterCallout = c;
+      this.monsterBonusState = { count: 1, phase: "in", elapsed: 0, from: 0 };
+    }
+    const count = this.monsterBonusState!.count;
+    const [bg, title, reward] = c.list as [Phaser.GameObjects.Graphics, Phaser.GameObjects.Text, Phaser.GameObjects.Text];
+    title.setText(count > 1 ? "MONSTERS SLAIN ×" + count : "MONSTER SLAIN!").setScale(1);
+    reward.setText("+" + (bonus.score * count).toLocaleString() + " pts   ·   +" + (bonus.gold * count) + " gold").setScale(1);
     const w = Math.min(this.v.W - 32, Math.max(title.width, reward.width) + 32);
-    const bg = this.add.graphics();
+    for (const t of [title, reward]) if (t.width > w - 24) t.setScale((w - 24) / t.width);
+    bg.clear();
     bg.fillStyle(0x160c25, 0.92).fillRoundedRect(-w / 2, -27, w, 54, 10);
     bg.lineStyle(1.5, 0xe0b95f, 1).strokeRoundedRect(-w / 2, -27, w, 54, 10);
-    c.add([bg, title, reward]);
-    this.lTop.add(c);
-    this.monsterCallout = c;
-    c.setScale(0.65);
-    this.tweens.add({ targets: c, scale: 1, duration: 220, ease: "Back.out" });
-    this.tweens.add({ targets: c, alpha: 0, y: cy - 5, delay: 1250, duration: 300, onComplete: () => {
-      c.destroy();
-      if (this.monsterCallout === c) this.monsterCallout = undefined;
-    } });
+    this.keepMonsterBonusVisible();
     sfx.coin();
     for (let i = 0; i < 10; i++) {
       const a = (Math.PI * 2 * i) / 10;
@@ -1669,6 +1685,65 @@ export class LevelScene extends Phaser.Scene {
       this.tweens.add({ targets: spark, x: tx, y: ty, alpha: 0, duration: 650, ease: "Cubic.out", onComplete: () => spark.destroy() });
     }
     this.refreshHud();
+  }
+
+  /** The bonus callout is above gameplay effects, but below pause menus and other dialogs. */
+  private keepMonsterBonusVisible() {
+    const c = this.monsterCallout;
+    if (!c?.active) return;
+    const list = this.lTop.list;
+    const blocker = list.find(o => {
+      if (o === c || !o.active) return false;
+      if (o instanceof Phaser.GameObjects.Rectangle) return !!o.input && o.width >= this.v.W;
+      if (o instanceof Phaser.GameObjects.Container) {
+        const first = o.list[0];
+        return first instanceof Phaser.GameObjects.Rectangle && !!first.input && first.width >= this.v.W;
+      }
+      return false;
+    });
+    const idx = list.indexOf(c);
+    if (blocker) {
+      const bi = list.indexOf(blocker);
+      if (idx !== bi - 1) { list.splice(idx, 1); list.splice(list.indexOf(blocker), 0, c); this.lTop.queueDepthSort(); }
+    } else if (idx !== list.length - 1) {
+      this.lTop.bringToTop(c);
+    }
+  }
+
+  private updateMonsterBonus(delta: number) {
+    const c = this.monsterCallout, st = this.monsterBonusState;
+    if (!c?.active || !st) return;
+    this.keepMonsterBonusVisible();
+    // Use elapsed wall time rather than Phaser's smoothed frame delta so low frame rates do not shorten or lengthen it.
+    const now = performance.now();
+    const elapsed = this.monsterBonusLastFrame === undefined ? delta : now - this.monsterBonusLastFrame;
+    this.monsterBonusLastFrame = now;
+    st.elapsed += Math.max(0, elapsed);
+    const smooth = (t: number) => { const p = Phaser.Math.Clamp(t, 0, 1); return p * p * (3 - 2 * p); };
+    if (st.phase === "in") {
+      const p = smooth(st.elapsed / 250);
+      c.setAlpha(st.from + (1 - st.from) * p).setScale(0.96 + 0.04 * p);
+      if (st.elapsed >= 250) { st.elapsed -= 250; st.phase = "hold"; c.setAlpha(1).setScale(1); }
+    }
+    if (st.phase === "hold" && st.elapsed >= 2800) {
+      st.elapsed -= 2800; st.phase = "out";
+    }
+    if (st.phase === "out") {
+      c.setAlpha(1 - smooth(st.elapsed / 400));
+      if (st.elapsed >= 400) {
+        c.destroy();
+        this.monsterCallout = undefined;
+        this.monsterBonusState = undefined;
+      }
+    }
+  }
+
+  /** End-of-level transitions wait for both visible bonuses and killing blows still in flight. */
+  private async waitForMonsterBonus() {
+    const g = this.g;
+    while (this.g === g && this.sys.isActive() && (this.pendingMonsterKills > 0 || this.monsterCallout?.active)) {
+      await wait(this, 50);
+    }
   }
 
   private goalIcon(icon: string, size: number): Phaser.GameObjects.Image {
@@ -2321,7 +2396,7 @@ export class LevelScene extends Phaser.Scene {
   }
 
   /** Safety net: whenever no camera effect is running, the camera sits exactly on its rest pose. */
-  update(_time: number, delta: number) { settleCam(this); this.updateDragon(delta); }
+  update(_time: number, delta: number) { settleCam(this); this.updateDragon(delta); this.updateMonsterBonus(delta); }
 
   /** Called when the real screen size changes mid-level. */
   relayout() {
@@ -3037,6 +3112,8 @@ export class LevelScene extends Phaser.Scene {
     const rankAfter = partyRank();
     await flushSave();
     await wait(this, 300);
+    await this.waitForMonsterBonus();
+    if (!this.sys.isActive()) return;
     const nextDef = this.nextLevel();
     const isDaily = this.def.id === DAILY_ID;
     // map-replay-scroll: replaying an already-completed level (frontier not advanced) returns to THAT level's chapter/node
@@ -3068,6 +3145,8 @@ export class LevelScene extends Phaser.Scene {
     }
     else this.tweens.add({ targets: this.enemy.box, y: -12, duration: 160, yoyo: true, repeat: 2 });
     await this.banner("Out of Moves", "", 550);
+    await this.waitForMonsterBonus();
+    if (!this.sys.isActive()) return;
     if (hooks.canOfferContinue()) {
       this.openContinueModal();
     } else {
