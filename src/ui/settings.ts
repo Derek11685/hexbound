@@ -87,7 +87,7 @@ export function openSettings(scene: Phaser.Scene, W: number, H: number, o: Opts 
   c.add(button(scene, W / 2, rows[7], 200, 40, "DONE", () => m.close(o.onClose), "gold", 16));
   // tiny display diagnostics (helps check full-screen sizing on a real phone)
   const lm = lastMeasure, cv = scene.game.canvas.getBoundingClientRect(), sa = getComputedStyle(document.getElementById("safe")!);
-  const diag = (lm ? "screen " + lm.screen.join("x") + " | view " + window.innerWidth + "x" + window.innerHeight + " | game " + Math.round(cv.width) + "x" + Math.round(cv.height) : "") + " | inset " + (parseFloat(sa.paddingTop) || 0) + "/" + (parseFloat(sa.paddingBottom) || 0) + (lm?.standalone ? " | app" : " | tab") + " | v0.10.7";
+  const diag = (lm ? "screen " + lm.screen.join("x") + " | view " + window.innerWidth + "x" + window.innerHeight + " | game " + Math.round(cv.width) + "x" + Math.round(cv.height) : "") + " | inset " + (parseFloat(sa.paddingTop) || 0) + "/" + (parseFloat(sa.paddingBottom) || 0) + (lm?.standalone ? " | app" : " | tab") + " | v0.10.8";
   const diagParts = diag.split(" | ");
   const diagLines = diagParts.length > 3 ? diagParts.slice(0, 2).join(" | ") + "\n" + diagParts.slice(2).join(" | ") : diag;
   const diagText = text(scene, W / 2, rows[8], diagLines, 9.5, { color: "#a99cd0", fontStyle: "400", fontFamily: "Georgia, serif", align: "center", lineSpacing: 2 });
