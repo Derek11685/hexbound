@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { LayeredChapterDef, LayeredWaterfallDef, LAYERED_CHAPTERS } from "../data/layeredCh1";
 import { LAYERED_CH2 } from "../data/layeredCh2";
+import { LAYERED_CH3 } from "../data/layeredCh3";
 
 interface SwaySprite { img: Phaser.GameObjects.Image; y: number; s0x: number; s0y: number; ph: number; sp: number; }
 interface SpinSprite { img: Phaser.GameObjects.Image; y: number; degPerSec: number; }
@@ -28,7 +29,7 @@ export interface LayeredMapHandle {
   update(time: number, delta: number, scrollY: number, viewH: number): void;
 }
 
-const ALL_LAYERED_CHAPTERS: Record<number, LayeredChapterDef> = { ...LAYERED_CHAPTERS, 2: LAYERED_CH2 };
+const ALL_LAYERED_CHAPTERS: Record<number, LayeredChapterDef> = { ...LAYERED_CHAPTERS, 2: LAYERED_CH2, 3: LAYERED_CH3 };
 export function getLayeredChapter(chapter: number): LayeredChapterDef | undefined {
   return ALL_LAYERED_CHAPTERS[chapter];
 }

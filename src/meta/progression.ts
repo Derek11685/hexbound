@@ -39,7 +39,7 @@ export const CHAPTER_WORLD: Record<number, { tex: string; scale: number; parts?:
   // v0.9.0: brand-new 768x9216 chapter worlds for 40 levels, each split into three 768x3072 strips (top -> bottom: _0, _1, _2)
   1: { tex: "mapw1", scale: 0.62, strips: ["mapw1_0", "mapw1_1", "mapw1_2"] },
   2: { tex: "ch2_base", scale: 1, strips: ["ch2_base_0", "ch2_base_1", "ch2_base_2"] },
-  3: { tex: "mapw3", scale: 0.62, strips: ["mapw3_0", "mapw3_1", "mapw3_2"] },
+  3: { tex: "ch3_base_0", scale: 1.0, strips: ["ch3_base_0", "ch3_base_1", "ch3_base_2"] },
   4: { tex: "mapw4", scale: 0.62, strips: ["mapw4_0", "mapw4_1", "mapw4_2"] },
   5: { tex: "mapw5", scale: 0.62, strips: ["mapw5_0", "mapw5_1", "mapw5_2"] },
   6: { tex: "mapw6", scale: 0.62, strips: ["mapw6_0", "mapw6_1", "mapw6_2"] },
