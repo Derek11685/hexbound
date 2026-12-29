@@ -6,7 +6,8 @@ type Source = CanvasImageSource & { width: number; height: number };
 const FRAMING: Record<string, { zoom: number; x: number; y: number }> = {
   boss_icon: { zoom: 1.08, x: 0.5, y: 0.48 },
   wyrm_icon: { zoom: 1.08, x: 0.53, y: 0.46 },
-  widow_icon: { zoom: 1.08, x: 0.5, y: 0.54 },
+  // The full Widow artwork has room around her face to center it without gaps.
+  widow_icon: { zoom: 540 / 280, x: 429 / 960, y: 276 / 540 },
   golem_icon: { zoom: 1.10, x: 0.5, y: 0.46 },
   witch_icon: { zoom: 1.08, x: 0.52, y: 0.48 },
   sphinx_icon: { zoom: 1.04, x: 0.5, y: 0.48 },
@@ -17,12 +18,13 @@ const FRAMING: Record<string, { zoom: number; x: number; y: number }> = {
 export function bossPortraitTexture(scene: Phaser.Scene, key: string): string {
   const out = key + "__boss_circle";
   if (scene.textures.exists(out)) return out;
-  const src = scene.textures.get(key).getSourceImage() as Source;
+  const useFullWidow = key === "widow_icon" && scene.textures.exists("boss_widow");
+  const src = scene.textures.get(useFullWidow ? "boss_widow" : key).getSourceImage() as Source;
   const size = 384;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext("2d")!;
-  const f = FRAMING[key] ?? { zoom: 1.06, x: 0.5, y: 0.5 };
+  const f = key === "widow_icon" && !useFullWidow ? { zoom: 1.08, x: 0.5, y: 0.54 } : FRAMING[key] ?? { zoom: 1.06, x: 0.5, y: 0.5 };
   const side = Math.min(src.width, src.height) / f.zoom;
   const sx = Math.max(0, Math.min(src.width - side, src.width * f.x - side / 2));
   const sy = Math.max(0, Math.min(src.height - side, src.height * f.y - side / 2));
