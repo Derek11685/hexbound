@@ -2,7 +2,7 @@
 import Phaser from "phaser";
 import { text, goldText } from "./view";
 import { alignInk, inkHeight, modalWell } from "./textAlign";
-import { button, modal, GOLD } from "./widgets";
+import { button, modal, GOLD, innerCard } from "./widgets";
 import { PASS_TIERS, PASS_XP_PER_TIER, currentPassTier, isClaimed, canClaimPass, claimPassReward } from "../meta/pass";
 import { economy } from "../meta/economy";
 import { StoreService } from "../services/store";
@@ -34,11 +34,10 @@ export function openPassModal(scene: Phaser.Scene, W: number, H: number, o: Opts
   const barW = pw - 112;
   const bx = W / 2 - barW / 2, by = well.top + 9 + titleH + 12;
   const bg = scene.add.graphics();
-  bg.fillStyle(0x140a24, 0.92).fillRoundedRect(bx, by, barW, 24, 12);
   const inTierXp = xp % PASS_XP_PER_TIER;
   const pct = curTier >= PASS_TIERS.length ? 1 : inTierXp / PASS_XP_PER_TIER;
-  if (pct > 0) bg.fillStyle(0x9b5cff, 0.95).fillRoundedRect(bx + 2, by + 2, Math.max(10, (barW - 4) * pct), 20, 10);
-  bg.lineStyle(1.5, GOLD, 0.95).strokeRoundedRect(bx, by, barW, 24, 12);
+  if (pct > 0) bg.fillStyle(0x9b5cff, 0.95).fillRoundedRect(bx + 5, by + 5, Math.max(10, (barW - 10) * pct), 14, 7);
+  c.add(innerCard(scene, bx, by, barW, 24, { shape: "pill" }));
   c.add(bg);
   const xpLabel = curTier >= PASS_TIERS.length
     ? `MAX TIER ${PASS_TIERS.length} / ${PASS_TIERS.length}`
@@ -81,20 +80,26 @@ export function openPassModal(scene: Phaser.Scene, W: number, H: number, o: Opts
       const claimed = isClaimed(t.tier, track);
       const claimable = canClaimPass(t.tier, track);
       const locked = track === "premium" && !prem;
-      const g = scene.add.graphics();
-      const fillCol = claimable ? 0x2b1d52 : claimed ? 0x161224 : 0x180e2b;
-      const borderCol = claimable ? 0x7effa8 : track === "premium" ? GOLD : 0x7986b8;
-      g.fillStyle(fillCol, 0.95).fillRoundedRect(cx - colW / 2, ry, colW, rowH, 10);
-      g.lineStyle(claimable ? 2.2 : 1.4, borderCol, locked ? 0.55 : 0.95).strokeRoundedRect(cx - colW / 2, ry, colW, rowH, 10);
+      const g = innerCard(scene, cx - colW / 2, ry, colW, rowH, {
+        tone: claimable ? "highlight" : locked ? "muted" : "normal",
+        accent: claimable ? 0x7effa8 : track === "premium" ? 0x9b5cff : 0x7986b8,
+        alpha: claimed ? 0.8 : 1,
+      });
       c.add(g);
 
       const lt = text(scene, cx, ry + rowH / 2 - 10, label, 12, { fontStyle: "900", color: claimed ? "#8d82a8" : "#fff2d6", stroke: "#000", strokeThickness: 2 });
-      if (lt.width > colW - 14) lt.setScale((colW - 14) / lt.width);
+      const labelMax = colW - 36;
+      if (lt.width > labelMax) lt.setScale(labelMax / lt.width);
       c.add(lt);
 
       const stateLabel = claimed ? "CLAIMED" : claimable ? "CLAIM" : locked ? "LOCKED" : "TIER " + t.tier;
       const stateCol = claimed ? "#8d82a8" : claimable ? "#7effa8" : locked ? "#ffd08a" : "#9c8ec0";
-      c.add(text(scene, cx, ry + rowH / 2 + 10, stateLabel, 11, { fontStyle: "900", color: stateCol, stroke: "#000", strokeThickness: 2 }));
+      const st = text(scene, cx, ry + rowH / 2 + 10, stateLabel, 11, { fontStyle: "900", color: stateCol, stroke: "#000", strokeThickness: 2 });
+      if (st.width > labelMax) st.setScale(labelMax / st.width);
+      c.add(st);
+      // Centre both lines vertically, keeping them away from the top and bottom corner ornaments.
+      lt.setY(ry + rowH / 2 - Math.min(8, rowH * 0.14));
+      st.setY(ry + rowH / 2 + Math.min(8, rowH * 0.14));
 
       if (claimable) {
         const hit = scene.add.zone(cx, ry + rowH / 2, colW, rowH).setInteractive({ useHandCursor: true });

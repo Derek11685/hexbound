@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { setupView, text, goldText, View, tween, wait, buzz, shakeCam, punchCam, setCamFree, setCamRest, settleCam, camRest, camBusy, stopCamFx, goScene } from "../ui/view";
 import { openSettings } from "../ui/settings";
-import { panel, button, iconButton, drawPause, modal, ornateFrame, GOLD, circleTexture } from "../ui/widgets";
+import { panel, button, iconButton, drawPause, modal, ornateFrame, innerCard, GOLD, circleTexture } from "../ui/widgets";
 import { addJaggedIceTrim, addRaggedWebTrim } from "../ui/frameTrim";
 import { alignInk, inkHeight, inkWidth, stackRows, modalWell, alignContainerText, distributeRows } from "../ui/textAlign";
 import { GEM_PAL } from "../ui/textures";
@@ -3187,10 +3187,7 @@ export class LevelScene extends Phaser.Scene {
 
     // Gold balance pill
     const gBoxW = 148;
-    const gg = this.add.graphics();
-    gg.fillStyle(0x140a24, 0.92).fillRoundedRect(W / 2 - gBoxW / 2, goldY - 13, gBoxW, 26, 13);
-    gg.lineStyle(1.5, GOLD, 0.9).strokeRoundedRect(W / 2 - gBoxW / 2, goldY - 13, gBoxW, 26, 13);
-    c.add(gg);
+    c.add(innerCard(this, W / 2 - gBoxW / 2, goldY - 14, gBoxW, 28, { shape: "pill" }));
     const goldLabel = text(this, W / 2, goldY, "GOLD: " + save.gold.toLocaleString(), 12, { fontStyle: "900", color: "#ffe08a", stroke: "#000", strokeThickness: 2 });
     c.add(goldLabel);
 
@@ -3317,11 +3314,11 @@ export class LevelScene extends Phaser.Scene {
       const lo = rankXp(rank), hi = rankXp(rank + 1);
       const frac = rank >= 10 ? 1 : (save.xp - lo) / (hi - lo);
       const bx = px + 50, bw = pw - 100, by = winRows[4] - 10;
-      const bar = this.add.graphics(); bar.fillStyle(0x000000, 0.7).fillRoundedRect(bx, by - 5, bw, 10, 5); bar.lineStyle(1.2, GOLD, 0.9).strokeRoundedRect(bx, by - 5, bw, 10, 5);
-      const fill = this.add.rectangle(bx + 1, by, 0, 7, 0x6fc6ff).setOrigin(0, 0.5);
+      const bar = innerCard(this, bx, by - 9, bw, 18, { shape: "pill" });
+      const fill = this.add.rectangle(bx + 5, by, 0, 9, 0x6fc6ff).setOrigin(0, 0.5);
       const rk = text(this, W / 2, winRows[4] + 9, "Party Rank " + rank + (rank >= 10 ? " (max)" : ""), 11, { color: "#cbb7e8" });
       c.add([bar, fill, rk]);
-      this.tweens.add({ targets: fill, width: (bw - 2) * Math.max(0, Math.min(1, frac)), delay: 1600, duration: 700, ease: "Quad.out" });
+      this.tweens.add({ targets: fill, width: (bw - 10) * Math.max(0, Math.min(1, frac)), delay: 1600, duration: 700, ease: "Quad.out" });
       const nextDef = this.nextLevel();
       if (nextDef) c.add(button(this, W / 2 + 61, winRows[5], 112, 46, "NEXT ▸", () => this.go("Map", { chapter: nextDef.chapter ?? 1, autostart: nextDef.id }), "gold", 19));
       c.add(button(this, nextDef ? W / 2 - 61 : W / 2, winRows[5], 112, 46, "MAP", () => this.go("Map", { chapter: this.def.chapter ?? 1, focusLevel: this.def.id }), "purple", 18));

@@ -3,7 +3,7 @@
 import Phaser from "phaser";
 import { text, goldText, DW, ZOOM } from "../ui/view";
 import { alignInk, inkHeight, stackRows } from "../ui/textAlign";
-import { button, modal, GOLD } from "../ui/widgets";
+import { button, modal, innerCard } from "../ui/widgets";
 import { sfx } from "../audio/sfx";
 
 export type RewardedPlacement = "lives" | "continue" | "bonus";
@@ -72,9 +72,7 @@ class AdServiceImpl {
 
       // Animated progress bar
       const bw = pw - 76, bx = W / 2 - bw / 2, by = rows[3] - 8;
-      const bg = scene.add.graphics();
-      bg.fillStyle(0x0b0616, 0.9).fillRoundedRect(bx, by, bw, 16, 8);
-      bg.lineStyle(1.5, GOLD, 0.9).strokeRoundedRect(bx, by, bw, 16, 8);
+      const bg = innerCard(scene, bx, by, bw, 16, { shape: "pill" });
       const fill = scene.add.graphics();
       c.add([bg, fill]);
 

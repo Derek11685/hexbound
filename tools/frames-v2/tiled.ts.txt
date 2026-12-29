@@ -1,0 +1,75 @@
+
+/** v0.10.6 v2: painted frames assembled from a source image with corners kept at fixed proportions and rails tiled (mirrored) so nothing stretches. */
+interface TiledSpec { key: string; corner: number; tile: number; rail: number }
+
+function tiledFrameTexture(scene: Phaser.Scene, spec: TiledSpec, w: number, h: number, s: number, res: number): string {
+  const key = spec.key + "_t_" + Math.round(w * 4) + "x" + Math.round(h * 4) + "_" + Math.round(s * 1000) + "_" + Math.round(res * 100);
+  if (scene.textures.exists(key)) return key;
+  const src = scene.textures.get(spec.key).getSourceImage() as HTMLImageElement;
+  const SW = src.width, SH = src.height;
+  const ow = Math.max(2, Math.round(w * res)), oh = Math.max(2, Math.round(h * res));
+  const tex = scene.textures.createCanvas(key, ow, oh)!;
+  const c = tex.getContext();
+  c.imageSmoothingEnabled = true;
+  c.imageSmoothingQuality = "high";
+  const C = spec.corner;
+  // corner size in output px; shrink uniformly if the box is too small for two corners
+  let cd = C * s * res;
+  cd = Math.min(cd, ow / 2 - 1, oh / 2 - 1);
+  const k = cd / (C * s * res); // <1 when corners had to shrink; rails shrink with them
+  const draw = (sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number, flipX = false, flipY = false) => {
+    if (dw <= 0.01 || dh <= 0.01 || sw <= 0.01 || sh <= 0.01) return;
+    c.save();
+    c.translate(dx + (flipX ? dw : 0), dy + (flipY ? dh : 0));
+    c.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+    c.drawImage(src, sx, sy, sw, sh, 0, 0, dw, dh);
+    c.restore();
+  };
+  // centre fill (interior leather), drawn first so edges overlap it by a hair
+  draw(C, C, SW - 2 * C, SH - 2 * C, cd - 0.5, cd - 0.5, ow - 2 * cd + 1, oh - 2 * cd + 1);
+  // corners
+  draw(0, 0, C, C, 0, 0, cd, cd);
+  draw(SW - C, 0, C, C, ow - cd, 0, cd, cd);
+  draw(0, SH - C, C, C, 0, oh - cd, cd, cd);
+  draw(SW - C, SH - C, C, C, ow - cd, oh - cd, cd, cd);
+  // rails: tile a middle segment, mirroring alternate tiles so joins are seamless
+  const T = spec.tile;
+  const railScale = s * res * k;
+  const tl = T * railScale;
+  const mx = SW / 2, my = SH / 2;
+  const tileH = (sy: number, y: number) => {
+    let x = cd, flip = false;
+    const end = ow - cd;
+    while (x < end - 0.01) {
+      const dw = Math.min(tl, end - x);
+      const sw = T * (dw / tl);
+      // take the partial tile from the side that continues the pattern
+      const sx = flip ? mx + T / 2 - sw : mx - T / 2;
+      draw(sx, sy, sw, C, x - 0.3, y, dw + 0.6, cd, flip, false);
+      x += dw; flip = !flip;
+    }
+  };
+  const tileV = (sx: number, x: number) => {
+    let y = cd, flip = false;
+    const end = oh - cd;
+    while (y < end - 0.01) {
+      const dh = Math.min(tl, end - y);
+      const sh = T * (dh / tl);
+      const sy = flip ? my + T / 2 - sh : my - T / 2;
+      draw(sx, sy, C, sh, x, y - 0.3, cd, dh + 0.6, false, flip);
+      y += dh; flip = !flip;
+    }
+  };
+  tileH(0, 0);
+  tileH(SH - C, oh - cd);
+  tileV(0, 0);
+  tileV(SW - C, ow - cd);
+  tex.refresh();
+  return key;
+}
+
+function tiledFrame(scene: Phaser.Scene, spec: TiledSpec, x: number, y: number, w: number, h: number, s: number) {
+  const res = 3;
+  const key = tiledFrameTexture(scene, spec, w, h, s, res);
+  return scene.add.image(x + w / 2, y + h / 2, key).setDisplaySize(w, h);
+}

@@ -2,7 +2,7 @@
 import Phaser from "phaser";
 import { text, goldText } from "./view";
 import { alignInk, inkHeight, inkWidth, stackRows } from "./textAlign";
-import { button, modal, GOLD } from "./widgets";
+import { button, modal, innerCard } from "./widgets";
 import { getLives, REFILL_GOLD_COST, buyLifeRefill, addLives, formatTimer } from "../meta/lives";
 import { StoreService } from "../services/store";
 import { AdService } from "../services/ads";
@@ -26,11 +26,8 @@ export function openLivesModal(scene: Phaser.Scene, W: number, H: number, o: Opt
   const rows = stackRows(py + 3, pw, ph - 19, [inkHeight(title), heartH, 16, offerH, 36, offerH, offerH, offerH, 38], 7);
   title.setY(rows[0]);
 
-  const bw = pw - 78;
-  const hb = scene.add.graphics();
-  hb.fillStyle(0x140a24, 0.92).fillRoundedRect(W / 2 - bw / 2, rows[1] - heartH / 2, bw, heartH, 14);
-  hb.lineStyle(1.8, GOLD, 0.9).strokeRoundedRect(W / 2 - bw / 2, rows[1] - heartH / 2, bw, heartH, 14);
-  c.add(hb);
+  const bw = pw - 58; // slimmer outer frame frees room
+  c.add(innerCard(scene, W / 2 - bw / 2, rows[1] - heartH / 2, bw, heartH));
 
   const fit = (t: Phaser.GameObjects.Text, maxW: number) => {
     alignInk(t);
@@ -68,10 +65,7 @@ export function openLivesModal(scene: Phaser.Scene, W: number, H: number, o: Opt
 
   const full = st.count >= st.max;
   const offer = (y: number, name: string, desc: string, price: string, disabled: boolean, onClick: () => void) => {
-    const g = scene.add.graphics();
-    g.fillStyle(0x160c29, 0.94).fillRoundedRect(W / 2 - bw / 2, y - offerH / 2, bw, offerH, 12);
-    g.lineStyle(1.5, GOLD, 0.9).strokeRoundedRect(W / 2 - bw / 2, y - offerH / 2, bw, offerH, 12);
-    c.add(g);
+    c.add(innerCard(scene, W / 2 - bw / 2, y - offerH / 2, bw, offerH));
     const btnW = 82;
     const leftW = bw - btnW - 30;
     const cx = W / 2 - bw / 2 + 10 + leftW / 2;
