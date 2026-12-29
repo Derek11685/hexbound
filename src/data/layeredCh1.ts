@@ -47,6 +47,7 @@ export interface LayeredChapterDef {
   riverPoints: [number, number][];
   riverLowerPoints?: [number, number][];
   streamPoints: [number, number][];
+  extraWaterPoints?: [number, number][][];
   chimneys?: [number, number][];
   waterwheelSplash?: { nx: number; ny: number; r: number };
   props: LayeredPropDef[];

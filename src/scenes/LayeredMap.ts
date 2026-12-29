@@ -199,9 +199,17 @@ export function createLayeredMap(scene: Phaser.Scene, def: LayeredChapterDef, W:
     }
   };
   // Upper river (east of stone bridge), lower river (west of bridge past watermill), mountain stream (from waterfall plunge pool)
-  addWaterShimmer(def.riverPoints, 16, 28, 0.055, 52);
-  if (def.riverLowerPoints?.length) addWaterShimmer(def.riverLowerPoints, 14, 26, 0.060, 56);
-  addWaterShimmer(def.streamPoints, 12, 22, 0.078, 30);
+  if (def.chapter === 3) {
+    // Webwood brooks are narrow: keep animated glints inside their painted banks.
+    addWaterShimmer(def.riverPoints, 16, 28, 0.055, 16);
+    if (def.riverLowerPoints?.length) addWaterShimmer(def.riverLowerPoints, 14, 26, 0.060, 14);
+    addWaterShimmer(def.streamPoints, 12, 22, 0.078, 14);
+    for (const water of def.extraWaterPoints ?? []) addWaterShimmer(water, 5, 9, 0.060, 18);
+  } else {
+    addWaterShimmer(def.riverPoints, 16, 28, 0.055, 52);
+    if (def.riverLowerPoints?.length) addWaterShimmer(def.riverLowerPoints, 14, 26, 0.060, 56);
+    addWaterShimmer(def.streamPoints, 12, 22, 0.078, 30);
+  }
 
   // 3) Boss Citadel Aura (depth 2)
   const glows: GlowSprite[] = [];
@@ -649,7 +657,7 @@ function createAtmosphere(scene: Phaser.Scene, def: LayeredChapterDef, cx: Atmos
     }
     // Warm rising ember sparks above the ranger campfire
     for (let i = 0; i < 8; i++) {
-      const x = wx(0.545 + (rnd() - 0.5) * 0.03), y = wy(0.927);
+      const x = wx(0.551 + (rnd() - 0.5) * 0.03), y = wy(0.9261);
       add("spark", K_RUNE, x, y, 5 + rnd() * 3, 5 + rnd() * 3, 9.3, {
         blend: ADD, tint: i % 2 ? 0xffb848 : 0xff7828, ph: rnd(), sp: 0.28 + rnd() * 0.18,
         b: 85 * bgS, a: 12 * bgS, alpha: 0.85, yMin: y - 120, yMax: y + 25,
