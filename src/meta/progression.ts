@@ -59,6 +59,9 @@ export const CHAPTER_STYLE: Record<number, { road: number; motes: number[]; leve
 };
 /** Highest chapter the player has reached (its first level is unlocked). */
 export function maxChapter(unlocked: number): number { let m = 1; for (const c of CHAPTERS) if (unlocked >= c.levels[0].id) m = c.id; return m; }
+/** Only the existing Settings beta toggle opens chapters and levels ahead of real progress. */
+export function visibleMaxChapter(): number { return save.betaUnlimitedLives ? CHAPTERS.length : maxChapter(save.unlocked); }
+export function canOpenLevel(id: number): boolean { return id <= save.unlocked || !!save.betaUnlimitedLives; }
 export const ALL_LEVELS: LevelDef[] = CHAPTERS.flatMap((c) => c.levels);
 export function levelById(id: number): LevelDef | undefined { return id === DAILY_ID ? dailyLevel() : ALL_LEVELS.find((l) => l.id === id); }
 export function chapterOf(def: LevelDef) { return CHAPTERS[(def.chapter ?? 1) - 1] ?? CHAPTERS[0]; }

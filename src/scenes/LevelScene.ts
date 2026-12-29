@@ -6,7 +6,7 @@ import { addJaggedIceTrim, addRaggedWebTrim } from "../ui/frameTrim";
 import { alignInk, inkHeight, inkWidth, stackRows, modalWell, alignContainerText, distributeRows } from "../ui/textAlign";
 import { GEM_PAL } from "../ui/textures";
 import { sfx } from "../audio/sfx";
-import { save, persist, recordWin, flushSave } from "../meta/save";
+import { save, persist, recordWin, flushSave, beginPreviewSave, endPreviewSave, betaMap } from "../meta/save";
 import { canStartLevel, consumeLife, getLives } from "../meta/lives";
 import { AdService } from "../services/ads";
 import { openLivesModal } from "../ui/livesModal";
@@ -67,6 +67,7 @@ interface HeroCard { box: Phaser.GameObjects.Container; fill: Phaser.GameObjects
 
 export class LevelScene extends Phaser.Scene {
   private def!: LevelDef;
+  private betaPreview = false;
   private enemyInfoY = 0;
   private dragon?: {
     rig: Phaser.GameObjects.Container;
@@ -132,8 +133,15 @@ export class LevelScene extends Phaser.Scene {
   private currentV: Phaser.GameObjects.GameObject[] = [];
 
   constructor() { super("Level"); }
-  init(data: { id: number; boosters?: BoosterId[] }) {
+  init(data: { id: number; boosters?: BoosterId[]; betaPreview?: boolean }) {
+    endPreviewSave();
     this.def = levelById(data.id ?? 1) ?? ALL_LEVELS[0];
+    // Keep a restarted preview a preview even if Beta Mode was switched off during the run.
+    this.betaPreview = this.def.id !== DAILY_ID && this.def.id > save.unlocked && (!!save.betaUnlimitedLives || !!data.betaPreview);
+    if (this.betaPreview) {
+      beginPreviewSave();
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, endPreviewSave);
+    }
     this.preBoosters = data.boosters ?? [];
     this.views = new Map(); this.iceV = new Map(); this.stoneV = new Map(); this.chainV = new Map(); this.corruptV = new Map(); this.webV = new Map(); this.cocoonV = new Map(); this.armorV = new Map(); this.swampV = new Map(); this.gearV = []; this.portalV = [];
     this.heroes = []; this.fx = {}; this.colorFx = []; this.hud = {}; this.busy = true; this.ended = false; this.selected = null; this.shownScore = 0; this.hintTweens = [];
@@ -2326,7 +2334,7 @@ export class LevelScene extends Phaser.Scene {
   /** Called when the real screen size changes mid-level. */
   relayout() {
     if (!this.v) return;
-    if (this.g && this.g.movesMade === 0 && !this.ended && !this.busy) { this.scene.restart({ id: this.def.id, boosters: this.preBoosters }); return; }
+    if (this.g && this.g.movesMade === 0 && !this.ended && !this.busy) { this.scene.restart({ id: this.def.id, boosters: this.preBoosters, ...(this.betaPreview ? { betaPreview: true } : {}) }); return; }
     // keep the board state: refit the design space to the new width and keep the layout centred
     const z = Math.min(this.scale.width / 390, this.scale.height / this.v.H);
     this.v.z = z;
@@ -3011,6 +3019,11 @@ export class LevelScene extends Phaser.Scene {
     const bonus = monsterBonus(this.def);
     const monsterKills = this.isBoss ? 0 : this.g.kills;
     const monsterGold = monsterKills * bonus.gold;
+    if (this.betaPreview) {
+      await wait(this, 300);
+      if (this.sys.isActive()) this.go("Map", { chapter: this.def.chapter ?? 1, focusLevel: this.def.id, advanced: false, previewComplete: true });
+      return;
+    }
     if (this.def.id === DAILY_ID) {
       daily = claimDaily();
       if (daily && monsterGold > 0) {
@@ -3041,7 +3054,7 @@ export class LevelScene extends Phaser.Scene {
     const isDaily = this.def.id === DAILY_ID;
     // map-replay-scroll: replaying an already-completed level (frontier not advanced) returns to THAT level's chapter/node
     const replay = !isDaily && !this.advancedFrontier;
-    const chapter = isDaily ? (save.chapter || this.def.chapter || 1) : replay ? (this.def.chapter ?? 1) : nextDef ? (nextDef.chapter ?? 1) : (this.def.chapter ?? 1);
+    const chapter = isDaily ? (betaMap.chapter ?? (save.chapter || this.def.chapter || 1)) : replay ? (this.def.chapter ?? 1) : nextDef ? (nextDef.chapter ?? 1) : (this.def.chapter ?? 1);
     this.go("Map", {
       chapter,
       focusLevel: isDaily ? undefined : this.def.id,
@@ -3281,7 +3294,10 @@ export class LevelScene extends Phaser.Scene {
     const i = ALL_LEVELS.findIndex((l) => l.id === this.def.id);
     return ALL_LEVELS[i + 1];
   }
-  private go(scene: string, data?: object) { goScene(this, scene, data); }
+  private go(scene: string, data?: object) {
+    if (scene === "Map" && this.def.id === DAILY_ID && betaMap.chapter !== null) data = { ...data, chapter: betaMap.chapter, focusLevel: undefined };
+    goScene(this, scene, data);
+  }
   private openMenu() {
     if (this.ended) return;
     const wasBusy = this.busy; this.busy = true;
@@ -3296,7 +3312,7 @@ export class LevelScene extends Phaser.Scene {
     const close = () => m.close(() => { this.busy = wasBusy; this.resetIdle(); });
     c.add(button(this, W / 2, rows[1], pw - 76, 42, "RESUME", close, "gold", 18));
     c.add(button(this, W / 2, rows[2], pw - 76, 42, "SETTINGS", () => openSettings(this, W, H, { layer: this.lTop }), "purple", 17));
-    c.add(button(this, W / 2, rows[3], pw - 76, 42, "RESTART", () => this.go("Level", { id: this.def.id }), "purple", 17));
+    c.add(button(this, W / 2, rows[3], pw - 76, 42, "RESTART", () => this.go("Level", this.betaPreview ? { id: this.def.id, betaPreview: true } : { id: this.def.id }), "purple", 17));
     c.add(button(this, W / 2, rows[4], pw - 76, 42, "WORLD MAP", () => this.go("Map", { chapter: this.def.chapter ?? 1, focusLevel: this.def.id }), "purple", 17));
   }
 }

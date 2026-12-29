@@ -158,14 +158,55 @@ const lsSet = (k: string, v: string) => { try { localStorage.setItem(k, v); retu
 /** Diagnostics for tests: which copy was used at startup. */
 export const saveStatus = { source: "localStorage" as "localStorage" | "indexedDB" | "fresh", persisted: null as boolean | null, mirrored: false, ready: false };
 
+// Beta previews are a temporary sandbox. The real save is restored when the player leaves the level.
+let previewState: { original: SaveData; items: Map<string, string> } | null = null;
+const PREVIEW_PREFS = ["sfx", "music", "shake", "musicVol", "sfxVol", "betaUnlimitedLives"] as const;
+/** Map chapter currently being previewed; never written into the real save. */
+export const betaMap = { chapter: null as number | null };
+
+export function beginPreviewSave() {
+  endPreviewSave();
+  previewState = { original: JSON.parse(JSON.stringify(save)), items: new Map() };
+}
+export function endPreviewSave() {
+  if (!previewState) return;
+  const original = previewState.original;
+  for (const k of PREVIEW_PREFS) (original as any)[k] = save[k];
+  previewState = null;
+  for (const k of Object.keys(save)) delete (save as any)[k];
+  Object.assign(save, original);
+}
+export function previewItem(k: string): string | null {
+  return previewState?.items.has(k) ? previewState.items.get(k)! : lsGet(k);
+}
+export function writePreviewItem(k: string, v: string): boolean {
+  if (!previewState) return false;
+  previewState.items.set(k, v);
+  return true;
+}
+function persistentSave(): SaveData { return previewState ? previewState.original : save; }
+
 let chain: Promise<unknown> = Promise.resolve();
 function mirrorNow() {
-  const m: Mirror = { savedAt: save.savedAt ?? 0, save: JSON.parse(JSON.stringify(save)), economy: lsGet(ECON_KEY) };
+  const current = persistentSave();
+  const m: Mirror = { savedAt: current.savedAt ?? 0, save: JSON.parse(JSON.stringify(current)), economy: lsGet(ECON_KEY) };
   chain = chain.then(() => idbPut(m)).then((ok) => { saveStatus.mirrored = ok; }).catch(() => {});
   return chain;
 }
 
 export function persist() {
+  if (previewState) {
+    // Settings remain real user choices; everything earned or spent in a preview is discarded.
+    const original = previewState.original;
+    let changed = false;
+    for (const k of PREVIEW_PREFS) if (original[k] !== save[k]) { (original as any)[k] = save[k]; changed = true; }
+    if (changed) {
+      original.savedAt = Date.now();
+      lsSet(KEY, JSON.stringify(original));
+      if (saveStatus.ready) void mirrorNow();
+    }
+    return;
+  }
   save.savedAt = Date.now();
   lsSet(KEY, JSON.stringify(save));
   // mirror once startup reconciliation is done, so an early write can't clobber a newer IndexedDB copy
@@ -229,7 +270,7 @@ function b64encode(s: string) { const bytes = new TextEncoder().encode(s); let b
 function b64decode(s: string) { const bin = atob(s); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); return new TextDecoder().decode(bytes); }
 
 export function exportSaveCode(): string {
-  const payload = { app: "hexbound", format: 1, exportedAt: Date.now(), save: JSON.parse(JSON.stringify(save)), economy: (() => { try { return JSON.parse(lsGet(ECON_KEY) || "null"); } catch { return null; } })() };
+  const payload = { app: "hexbound", format: 1, exportedAt: Date.now(), save: JSON.parse(JSON.stringify(persistentSave())), economy: (() => { try { return JSON.parse(lsGet(ECON_KEY) || "null"); } catch { return null; } })() };
   return PREFIX + b64encode(JSON.stringify(payload));
 }
 
@@ -262,6 +303,7 @@ export function parseSaveCode(code: string): { ok: true; data: RestoreData } | {
 
 /** Overwrite current progress with a validated backup, in both stores. Caller reloads the game afterwards. */
 export async function applyRestore(d: RestoreData) {
+  previewState = null; // an explicit restore replaces the real save and reloads the game
   adopt(d.save);
   save.savedAt = Date.now();
   lsSet(KEY, JSON.stringify(save));
@@ -271,6 +313,7 @@ export async function applyRestore(d: RestoreData) {
 }
 
 export function recordWin(id: number, stars: number, score: number, total: number) {
+  if (previewState) return;
   save.stars[id] = Math.max(save.stars[id] ?? 0, stars);
   save.best[id] = Math.max(save.best[id] ?? 0, score);
   save.unlocked = Math.min(total, Math.max(save.unlocked, id + 1));

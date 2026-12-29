@@ -3,11 +3,11 @@ import { setupView, text, goldText, View, shakeCam, goScene, settleCam } from ".
 import { installMapInput } from "../ui/mapInput";
 import { button, iconButton, drawBack, drawGear, drawSword, panel, modal, ornateFrame, GOLD, ensureCoin, circleTexture } from "../ui/widgets";
 import { openSettings } from "../ui/settings";
-import { alignInk, alignContainerText, inkHeight, inkWidth, stackRows, topbarWell, distributeRows } from "../ui/textAlign";
-import { save, totalStars, persist } from "../meta/save";
+import { alignInk, alignContainerText, inkHeight, inkWidth, stackRows, topbarWell, distributeRows, modalWell } from "../ui/textAlign";
+import { save, totalStars, persist, betaMap } from "../meta/save";
 import { sfx } from "../audio/sfx";
 import { economy, BoosterId } from "../meta/economy";
-import { CHAPTERS, CHESTS, chestState, openChest, BOOSTERS, PRE_BOOSTERS, dailyAvailable, DAILY_ID, levelById, maxChapter, CHAPTER_STYLE, CHAPTER_ROADS, CHAPTER_NODES, CHAPTER_WORLD } from "../meta/progression";
+import { CHAPTERS, CHESTS, chestState, openChest, BOOSTERS, PRE_BOOSTERS, dailyAvailable, DAILY_ID, levelById, maxChapter, visibleMaxChapter, canOpenLevel, CHAPTER_STYLE, CHAPTER_ROADS, CHAPTER_NODES, CHAPTER_WORLD } from "../meta/progression";
 import { LevelDef, COLORS } from "../engine/types";
 import { ownedRelics, unclaimedRelics } from "../meta/relics";
 import { getLives, canStartLevel, formatTimer } from "../meta/lives";
@@ -39,6 +39,7 @@ export class MapScene extends Phaser.Scene {
   /** Test/debug: what the last win-return animation did. */
   winReturnState: { from: number; to: number; moved: boolean; toast: boolean; starsPopped: number } | null = null;
   private chapter = 1;
+  private previewComplete = false;
   /** map-replay-scroll: level just played (returned from LevelScene); anchor here unless the win advanced the frontier */
   private focusLevel: number | null = null;
   private advancedFrontier = false;
@@ -52,8 +53,9 @@ export class MapScene extends Phaser.Scene {
   private passDot?: Phaser.GameObjects.Arc;
   constructor() { super("Map"); }
 
-  init(data: { chapter?: number; autostart?: number; winReturn?: WinReturn; focusLevel?: number; advanced?: boolean }) {
-    const maxCh = maxChapter(save.unlocked);
+  init(data: { chapter?: number; autostart?: number; winReturn?: WinReturn; focusLevel?: number; advanced?: boolean; previewComplete?: boolean }) {
+    const maxCh = visibleMaxChapter();
+    this.previewComplete = !!data?.previewComplete;
     this.chapter = Math.max(1, Math.min(maxCh, data?.chapter ?? save.chapter ?? 1) || 1);
     (this as any).autostart = data?.autostart;
     this.winReturn = data?.winReturn ?? null;
@@ -83,7 +85,8 @@ export class MapScene extends Phaser.Scene {
     const ch = CHAPTERS[this.chapter - 1];
     const LEVELS = ch.levels;
     const style = CHAPTER_STYLE[ch.id] ?? CHAPTER_STYLE[1];
-    save.chapter = this.chapter; persist();
+    if (save.betaUnlimitedLives && this.chapter > maxChapter(save.unlocked)) betaMap.chapter = this.chapter;
+    else { betaMap.chapter = null; save.chapter = this.chapter; persist(); }
     sfx.musicFor(ch.id, "map");
     this.popup = null; this.nodes = []; this.chestNodes = []; this.nodeStars = new Map(); this.marker = null; this.dots = []; this.layeredMap = null;
     const pts: Phaser.Math.Vector2[] = [];
@@ -199,7 +202,7 @@ export class MapScene extends Phaser.Scene {
     this.addChapterAmbience(ch.id, W, WH, style.motes);
 
     const currentId = Math.min(unlockedUpTo, LEVELS[n - 1].id);
-    pts.forEach((p, i) => this.makeNode(p.x, p.y, LEVELS[i], LEVELS[i].id <= unlockedUpTo, LEVELS[i].id === currentId));
+    pts.forEach((p, i) => this.makeNode(p.x, p.y, LEVELS[i], canOpenLevel(LEVELS[i].id), LEVELS[i].id === currentId));
 
     // star chests beside the road
     for (const cdef of CHESTS.filter((c) => c.chapter === this.chapter)) {
@@ -263,13 +266,22 @@ export class MapScene extends Phaser.Scene {
     const title = alignInk(goldText(text(this, W / 2, topbarWell(top, bw, BH, 0.21).center, ch.name.toUpperCase(), 18, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 })));
     if (title.width > bw - 70) title.setScale((bw - 70) / title.width);
     const back = iconButton(this, bcx, top + BH / 2, br, drawBack, () => this.go("Title"));
-    const snd = iconButton(this, W - bcx, top + BH / 2, br, drawGear, () => { if (this.popup) return; const mm = openSettings(this, W, H, { yOff: this.scrollY, depth: 120, onClose: () => (this.popup = null) }); this.popup = mm.c; });
+    const openMapSettings = () => {
+      if (this.popup) return;
+      const wasBeta = !!save.betaUnlimitedLives;
+      const mm = openSettings(this, W, H, { yOff: this.scrollY, depth: 120, onClose: () => {
+        this.popup = null;
+        if (wasBeta !== !!save.betaUnlimitedLives) this.scene.restart({ chapter: this.chapter });
+      } });
+      this.popup = mm.c;
+    };
+    const snd = iconButton(this, W - bcx, top + BH / 2, br, drawGear, openMapSettings);
     this.header.add([hp, title, back, snd]);
     // chapter + star pill
     const totalMax = CHAPTERS.reduce((a, c) => a + c.levels.length * 3, 0);
     const ry = top + BH + 22;
     const pill = this.add.container(W / 2, ry);
-    const chT = alignInk(text(this, 0, 0, "CHAPTER " + this.chapter, 12, { fontStyle: "900", color: "#e9dcff" }).setOrigin(0, 0.5));
+    const chT = alignInk(text(this, 0, 0, betaMap.chapter ? "CH " + this.chapter + " · BETA ▾" : "CHAPTER " + this.chapter + (save.betaUnlimitedLives ? " ▾" : ""), 12, { fontStyle: "900", color: "#e9dcff" }).setOrigin(0, 0.5));
     const stI = this.add.image(0, 0, "ustar_p").setDisplaySize(20, 20);
     const stT = alignInk(text(this, 0, 0, totalStars() + " / " + totalMax, 15, { fontStyle: "900", color: "#ffe08a", stroke: "#1a0b04", strokeThickness: 3 }).setOrigin(0, 0.5));
     const chW = inkWidth(chT), stW = inkWidth(stT);
@@ -281,9 +293,13 @@ export class MapScene extends Phaser.Scene {
     pg.lineStyle(2, GOLD, 1).strokeRoundedRect(-pw / 2, -15, pw, 30, 15);
     pg.lineStyle(1, 0xffffff, 0.18).lineBetween(chT.x + chW + 8, -8, chT.x + chW + 8, 8);
     pill.add([pg, chT, stI, stT]);
+    if (save.betaUnlimitedLives) {
+      pill.setSize(pw, 32).setInteractive({ useHandCursor: true });
+      pill.on("pointerup", () => { if (this.popup) return; sfx.click(); this.openChapterPicker(); });
+    }
     this.header.add(pill);
     // chapter arrows, clear of the pill
-    const maxCh = maxChapter(save.unlocked);
+    const maxCh = visibleMaxChapter();
     const aw = Math.min(92, (W - pw) / 2 - M - 10), ax = M + aw / 2;
     if (this.chapter > 1) this.header.add(this.arrowBtn(ax, ry, aw, "◂ CH " + (this.chapter - 1), () => this.go("Map", { chapter: this.chapter - 1 })));
     if (this.chapter < CHAPTERS.length) {
@@ -310,7 +326,7 @@ export class MapScene extends Phaser.Scene {
       lives: openLives,
       shop: openShop,
       pass: openPass,
-      settings: () => { if (this.popup) return; const mm = openSettings(this, W, H, { yOff: this.scrollY, depth: 120, onClose: () => (this.popup = null) }); this.popup = mm.c; },
+      settings: openMapSettings,
     };
 
     {
@@ -398,13 +414,45 @@ export class MapScene extends Phaser.Scene {
       ],
     });
     this.cameras.main.fadeIn(400, 5, 3, 12);
+    if (this.previewComplete) {
+      this.previewComplete = false;
+      this.time.delayedCall(420, () => this.toast("Beta preview complete. No progress or rewards saved."));
+    }
     const wr = this.winReturn; this.winReturn = null;
     if (wr) this.time.delayedCall(420, () => this.celebrateWin(wr, LEVELS, pts));
     const auto = (this as any).autostart as number | undefined;
-    if (auto) { const d = levelById(auto); if (d && d.id <= save.unlocked) this.time.delayedCall(350, () => this.openPopup(d)); }
+    if (auto) { const d = levelById(auto); if (d && canOpenLevel(d.id)) this.time.delayedCall(350, () => this.openPopup(d)); }
   }
 
   update(time: number, delta: number) { settleCam(this); if (this.layeredMap) this.layeredMap.update(time, delta, this.scrollY, this.v.H); this.updateAmbience(time, delta); }
+
+  private openChapterPicker() {
+    if (!save.betaUnlimitedLives) return;
+    const { W, H } = this.v;
+    const pw = Math.min(344, W - 24);
+    const ph = Math.min(606, H - this.v.top - this.v.bottom - 16);
+    const m = modal(this, W, H, pw, ph);
+    const c = m.c; c.y = this.scrollY; c.setDepth(120); this.popup = c;
+    const well = modalWell(m.py, pw, ph);
+    const bh = Math.min(38, Math.floor((well.bottom - well.top - 24 - 18 - 38 - 11 * 5) / CHAPTERS.length));
+    const rows = stackRows(m.py, pw, ph, [24, 18, ...CHAPTERS.map(() => bh), 38], 5);
+    c.add(alignInk(goldText(text(this, W / 2, rows[0], "Beta Chapters", 24, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 }))));
+    const sub = alignInk(text(this, W / 2, rows[1], "Previews don't change your progress", 12, { color: "#e7d3a3" }));
+    if (sub.width > pw - 80) sub.setScale((pw - 80) / sub.width);
+    c.add(sub);
+    CHAPTERS.forEach((chapter, i) => {
+      c.add(button(this, W / 2, rows[i + 2], pw - 76, bh, chapter.id + "  ·  " + chapter.name, () => {
+        if (this.popup !== c) return;
+        if (chapter.id === this.chapter) { m.close(() => { this.popup = null; }); return; }
+        this.popup = null;
+        this.go("Map", { chapter: chapter.id });
+      }, chapter.id === this.chapter ? "gold" : "purple", 14));
+    });
+    c.add(button(this, W / 2, rows[rows.length - 1], 150, 38, "CLOSE", () => {
+      if (this.popup !== c) return;
+      m.close(() => { this.popup = null; });
+    }, "purple", 14));
+  }
 
   private arrowBtn(x: number, y: number, w: number, label: string, cb: () => void) {
     return button(this, x, y, w, 32, label, cb, "purple", 13);
@@ -535,7 +583,7 @@ export class MapScene extends Phaser.Scene {
     if (ch) { this.tapChest(ch); return; }
     const hit = this.nodes.find((nd) => Phaser.Math.Distance.Between(x, y, nd.x, nd.y) < nd.r + 12);
     if (!hit) return;
-    if (hit.id > save.unlocked) { sfx.invalid(); return; }
+    if (!canOpenLevel(hit.id)) { sfx.invalid(); return; }
     sfx.select();
     const def = levelById(hit.id); if (def) this.openPopup(def);
   }
@@ -763,7 +811,9 @@ export class MapScene extends Phaser.Scene {
       }
     });
     const goalTexts = goals.map((s) => { const t = alignInk(text(this, W / 2, 0, s, 14, { color: "#fff1d0" })); if (t.width > pw - 80) t.setScale((pw - 80) / t.width); c.add(t); return t; });
-    const movesT = alignInk(text(this, W / 2, 0, def.moves + " moves", 12, { color: "#b9a2e0" }));
+    const preview = def.id > save.unlocked && !!save.betaUnlimitedLives;
+    const movesT = alignInk(text(this, W / 2, 0, def.moves + " moves" + (preview ? " · Beta preview, not saved" : ""), 12, { color: preview ? "#9fe3ff" : "#b9a2e0" }));
+    if (preview && movesT.width > pw - 80) movesT.setScale((pw - 80) / movesT.width);
     c.add(movesT);
     // pre-level boosters
     const boosterTitle = alignInk(text(this, W / 2, 0, "BOOSTERS", 12, { color: "#b9a2e0" }));
@@ -808,6 +858,7 @@ export class MapScene extends Phaser.Scene {
       c.add(bc);
     });
     const play = button(this, W / 2, rows[4], 200, 48, "PLAY", () => {
+      if (preview && !canOpenLevel(def.id)) { sfx.invalid(); m.close(() => { this.popup = null; this.scene.restart({ chapter: this.chapter }); }); return; }
       if (!canStartLevel()) {
         sfx.invalid();
         m.close(() => {
