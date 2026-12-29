@@ -3096,6 +3096,7 @@ export class LevelScene extends Phaser.Scene {
     const monsterGold = monsterKills * bonus.gold;
     if (this.betaPreview) {
       await wait(this, 300);
+      await this.waitForMonsterBonus();
       if (this.sys.isActive()) this.go("Map", { chapter: this.def.chapter ?? 1, focusLevel: this.def.id, advanced: false, previewComplete: true });
       return;
     }

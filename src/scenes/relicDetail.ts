@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { text, goldText, View, tween } from "../ui/view";
 import { alignInk, inkHeight, distributeRows } from "../ui/textAlign";
-import { button, iconButton, drawBack } from "../ui/widgets";
+import { button, iconButton, drawBack, panel, innerCard } from "../ui/widgets";
 import { sfx } from "../audio/sfx";
 import { save } from "../meta/save";
 import { RELICS, Relic, relicOwned, RELIC_GOLD } from "../meta/relics";
@@ -11,9 +11,7 @@ import { COLORS, COLOR_ELEMENT, BossAttackKind, BossDef, LevelDef } from "../eng
 /**
  * trophy-hall-v16: tappable relic detail. Shows the boss animated in its arena (the rigged Shadow Dragon on its
  * Emberwood clearing, the other bosses' painted arena scenes) plus real fight data read from the level JSON.
- * Frames use the shared slim painted frame (ui_frame_slim) and ornate inner card (ui_inner_ornate) art through
- * small local wrappers below, so shared widgets stay untouched and the wrappers can be swapped for the shared
- * helpers at merge.
+ * Frames use the shared slim painted frame (panel) and ornate inner card (innerCard) helpers from widgets.
  */
 
 const ATTACK_NAME: Record<BossAttackKind, string> = {
@@ -46,110 +44,6 @@ export function dossierFor(relic: Relic): BossDossier | null {
   if (!def?.boss) return null;
   const chapter = Math.ceil(relic.boss / 40);
   return { relic, def, boss: def.boss, chapter, chapterName: CHAPTERS[chapter - 1]?.name ?? "", owned: relicOwned(relic) };
-}
-
-// ---------------------------------------------------------------- painted frames (local wrappers)
-// Mirrors src/ui/widgets.ts on the ui-frames branch: corners kept at painted proportions, rails tiled mirrored.
-const FRAME_KEYS = ["ui_frame_slim", "ui_inner_ornate"];
-const SLIM_FRAME_SCALE = 0.36, SLIM_FRAME_CORNER = 140;
-const INNER_ORNATE_SCALE = 0.2, INNER_ORNATE_CORNER = 210;
-
-/** Loads the shared frame art on demand (BootScene is left untouched); calls `then` once it is ready. */
-export function ensureTrophyFrames(scene: Phaser.Scene, then: () => void) {
-  const missing = FRAME_KEYS.filter((k) => !scene.textures.exists(k));
-  if (!missing.length) return;
-  const base = import.meta.env.BASE_URL + "assets/v2/";
-  for (const k of missing) scene.load.image(k, base + k + ".webp");
-  scene.load.once(Phaser.Loader.Events.COMPLETE, () => { if (FRAME_KEYS.every((k) => scene.textures.exists(k))) then(); });
-  if (!scene.load.isLoading()) scene.load.start();
-}
-
-interface TiledSpec { key: string; corner: number; tile: number }
-function tiledFrameTexture(scene: Phaser.Scene, spec: TiledSpec, w: number, h: number, s: number): string {
-  const res = 3;
-  const key = "trophy_" + spec.key + "_" + Math.round(w * 4) + "x" + Math.round(h * 4) + "_" + Math.round(s * 1000);
-  if (scene.textures.exists(key)) return key;
-  const src = scene.textures.get(spec.key).getSourceImage() as HTMLImageElement;
-  const SW = src.width, SH = src.height;
-  const ow = Math.max(2, Math.round(w * res)), oh = Math.max(2, Math.round(h * res));
-  const tex = scene.textures.createCanvas(key, ow, oh)!;
-  const c = tex.getContext();
-  c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
-  const C = spec.corner;
-  let cd = C * s * res;
-  cd = Math.min(cd, ow / 2 - 1, oh / 2 - 1);
-  const k = cd / (C * s * res);
-  const draw = (sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number, flipX = false, flipY = false) => {
-    if (dw <= 0.01 || dh <= 0.01 || sw <= 0.01 || sh <= 0.01) return;
-    c.save();
-    c.translate(dx + (flipX ? dw : 0), dy + (flipY ? dh : 0));
-    c.scale(flipX ? -1 : 1, flipY ? -1 : 1);
-    c.drawImage(src, sx, sy, sw, sh, 0, 0, dw, dh);
-    c.restore();
-  };
-  draw(C, C, SW - 2 * C, SH - 2 * C, cd - 0.5, cd - 0.5, ow - 2 * cd + 1, oh - 2 * cd + 1);
-  draw(0, 0, C, C, 0, 0, cd, cd);
-  draw(SW - C, 0, C, C, ow - cd, 0, cd, cd);
-  draw(0, SH - C, C, C, 0, oh - cd, cd, cd);
-  draw(SW - C, SH - C, C, C, ow - cd, oh - cd, cd, cd);
-  const T = spec.tile, tl = T * s * res * k, mx = SW / 2, my = SH / 2;
-  const tileH = (sy: number, y: number) => {
-    let x = cd, flip = false;
-    const end = ow - cd;
-    while (x < end - 0.01) {
-      const dw = Math.min(tl, end - x), sw = T * (dw / tl);
-      const sx = flip ? mx + T / 2 - sw : mx - T / 2;
-      draw(sx, sy, sw, C, x - 0.3, y, dw + 0.6, cd, flip, false);
-      x += dw; flip = !flip;
-    }
-  };
-  const tileV = (sx: number, x: number) => {
-    let y = cd, flip = false;
-    const end = oh - cd;
-    while (y < end - 0.01) {
-      const dh = Math.min(tl, end - y), sh = T * (dh / tl);
-      const sy = flip ? my + T / 2 - sh : my - T / 2;
-      draw(sx, sy, C, sh, x, y - 0.3, cd, dh + 0.6, false, flip);
-      y += dh; flip = !flip;
-    }
-  };
-  tileH(0, 0); tileH(SH - C, oh - cd);
-  tileV(0, 0); tileV(SW - C, ow - cd);
-  tex.refresh();
-  return key;
-}
-
-/** Outer slim painted frame, x/y = top-left. Falls back to a plain plate until the art has loaded. */
-export function trophyFrame(scene: Phaser.Scene, x: number, y: number, w: number, h: number, maxScale = SLIM_FRAME_SCALE) {
-  if (!scene.textures.exists("ui_frame_slim")) return fallbackPlate(scene, x, y, w, h);
-  const s = Math.min(maxScale, (w * 0.42) / SLIM_FRAME_CORNER, (h * 0.42) / SLIM_FRAME_CORNER);
-  const key = tiledFrameTexture(scene, { key: "ui_frame_slim", corner: SLIM_FRAME_CORNER, tile: 220 }, w, h, s);
-  return scene.add.image(x + w / 2, y + h / 2, key).setDisplaySize(w, h);
-}
-
-/** Ornate inner card for boxes inside the panels, x/y = top-left. */
-export function trophyInner(scene: Phaser.Scene, x: number, y: number, w: number, h: number, o: { alpha?: number } = {}) {
-  let img: Phaser.GameObjects.Image;
-  if (!scene.textures.exists("ui_inner_ornate")) img = fallbackPlate(scene, x, y, w, h);
-  else {
-    const s = Math.min(INNER_ORNATE_SCALE, (w * 0.40) / INNER_ORNATE_CORNER, (h * 0.40) / INNER_ORNATE_CORNER);
-    const key = tiledFrameTexture(scene, { key: "ui_inner_ornate", corner: INNER_ORNATE_CORNER, tile: 200 }, w, h, s);
-    img = scene.add.image(x + w / 2, y + h / 2, key).setDisplaySize(w, h);
-  }
-  if (o.alpha !== undefined) img.setAlpha(o.alpha);
-  return img;
-}
-
-function fallbackPlate(scene: Phaser.Scene, x: number, y: number, w: number, h: number) {
-  const key = "trophy_fallback_" + Math.round(w) + "x" + Math.round(h);
-  if (!scene.textures.exists(key)) {
-    const tex = scene.textures.createCanvas(key, Math.ceil(w * 2), Math.ceil(h * 2))!;
-    const c = tex.getContext(); c.scale(2, 2);
-    c.beginPath(); c.roundRect(1, 1, w - 2, h - 2, 8); c.fillStyle = "#1a0f28"; c.fill();
-    c.lineWidth = 2; c.strokeStyle = "#c9973f"; c.stroke();
-    tex.refresh();
-  }
-  return scene.add.image(x + w / 2, y + h / 2, key).setDisplaySize(w, h);
 }
 
 /** Solid dark backing laid behind a painted frame so busy art never shows through its leather. */
@@ -264,7 +158,6 @@ export class RelicDetail {
   constructor(scene: Phaser.Scene, v: View, relicIndex: number, chapter: number, onClose: () => void) {
     this.scene = scene; this.v = v; this.index = relicIndex; this.chapter = chapter; this.onClose = onClose;
     this.root = scene.add.container(0, 0).setDepth(100);
-    ensureTrophyFrames(scene, () => { if (!this.closed) this.build(); });
     this.build();
     scene.events.on(Phaser.Scenes.Events.UPDATE, this.tick, this);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.destroy());
@@ -334,7 +227,7 @@ export class RelicDetail {
     const HH = 50;
     const hx = 54, hw = W - 54 - 12;
     this.root.add(solidBack(s, hx, top, hw, HH, 6));
-    this.root.add(trophyFrame(s, hx, top, hw, HH));
+    this.root.add(panel(s, hx, top, hw, HH, "panel"));
     const back = iconButton(s, 28, top + HH / 2, 17, drawBack, () => this.close());
     this.root.add(back);
     const hcx = hx + hw / 2;
@@ -372,7 +265,7 @@ export class RelicDetail {
   private buildInfo(d: BossDossier, px: number, pw: number, bottom: number, compact: boolean, maxPanelH: number) {
     const s = this.scene;
     const { boss, def, relic } = d;
-    const padX = compact ? 20 : 22;
+    const padX = compact ? 26 : 28;
     const innerW = pw - padX * 2;
     const fs = compact ? 10.5 : 11.5;
     type Row = { objs: Phaser.GameObjects.GameObject[]; h: number; place: (y: number) => void };
@@ -415,7 +308,7 @@ export class RelicDetail {
     const placers: ((y: number) => void)[] = [];
     stats.forEach(([k, val, gem], i) => {
       const col = i % 2, row = Math.floor(i / 2);
-      const fr = trophyInner(s, 0, 0, cellW, cellH);
+      const fr = innerCard(s, 0, 0, cellW, cellH);
       const kt = alignInk(text(s, 0, 0, k, compact ? 8.5 : 9.5, { fontStyle: "900", color: "#dcb866" }));
       const vt = alignInk(text(s, 0, 0, val, compact ? 11.5 : 12.5, { fontStyle: "900", color: "#fff1cc", stroke: "#000", strokeThickness: 2.5 }));
       const gi = gem ? s.add.image(0, 0, gem).setDisplaySize(compact ? 15 : 17, compact ? 15 : 17) : undefined;
@@ -510,7 +403,7 @@ export class RelicDetail {
     if (scroll) panelH = Math.max(160, maxPanelH);
     const top = bottom - panelH;
     this.root.add(solidBack(s, px, top, pw, panelH, 8));
-    this.root.add(trophyFrame(s, px, top, pw, panelH));
+    this.root.add(panel(s, px, top, pw, panelH, "panel"));
 
     const content = s.add.container(0, 0);
     this.root.add(content);
@@ -551,7 +444,7 @@ export class RelicDetail {
     const floor = btnY - btnH / 2 - 6;
 
     // slim painted frame behind the arena art (its leather centre is opaque), then the boss on top
-    this.root.add(trophyFrame(s, x, y, w, h));
+    this.root.add(panel(s, x, y, w, h, "panel"));
     this.root.bringToTop(stage);
 
     if (dragon) this.buildDragonStage(stage, mask, floor);
@@ -685,7 +578,7 @@ export class RelicDetail {
     const cy = y + 14 + bh / 2;
     const banner = s.add.container(x + w / 2, cy).setAlpha(0).setScale(0.85);
     banner.add(solidBack(s, -bw / 2, -bh / 2, bw, bh, 4));
-    banner.add(trophyInner(s, -bw / 2, -bh / 2, bw, bh));
+    banner.add(innerCard(s, -bw / 2, -bh / 2, bw, bh));
     const t1 = alignInk(goldText(text(s, 0, 0, L.title, 18, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 })));
     const t2 = alignInk(text(s, 0, 0, L.sub, 11.5, { fontStyle: "700", color: "#f6ead2", stroke: "#000", strokeThickness: 2.5 }));
     for (const t of [t1, t2]) if (t.width > bw - 40) t.setScale((bw - 40) / t.width);

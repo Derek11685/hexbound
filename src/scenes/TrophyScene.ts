@@ -31,7 +31,7 @@ export class TrophyScene extends Phaser.Scene {
     const ix = (fx: number) => W / 2 + (fx - 0.5) * bg.width * s, iy = (fy: number) => H / 2 + (fy - 0.5) * bg.height * s;
     this.add.particles(0, 0, "spark", { x: { min: ix(0.28), max: ix(0.76) }, y: { min: iy(0.26), max: iy(0.7) }, lifespan: 3000, speed: { min: 3, max: 10 }, scale: { start: 0.25, end: 0 }, alpha: { start: 0.8, end: 0 }, tint: [0xc77dff, 0xffd36b], blendMode: "ADD", frequency: 140 });
     const top = this.v.top + 4;
-    const HH = 76, HS = 0.17;
+    const HH = 88, HS = 0.17;
     panel(this, 52, top, W - 104, HH, "topbar", HS);
     const headerTitle = alignInk(goldText(text(this, W / 2, top + 24, "Trophy Hall", 21, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 })));
     const owned = RELICS.filter(relicOwned).length;
@@ -80,7 +80,7 @@ export class TrophyScene extends Phaser.Scene {
     // subtle hint that the relics can be tapped: sits in the header under the count, clear of the cabinet art
     // crisp, steady hint; the three lines share the well above the bottom centre ornament
     const hint = alignInk(text(this, W / 2, top + 60, "Tap a relic to meet its boss", 11.5, { fontStyle: "900", color: "#fff1cc", stroke: "#000", strokeThickness: 2.5 }));
-    const hr3 = distributeRows(hw.top - 3, hw.bottom - 9, [inkHeight(headerTitle), inkHeight(headerSub), inkHeight(hint)]);
+    const hr3 = distributeRows(hw.top + 1, hw.bottom - 5, [inkHeight(headerTitle), inkHeight(headerSub), inkHeight(hint)]);
     headerTitle.setY(hr3[0]); headerSub.setY(hr3[1]); hint.setY(hr3[2]);
     this.cameras.main.fadeIn(300, 5, 3, 12);
   }
