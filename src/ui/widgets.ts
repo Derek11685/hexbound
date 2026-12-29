@@ -13,9 +13,15 @@ export function drawPanel(g: Phaser.GameObjects.Graphics, x: number, y: number, 
   g.lineStyle(1, GOLD_HI, 0.45).strokeRoundedRect(x + 2, y + 2, w - 4, h - 4, Math.max(2, r - 2));
 }
 
+/**
+ * v0.10.6: modal / panel frames render the painted ui_panel art at roughly half its old thickness
+ * (0.34 -> 0.18) so the ornate gold border stays, but content gets noticeably more room.
+ */
+export const PANEL_SCALE = 0.18;
+
 /** Painted ornate gold + leather frame (nine-slice), x/y = top-left. */
 export function panel(scene: Phaser.Scene, x: number, y: number, w: number, h: number, kind: "panel" | "topbar" | "card" = "panel", maxScale?: number) {
-  const spec = kind === "panel" ? { k: "ui_panel", s: 0.34, l: 110, r: 110, t: 110, b: 110 } : kind === "topbar" ? { k: "ui_topbar", s: 0.3, l: 120, r: 120, t: 100, b: 100 } : { k: "ui_card", s: 0.3, l: 70, r: 70, t: 80, b: 120 };
+  const spec = kind === "panel" ? { k: "ui_panel", s: PANEL_SCALE, l: 110, r: 110, t: 110, b: 110 } : kind === "topbar" ? { k: "ui_topbar", s: 0.3, l: 120, r: 120, t: 100, b: 100 } : { k: "ui_card", s: 0.3, l: 70, r: 70, t: 80, b: 120 };
   const s = Math.min(maxScale ?? spec.s, w / (spec.l + spec.r + 4), h / (spec.t + spec.b + 4));
   const n = scene.add.nineslice(x + w / 2, y + h / 2, spec.k, undefined, w / s, h / s, spec.l, spec.r, spec.t, spec.b).setScale(s);
   return n;
@@ -35,6 +41,135 @@ export function ornateFrame(scene: Phaser.Scene, x: number, y: number, w: number
   const l = 46, t = 30;
   const s = Math.min(h / 64, w / (2 * l + 8));
   return scene.add.nineslice(x + w / 2, y + h / 2, "ui_bar", undefined, w / s, h / s, l, l, t, t).setScale(s);
+}
+
+
+/**
+ * v0.10.6: shared inner-card style for boxes drawn inside modals and panels (shop offers, lives offers,
+ * pass cells, pills...). A thin crafted antique-gold frame with bevelled rails, a dark inner lip and small
+ * corner studs over a subtle plum gradient with leather grain. Lighter than the outer modal frame.
+ * x/y = top-left. Rendered as a nine-slice so corners never stretch.
+ */
+export interface InnerCardOpts {
+  /** Accent colour of the corner studs and inner glow line (default amethyst). */
+  accent?: number;
+  /** Frame emphasis: "normal" gold, "highlight" brighter gold (badged / claimable), "muted" dimmed (locked). */
+  tone?: "normal" | "highlight" | "muted";
+  alpha?: number;
+  /** "pill" draws fully rounded capsule ends (for gold pills, badges and progress tracks). */
+  shape?: "card" | "pill";
+  /** Override the plum fill (e.g. badge colours). */
+  fill?: number;
+}
+
+const INNER_CARD_SLICE = 18; // logical px of corner kept unstretched
+const INNER_CARD_RES = 3;
+
+function innerCardTexture(scene: Phaser.Scene, accent: number, tone: "normal" | "highlight" | "muted", pill = false, fillCol?: number): string {
+  const key = "ui_inner_card_" + accent.toString(16) + "_" + tone + (pill ? "_pill" : "") + (fillCol !== undefined ? "_" + fillCol.toString(16) : "");
+  if (scene.textures.exists(key)) return key;
+  const L = 72, R = INNER_CARD_RES, S = L * R;
+  const tex = scene.textures.createCanvas(key, S, S)!;
+  const c = tex.getContext();
+  c.scale(R, R);
+  const hex = (n: number, a = 1) => "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")";
+  const dim = tone === "muted" ? 0.55 : 1;
+  const K = pill ? 2.4 : 1; // capsule ends: corner radius grows with the slice
+  const rr = (x: number, y: number, w: number, h: number, r: number) => { c.beginPath(); c.roundRect(x, y, w, h, Math.min(r * K, w / 2, h / 2)); };
+
+  // drop shadow
+  c.save();
+  c.shadowColor = "rgba(0,0,0,0.55)"; c.shadowBlur = 3; c.shadowOffsetY = 1.5;
+  rr(1.5, 1.5, L - 3, L - 3.5, 7); c.fillStyle = "rgba(0,0,0,0.6)"; c.fill();
+  c.restore();
+
+  // dark outer rim
+  rr(1, 1, L - 2, L - 2.5, 7);
+  c.fillStyle = "rgba(18,10,6,0.95)"; c.fill();
+
+  // bevelled gold band (lit from the top)
+  const gold = c.createLinearGradient(0, 1.5, 0, L - 2);
+  if (tone === "highlight") {
+    gold.addColorStop(0, "#fff6cf"); gold.addColorStop(0.25, "#ffd978"); gold.addColorStop(0.55, "#d29a33"); gold.addColorStop(0.8, "#f0c25a"); gold.addColorStop(1, "#7a5012");
+  } else {
+    gold.addColorStop(0, "#fbe6a6"); gold.addColorStop(0.25, "#e2b558"); gold.addColorStop(0.55, "#b07f2a"); gold.addColorStop(0.8, "#d3a148"); gold.addColorStop(1, "#5e3c0c");
+  }
+  rr(1.8, 1.8, L - 3.6, L - 4.1, 6.4);
+  c.globalAlpha = dim; c.fillStyle = gold; c.fill(); c.globalAlpha = 1;
+
+  // engraved groove in the gold band
+  rr(3.1, 3.1, L - 6.2, L - 6.7, 5.2);
+  c.lineWidth = 0.45; c.strokeStyle = "rgba(60,34,6," + 0.55 * dim + ")"; c.stroke();
+
+  // dark inner lip
+  rr(4.4, 4.4, L - 8.8, L - 9.3, 4.2);
+  c.fillStyle = "#0b0614"; c.fill();
+
+  // plum gradient fill with a faint accent glow toward the top
+  const fill = c.createLinearGradient(0, 5, 0, L - 6);
+  if (fillCol !== undefined) {
+    const lite = (n: number, f: number) => "rgb(" + Math.min(255, Math.round(((n >> 16) & 255) * f)) + "," + Math.min(255, Math.round(((n >> 8) & 255) * f)) + "," + Math.min(255, Math.round((n & 255) * f)) + ")";
+    fill.addColorStop(0, lite(fillCol, 1.25)); fill.addColorStop(0.5, lite(fillCol, 1)); fill.addColorStop(1, lite(fillCol, 0.62));
+  } else {
+    fill.addColorStop(0, "#2a1a49"); fill.addColorStop(0.45, "#1c1033"); fill.addColorStop(1, "#110a22");
+  }
+  rr(5.2, 5.2, L - 10.4, L - 10.9, 3.6);
+  c.fillStyle = fill; c.fill();
+  c.save();
+  rr(5.2, 5.2, L - 10.4, L - 10.9, 3.6); c.clip();
+  const glow = c.createRadialGradient(L / 2, 6, 2, L / 2, 6, L * 0.7);
+  glow.addColorStop(0, hex(accent, 0.16)); glow.addColorStop(1, hex(accent, 0));
+  c.fillStyle = glow; c.fillRect(0, 0, L, L);
+  // leather grain
+  let seed = 1337;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  for (let i = 0; i < 900; i++) {
+    const x = rnd() * L, y = rnd() * L, a = rnd();
+    c.fillStyle = a > 0.5 ? "rgba(255,230,255,0.035)" : "rgba(0,0,0,0.07)";
+    c.fillRect(x, y, 0.6 + rnd() * 1.2, 0.5);
+  }
+  // inner vignette
+  const vg = c.createRadialGradient(L / 2, L / 2, L * 0.25, L / 2, L / 2, L * 0.72);
+  vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.35)");
+  c.fillStyle = vg; c.fillRect(0, 0, L, L);
+  c.restore();
+
+  // thin inner accent line just inside the lip
+  rr(5.6, 5.6, L - 11.2, L - 11.7, 3.3);
+  c.lineWidth = 0.6; c.strokeStyle = hex(accent, 0.38 * dim); c.stroke();
+  // hairline gold highlight along the top inner edge of the fill
+  c.beginPath(); c.moveTo(10, 6.2); c.lineTo(L - 10, 6.2);
+  c.lineWidth = 0.5; c.strokeStyle = "rgba(255,226,150," + 0.22 * dim + ")"; c.stroke();
+
+  // corner studs: small diamond gems set into the gold band
+  const stud = (x: number, y: number) => {
+    c.save(); c.translate(x, y); c.rotate(Math.PI / 4);
+    c.fillStyle = "rgba(20,10,4,0.9)"; c.fillRect(-2.3, -2.3, 4.6, 4.6);
+    const g = c.createLinearGradient(-1.6, -1.6, 1.6, 1.6);
+    g.addColorStop(0, "#ffffff"); g.addColorStop(0.35, hex(accent, 1)); g.addColorStop(1, hex(accent, 0.55));
+    c.globalAlpha = dim; c.fillStyle = g; c.fillRect(-1.6, -1.6, 3.2, 3.2); c.globalAlpha = 1;
+    c.lineWidth = 0.5; c.strokeStyle = "rgba(255,236,180," + 0.9 * dim + ")"; c.strokeRect(-2.1, -2.1, 4.2, 4.2);
+    c.restore();
+  };
+  const k = 4.0;
+  if (!pill) {
+  stud(k, k); stud(L - k, k); stud(k, L - k - 0.5); stud(L - k, L - k - 0.5);
+  }
+
+  tex.refresh();
+  return key;
+}
+
+export function innerCard(scene: Phaser.Scene, x: number, y: number, w: number, h: number, o: InnerCardOpts = {}) {
+  const tone = o.tone ?? "normal";
+  const pill = o.shape === "pill";
+  const key = innerCardTexture(scene, o.accent ?? 0x9b5cff, tone, pill, o.fill);
+  const L = INNER_CARD_SLICE;
+  // shrink the corner art on small boxes so corners never overlap; pills scale corners to the height so the ends stay round
+  const s = pill ? Math.min(1, h / (2 * L), w / (2 * L + 2)) : Math.min(1, w / (2 * L + 6), h / (2 * L + 4));
+  const n = scene.add.nineslice(x + w / 2, y + h / 2, key, undefined, (w / s) * INNER_CARD_RES, (h / s) * INNER_CARD_RES, L * INNER_CARD_RES, L * INNER_CARD_RES, L * INNER_CARD_RES, L * INNER_CARD_RES).setScale(s / INNER_CARD_RES);
+  if (o.alpha !== undefined) n.setAlpha(o.alpha);
+  return n;
 }
 
 export function button(scene: Phaser.Scene, x: number, y: number, w: number, h: number, label: string, onClick: () => void, kind: "gold" | "purple" | "red" = "gold", size = 20) {

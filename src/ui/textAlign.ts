@@ -90,7 +90,8 @@ export function inkWidth(t: Phaser.GameObjects.Text): number {
  * Top and bottom medallions reach farther inward than the plain rails.
  */
 export function modalWell(py: number, pw: number, ph: number) {
-  const s = Math.min(0.34, pw / 224, ph / 224);
+  // Mirrors widgets.panel("panel") at PANEL_SCALE 0.18 (kept literal here to avoid an import cycle).
+  const s = Math.min(0.18, pw / 224, ph / 224);
   return { top: py + 121 * s, bottom: py + ph - 107 * s, side: 80 * s, scale: s };
 }
 

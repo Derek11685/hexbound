@@ -2,7 +2,7 @@ import { lastMeasure } from "./viewport";
 import Phaser from "phaser";
 import { text, goldText } from "./view";
 import { alignInk, inkHeight, stackRows } from "./textAlign";
-import { button, modal, GOLD } from "./widgets";
+import { button, modal, GOLD, innerCard } from "./widgets";
 import { save, persist } from "../meta/save";
 import { sfx } from "../audio/sfx";
 import { openBackup, openRestore } from "./backup";
@@ -19,11 +19,10 @@ interface Opts { layer?: Phaser.GameObjects.Layer; yOff?: number; depth?: number
 function slider(scene: Phaser.Scene, c: Phaser.GameObjects.Container, x0: number, x1: number, y: number, get: () => number, set: (v: number) => void, done: () => void) {
   const g = scene.add.graphics();
   const knob = scene.add.image(0, y, "iconbtn").setDisplaySize(30, 30);
+  c.add(innerCard(scene, x0, y - 6, x1 - x0, 12, { shape: "pill" }));
   const draw = () => {
     const v = get(); g.clear();
-    g.fillStyle(0x000000, 0.75).fillRoundedRect(x0, y - 6, x1 - x0, 12, 6);
-    g.fillStyle(0x6fc6ff, 1).fillRoundedRect(x0 + 1.5, y - 4.5, Math.max(2, (x1 - x0 - 3) * v), 9, 4.5);
-    g.lineStyle(1.5, GOLD, 1).strokeRoundedRect(x0, y - 6, x1 - x0, 12, 6);
+    g.fillStyle(0x6fc6ff, 1).fillRoundedRect(x0 + 3, y - 3.5, Math.max(2, (x1 - x0 - 6) * v), 7, 3.5);
     knob.x = x0 + (x1 - x0) * v;
   };
   draw();

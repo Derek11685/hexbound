@@ -2,7 +2,7 @@
 import Phaser from "phaser";
 import { text, goldText } from "./view";
 import { alignInk, inkHeight, inkWidth, modalWell } from "./textAlign";
-import { button, modal, GOLD, ensureCoin } from "./widgets";
+import { button, modal, ensureCoin, innerCard } from "./widgets";
 import { StoreService, STORE_PRODUCTS, GOLD_BOOSTER_OFFERS } from "../services/store";
 import { save } from "../meta/save";
 import { buyLifeRefill, getLives, REFILL_GOLD_COST } from "../meta/lives";
@@ -19,8 +19,7 @@ export function openShopModal(scene: Phaser.Scene, W: number, H: number, o: Opts
   c.setDepth(o.depth ?? 130);
   ensureCoin(scene);
 
-  const tab: Tab = o.tab ?? "bundles";
-  const reopen = (next: Tab = tab) => m.close(() => openShopModal(scene, W, H, { ...o, tab: next }));
+  let tab: Tab = o.tab ?? "bundles";
 
   const well = modalWell(py, pw, ph);
   const title = alignInk(goldText(text(scene, W / 2, 0, "Arcane Shop", 25, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 5 })));
@@ -28,9 +27,7 @@ export function openShopModal(scene: Phaser.Scene, W: number, H: number, o: Opts
   c.add(title);
   const pillY = well.top + 9 + inkHeight(title) + 12 + 14;
 
-  const gp = scene.add.graphics();
-  gp.fillStyle(0x140a24, 0.92).fillRoundedRect(W / 2 - 70, pillY - 14, 140, 28, 14);
-  gp.lineStyle(1.5, GOLD, 0.9).strokeRoundedRect(W / 2 - 70, pillY - 14, 140, 28, 14);
+  const gp = innerCard(scene, W / 2 - 70, pillY - 14, 140, 28, { shape: "pill" });
   const goldTxt = alignInk(text(scene, 0, pillY, save.gold.toLocaleString() + " GOLD", 13.5, { fontStyle: "900", color: "#ffe08a", stroke: "#000", strokeThickness: 2 }));
   if (goldTxt.width > 94) goldTxt.setScale(94 / goldTxt.width);
   const goldGroupW = 19 + 6 + inkWidth(goldTxt);
@@ -38,7 +35,8 @@ export function openShopModal(scene: Phaser.Scene, W: number, H: number, o: Opts
   goldTxt.setX(W / 2 - goldGroupW / 2 + 25 + inkWidth(goldTxt) / 2);
   c.add([gp, coin, goldTxt]);
 
-  const cardW = pw - 74;
+  // Slimmer outer frame frees room: widen the content toward the inner well.
+  const cardW = pw - 58;
   const tabs: { id: Tab; label: string }[] = [
     { id: "bundles", label: "BUNDLES" },
     { id: "lives", label: "LIVES" },
@@ -50,16 +48,29 @@ export function openShopModal(scene: Phaser.Scene, W: number, H: number, o: Opts
   const weights = [1.16, 0.84, 0.84, 1.16];
   const availableTabs = cardW - tabGap * 3;
   const tabY = pillY + 14 + 12 + 18;
+  const tabBtns: { id: Tab; b: Phaser.GameObjects.Container }[] = [];
   let tx0 = W / 2 - cardW / 2;
   tabs.forEach((t, i) => {
     const tw = availableTabs * weights[i] / 4;
-    const active = tab === t.id;
-    const tb = button(scene, tx0 + tw / 2, tabY, tw, 36, t.label, () => {
-      if (tab !== t.id) reopen(t.id);
-    }, active ? "gold" : "purple", 11.5);
+    const cx = tx0 + tw / 2;
     tx0 += tw + tabGap;
-    if (!active) tb.setAlpha(0.8);
-    c.add(tb);
+    const make = () => {
+      const active = tab === t.id;
+      const tb = button(scene, cx, tabY, tw, 36, t.label, () => {
+        if (tab !== t.id) selectTab(t.id);
+      }, active ? "gold" : "purple", 11.5);
+      if (!active) tb.setAlpha(0.8);
+      c.add(tb);
+      return tb;
+    };
+    tabBtns.push({ id: t.id, b: make() });
+    (tabBtns[i] as { id: Tab; b: Phaser.GameObjects.Container; make?: () => Phaser.GameObjects.Container }).make = make;
+  });
+  const paintTabs = () => tabBtns.forEach((t) => {
+    const idx = c.getIndex(t.b);
+    t.b.destroy();
+    t.b = (t as unknown as { make: () => Phaser.GameObjects.Container }).make();
+    c.moveTo(t.b, idx);
   });
 
   const bottomY = well.bottom - 13 - 19;
@@ -76,12 +87,15 @@ export function openShopModal(scene: Phaser.Scene, W: number, H: number, o: Opts
   const cardH = Math.min(108, Math.floor((listBottom - listTop - 3 * gap) / 4));
   const rowGap = Math.max(gap, (listBottom - listTop - 4 * cardH) / 3);
 
+  // Tab content lives in its own container so switching tabs (or refreshing after a purchase) swaps only
+  // the boxes below the tabs; the modal, backdrop, title, gold pill, tabs and footer stay in place.
+  let content = scene.add.container(0, 0);
+  c.add(content);
+
   const drawRow = (idx: number, name: string, sub: string, btnLabel: string, badge: string | undefined, disabled: boolean, onBuy: () => void) => {
     const ry = listTop + idx * (cardH + rowGap);
-    const g = scene.add.graphics();
-    g.fillStyle(0x160c29, 0.94).fillRoundedRect(W / 2 - cardW / 2, ry, cardW, cardH, 12);
-    g.lineStyle(1.6, badge ? 0xffe08a : GOLD, 0.9).strokeRoundedRect(W / 2 - cardW / 2, ry, cardW, cardH, 12);
-    c.add(g);
+    const g = innerCard(scene, W / 2 - cardW / 2, ry, cardW, cardH, { tone: badge ? "highlight" : "normal" });
+    content.add(g);
 
     const fullW = cardW - 24;
     const fit = (t: Phaser.GameObjects.Text, maxW: number) => {
@@ -106,7 +120,7 @@ export function openShopModal(scene: Phaser.Scene, W: number, H: number, o: Opts
     tt.setY(y + th / 2); y += th + innerGap;
     st.setY(y + sh / 2); y += sh + innerGap;
     const by = y + btnH / 2;
-    c.add([tt, st]);
+    content.add([tt, st]);
 
     // If badged, center the badge + button pair as one group.
     let badgeW = 0;
@@ -120,17 +134,15 @@ export function openShopModal(scene: Phaser.Scene, W: number, H: number, o: Opts
     const pairW = badgeW + pairGap + btnW;
     const pairX = W / 2 - pairW / 2;
     if (bt) {
-      const bg = scene.add.graphics();
-      bg.fillStyle(0xa92c50, 1).fillRoundedRect(pairX, by - 11, badgeW, 22, 11);
-      bg.lineStyle(1.2, 0xffe08a, 1).strokeRoundedRect(pairX, by - 11, badgeW, 22, 11);
+      const bg = innerCard(scene, pairX, by - 11, badgeW, 22, { shape: "pill", fill: 0xa92c50, tone: "highlight" });
       bt.setX(pairX + badgeW / 2);
-      c.add([bg, bt]);
+      content.add([bg, bt]);
     }
     const buyBtn = button(scene, pairX + badgeW + pairGap + btnW / 2, by, btnW, btnH, btnLabel, () => {
       if (!disabled) onBuy();
     }, disabled ? "purple" : "gold", 13);
     if (disabled) buyBtn.setAlpha(0.55);
-    c.add(buyBtn);
+    content.add(buyBtn);
   };
 
   const buyProduct = (id: string) => {
@@ -138,7 +150,7 @@ export function openShopModal(scene: Phaser.Scene, W: number, H: number, o: Opts
     StoreService.purchase(scene, p.id, { yOff: o.yOff, depth: (o.depth ?? 130) + 10 }).then((res) => {
       if (res.ok) {
         o.onChanged?.();
-        reopen();
+        refresh();
       }
     });
   };
@@ -148,32 +160,35 @@ export function openShopModal(scene: Phaser.Scene, W: number, H: number, o: Opts
     drawRow(i, p.title, p.subtitle, owned ? "OWNED" : p.price, p.badge, owned, () => buyProduct(p.id));
   };
 
-  if (tab === "bundles") {
-    ["starter_pack", "booster_bundle", "chapter_bundle", "arcane_pass"].forEach(productRow);
-  } else if (tab === "lives") {
-    const full = getLives().count >= 5;
-    drawRow(0, "Full Lives Refill", "Restore all 5 lives instantly", full ? "FULL" : REFILL_GOLD_COST + " G", undefined, full, () => {
-      const res = buyLifeRefill();
-      if (res === "ok") { sfx.coins(); o.onChanged?.(); reopen(); }
-      else if (res === "gold") { sfx.invalid(); showStatus("Not enough gold!"); }
-      else showStatus("Your lives are already full!", true);
-    });
-    ["unlimited_lives_30m", "unlimited_lives_1h", "unlimited_lives_2h"].forEach((id, i) => productRow(id, i + 1));
-  } else if (tab === "gold") {
-    ["gold_500", "gold_1500", "gold_4000", "gold_10000"].forEach(productRow);
-  } else {
-    GOLD_BOOSTER_OFFERS.forEach((offer, i) => {
-      drawRow(i, offer.title, offer.subtitle, offer.goldCost + " G", undefined, false, () => {
-        if (StoreService.buyGoldBoosterOffer(offer.id)) {
-          o.onChanged?.();
-          reopen();
-        } else {
-          sfx.invalid();
-          showStatus("Not enough gold!");
-        }
+  const fillContent = () => {
+    if (tab === "bundles") {
+      ["starter_pack", "booster_bundle", "chapter_bundle", "arcane_pass"].forEach(productRow);
+    } else if (tab === "lives") {
+      const full = getLives().count >= 5;
+      drawRow(0, "Full Lives Refill", "Restore all 5 lives instantly", full ? "FULL" : REFILL_GOLD_COST + " G", undefined, full, () => {
+        const res = buyLifeRefill();
+        if (res === "ok") { sfx.coins(); o.onChanged?.(); refresh(); }
+        else if (res === "gold") { sfx.invalid(); showStatus("Not enough gold!"); }
+        else showStatus("Your lives are already full!", true);
       });
-    });
-  }
+      ["unlimited_lives_30m", "unlimited_lives_1h", "unlimited_lives_2h"].forEach((id, i) => productRow(id, i + 1));
+    } else if (tab === "gold") {
+      ["gold_500", "gold_1500", "gold_4000", "gold_10000"].forEach(productRow);
+    } else {
+      GOLD_BOOSTER_OFFERS.forEach((offer, i) => {
+        drawRow(i, offer.title, offer.subtitle, offer.goldCost + " G", undefined, false, () => {
+          if (StoreService.buyGoldBoosterOffer(offer.id)) {
+            o.onChanged?.();
+            refresh();
+          } else {
+            sfx.invalid();
+            showStatus("Not enough gold!");
+          }
+        });
+      });
+    }
+
+  };
 
   const restoreBtn = button(scene, W / 2 - 60, bottomY, 108, 38, "RESTORE", () => {
     StoreService.restorePurchases().then((res) => {
@@ -183,5 +198,29 @@ export function openShopModal(scene: Phaser.Scene, W: number, H: number, o: Opts
   }, "purple", 13);
   const closeBtn = button(scene, W / 2 + 60, bottomY, 108, 38, "CLOSE", () => m.close(o.onClose), "gold", 14);
   c.add([restoreBtn, closeBtn]);
+  const refreshGold = () => {
+    goldTxt.setScale(1).setText(save.gold.toLocaleString() + " GOLD");
+    if (goldTxt.width > 94) goldTxt.setScale(94 / goldTxt.width);
+    const gw = 19 + 6 + inkWidth(goldTxt);
+    coin.setX(W / 2 - gw / 2 + 9.5);
+    goldTxt.setX(W / 2 - gw / 2 + 25 + inkWidth(goldTxt) / 2);
+  };
+  const refresh = () => {
+    const old = content;
+    content = scene.add.container(0, 0);
+    c.addAt(content, c.getIndex(old));
+    old.destroy();
+    statusTxt.setText("");
+    refreshGold();
+    fillContent();
+  };
+  function selectTab(next: Tab) {
+    tab = next;
+    paintTabs();
+    refresh();
+  }
+  fillContent();
+  // Exposed for tests: lets tooling confirm the same modal container survives tab switches.
+  (m.c as Phaser.GameObjects.Container & { shopSelectTab?: (t: Tab) => void }).shopSelectTab = selectTab;
   return m;
 }

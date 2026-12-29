@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { setupView, text, goldText, View, goScene, settleCam } from "../ui/view";
-import { button, iconButton, drawBack, panel, GOLD, ensureCoin, circleTexture } from "../ui/widgets";
+import { button, iconButton, drawBack, panel, GOLD, ensureCoin, circleTexture, innerCard } from "../ui/widgets";
 import { save } from "../meta/save";
 import { alignInk, inkHeight, inkWidth, topbarWell, distributeRows } from "../ui/textAlign";
 import { sfx } from "../audio/sfx";
@@ -44,9 +44,9 @@ export class HeroesScene extends Phaser.Scene {
     // ---- rank XP bar + gold ----
     const lo = rankXp(rank), hi = rankXp(rank + 1);
     const bx = 30, bw = W - 60, by = top + HH + (compact ? 14 : 18);
-    const g = this.add.graphics(); g.fillStyle(0x000000, 0.7).fillRoundedRect(bx, by - 6, bw, 12, 6); g.lineStyle(1.5, GOLD, 1).strokeRoundedRect(bx, by - 6, bw, 12, 6);
+    innerCard(this, bx, by - 6, bw, 12, { shape: "pill" });
     const frac = rank >= 10 ? 1 : (save.xp - lo) / (hi - lo);
-    this.add.rectangle(bx + 2, by, (bw - 4) * Math.max(0, Math.min(1, frac)), 8, 0x6fc6ff).setOrigin(0, 0.5);
+    this.add.rectangle(bx + 3.5, by, (bw - 7) * Math.max(0, Math.min(1, frac)), 6, 0x6fc6ff).setOrigin(0, 0.5);
     text(this, compact ? W * 0.31 : W / 2, by + (compact ? 21 : 17), rank >= 10 ? "Max rank" : save.xp + " / " + hi + " XP to rank " + (rank + 1), 11, { fontStyle: "900", color: "#d9c9f2", stroke: "#000", strokeThickness: 2 });
     ensureCoin(this);
     const goldY = by + (compact ? 21 : 40);
@@ -66,7 +66,7 @@ export class HeroesScene extends Phaser.Scene {
     const ch = Math.min(132, (partyY - 32 - cardTop - 3 * gap) / 4);
     const party = save.party ?? [0, 1, 2];
     // ornate ui_panel frame at a fixed 0.2 scale: corner art ~22 units, rails ~15, centre medallions reach ~23 into the well
-    const FS = compact ? 0.13 : 0.17;
+    const FS = compact ? 0.105 : 0.135; // v0.10.6: slimmer ornate frame (~80% of the old thickness; thinner smears the carved rails)
     const insetY = compact ? 14 : 19, insetX = compact ? 20 : 24;
     HEROES.forEach((hero, i) => {
       const y = cardTop + i * (ch + gap);

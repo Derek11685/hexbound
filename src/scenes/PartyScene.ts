@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { setupView, text, goldText, View, goScene, settleCam } from "../ui/view";
-import { button, iconButton, drawBack, panel, GOLD, circleTexture } from "../ui/widgets";
+import { button, iconButton, drawBack, panel, GOLD, circleTexture, innerCard } from "../ui/widgets";
 import { save, persist } from "../meta/save";
 import { alignInk, alignContainerText, inkHeight, topbarWell, distributeRows } from "../ui/textAlign";
 import { sfx } from "../audio/sfx";
@@ -40,7 +40,7 @@ export class PartyScene extends Phaser.Scene {
     // 2x2 grid of hero cards (v0.9: reserve 154px at bottom so "YOUR PARTY" never overlaps row 2 on iPhone SE)
     const gy0 = top + HH + 12, bottomY = H - this.v.bottom - 10;
     const cw = (W - 30) / 2, chh = Math.min(244, (bottomY - 154 - gy0) / 2 - 6);
-    const cards: { c: Phaser.GameObjects.Container; frame: Phaser.GameObjects.Graphics; badge: Phaser.GameObjects.Container; i: number }[] = [];
+    const cards: { c: Phaser.GameObjects.Container; frame: Phaser.GameObjects.Graphics; badge: Phaser.GameObjects.Container; i: number; back: Phaser.GameObjects.NineSlice; unlocked: boolean }[] = [];
     const confirm = button(this, W / 2, bottomY - 26, 220, 46, "CONFIRM", () => this.confirm(), "gold", 19);
     const slots: Phaser.GameObjects.Container[] = [];
     const sy = bottomY - 88;
@@ -52,8 +52,15 @@ export class PartyScene extends Phaser.Scene {
         const at = this.pick.indexOf(cd.i);
         const on = at >= 0;
         cd.frame.clear();
-        cd.frame.lineStyle(on ? 4 : 2, on ? 0xffd36b : 0x6a5a88, 1).strokeRoundedRect(-cw / 2 + 2, -chh / 2 + 2, cw - 4, chh - 4, 16);
-        if (on) cd.frame.lineStyle(10, 0xffd36b, 0.18).strokeRoundedRect(-cw / 2 - 2, -chh / 2 - 2, cw + 4, chh + 4, 18);
+        const tone = on ? "highlight" : cd.unlocked ? "normal" : "muted";
+        if (cd.back.getData("tone") !== tone) {
+          const nb = innerCard(this, -cw / 2, -chh / 2, cw, chh, { tone, accent: on ? 0xffd36b : undefined });
+          cd.c.addAt(nb, cd.c.getIndex(cd.back));
+          cd.back.destroy();
+          cd.back = nb;
+          nb.setData("tone", tone);
+        }
+        if (on) cd.frame.lineStyle(8, 0xffd36b, 0.16).strokeRoundedRect(-cw / 2 - 2, -chh / 2 - 2, cw + 4, chh + 4, 18);
         cd.badge.setVisible(on);
         (cd.badge.list[1] as Phaser.GameObjects.Text).setText(String(at + 1));
       }
@@ -70,9 +77,8 @@ export class PartyScene extends Phaser.Scene {
       const cx = 10 + cw / 2 + (i % 2) * (cw + 10), cy = gy0 + chh / 2 + Math.floor(i / 2) * (chh + 10);
       const unlocked = heroUnlocked(i);
       const c = this.add.container(cx, cy);
-      const back = this.add.graphics();
-      back.fillStyle(0x000000, 0.45).fillRoundedRect(-cw / 2 + 3, -chh / 2 + 6, cw, chh, 16);
-      back.fillGradientStyle(0x2a1648, 0x2a1648, 0x120a22, 0x120a22, 0.96, 0.96, 0.96, 0.96).fillRoundedRect(-cw / 2, -chh / 2, cw, chh, 16);
+      // v0.10.6: crafted inner-card frame instead of the plain rounded outline
+      const back = innerCard(this, -cw / 2, -chh / 2, cw, chh, { tone: unlocked ? "normal" : "muted" });
       const ps = Math.max(54, Math.min(cw - 50, chh - 94));
       const portraitY = -chh / 2 + 14 + ps / 2;
       const glow = this.add.image(0, -chh / 2 + 14 + ps / 2, "glow").setDisplaySize(ps * 1.6, ps * 1.6).setTint(hero.tint).setBlendMode(Phaser.BlendModes.ADD).setAlpha(unlocked ? 0.45 : 0.1);
@@ -80,6 +86,7 @@ export class PartyScene extends Phaser.Scene {
       const face = this.add.image(0, -chh / 2 + 14 + ps / 2, circleTexture(this, HERO_KEYS[i])).setDisplaySize(ps, ps);
       const frame = this.add.graphics();
       c.add([back, glow, ring, face, frame]);
+      cards.push({ c, frame, badge: null as unknown as Phaser.GameObjects.Container, i, back, unlocked });
       const ny = -chh / 2 + 12 + ps + 16;
       const lineStep = chh < 195 ? 15 : 17;
       const nm = goldText(text(this, 0, ny, hero.name, 13.5, { fontStyle: "900", stroke: "#1a0b04", strokeThickness: 3 })); if (nm.width > cw - 16) nm.setScale((cw - 16) / nm.width);
@@ -112,7 +119,7 @@ export class PartyScene extends Phaser.Scene {
         else { if (this.pick.length >= 3) this.pick.shift(); this.pick.push(i); sfx.select(); this.tweens.add({ targets: c, scale: 1.05, duration: 110, yoyo: true }); }
         refresh();
       });
-      cards.push({ c, frame, badge, i });
+      cards[cards.length - 1].badge = badge;
       c.setAlpha(0).setScale(0.9);
       this.tweens.add({ targets: c, alpha: 1, scale: 1, delay: 80 + i * 70, duration: 320, ease: "Back.out" });
     });

@@ -5,7 +5,7 @@ import { economy, BoosterId } from "../meta/economy";
 import { grantUnlimitedLives, refillLives } from "../meta/lives";
 import { text, goldText, DW, ZOOM } from "../ui/view";
 import { alignInk, inkHeight, stackRows } from "../ui/textAlign";
-import { button, modal, GOLD } from "../ui/widgets";
+import { button, modal, GOLD, innerCard } from "../ui/widgets";
 import { sfx } from "../audio/sfx";
 
 export type ProductKind = "consumable" | "non_consumable" | "season_pass";
@@ -306,10 +306,7 @@ class StoreServiceImpl {
       kicker.setY(rows[0]); title.setY(rows[1]); sub.setY(rows[2]); note.setY(rows[4]);
       c.add([kicker, title, sub]);
 
-      const pricePill = scene.add.graphics();
-      pricePill.fillStyle(0x140a24, 0.92).fillRoundedRect(W / 2 - 58, rows[3] - 16, 116, 32, 16);
-      pricePill.lineStyle(2, GOLD, 1).strokeRoundedRect(W / 2 - 58, rows[3] - 16, 116, 32, 16);
-      c.add(pricePill);
+      c.add(innerCard(scene, W / 2 - 58, rows[3] - 16, 116, 32, { shape: "pill" }));
       c.add(text(scene, W / 2, rows[3], prod.price + " (TEST)", 13, { fontStyle: "900", color: "#ffe08a", stroke: "#000", strokeThickness: 2 }));
       c.add(note);
 
