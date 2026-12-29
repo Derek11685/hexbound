@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { setupView, text, goldText, View, goScene, settleCam } from "../ui/view";
 import { button, iconButton, drawBack, panel, GOLD, circleTexture, innerCard } from "../ui/widgets";
 import { save, persist } from "../meta/save";
-import { alignInk, alignContainerText, inkHeight, topbarWell, distributeRows } from "../ui/textAlign";
+import { alignInk, alignContainerText, inkHeight, inkWidth, topbarWell, distributeRows } from "../ui/textAlign";
 import { sfx } from "../audio/sfx";
 import { HEROES, HERO_UNLOCK } from "../engine/game";
 
@@ -79,7 +79,7 @@ export class PartyScene extends Phaser.Scene {
       const c = this.add.container(cx, cy);
       // v0.10.6: crafted inner-card frame instead of the plain rounded outline
       const back = innerCard(this, -cw / 2, -chh / 2, cw, chh, { tone: unlocked ? "normal" : "muted" });
-      const ps = Math.max(54, Math.min(cw - 50, chh - 94));
+      const ps = Math.max(54, Math.min(cw - 64, chh - 124));
       const portraitY = -chh / 2 + 14 + ps / 2;
       const glow = this.add.image(0, -chh / 2 + 14 + ps / 2, "glow").setDisplaySize(ps * 1.6, ps * 1.6).setTint(hero.tint).setBlendMode(Phaser.BlendModes.ADD).setAlpha(unlocked ? 0.45 : 0.1);
       const ring = this.add.graphics(); ring.fillStyle(0x140a24, 1).fillCircle(0, -chh / 2 + 14 + ps / 2, ps / 2 + 4); ring.lineStyle(3, unlocked ? GOLD : 0x4a3f5e, 1).strokeCircle(0, -chh / 2 + 14 + ps / 2, ps / 2 + 4);
@@ -97,12 +97,18 @@ export class PartyScene extends Phaser.Scene {
       if (!unlocked) {
         face.setTint(0x1c1628); glow.setAlpha(0.08);
         const lk = this.add.image(0, -chh / 2 + 14 + ps / 2, "lock").setDisplaySize(40, 40);
-        const lt = text(this, 0, ny + lineStep * 3, "Defeat Morwenna to recruit", 10.5, { color: "#ffb98a" }); if (lt.width > cw - 14) lt.setScale((cw - 14) / lt.width);
+        const lt = text(this, 0, ny + lineStep * 3, chh >= 205 ? "Defeat Morwenna\nto recruit" : "Defeat Morwenna to recruit", 10.5, { color: "#ffb98a", align: "center" }); if (lt.width > cw - 14) lt.setScale((cw - 14) / lt.width);
         c.add([lk, lt]);
       }
       const labels = c.list.filter((o): o is Phaser.GameObjects.Text => o instanceof Phaser.GameObjects.Text);
       labels.forEach((o) => alignInk(o));
-      const cardRows = distributeRows(-chh / 2 + 12, chh / 2 - 16, [ps + 8, ...labels.map((o) => inkHeight(o))]);
+      labels.forEach((o, j) => {
+        // Keep every line clear of the side rails; the last line also clears the bottom corner brackets.
+        const max = cw - (j === labels.length - 1 ? 68 : 44);
+        const width = inkWidth(o);
+        if (width > max) o.setScale(o.scaleX * max / width, o.scaleY * max / width);
+      });
+      const cardRows = distributeRows(-chh / 2 + 14, chh / 2 - 25, [ps + 8, ...labels.map((o) => inkHeight(o))]);
       const shift = cardRows[0] - portraitY;
       glow.y += shift; ring.y += shift; face.y += shift;
       c.list.forEach((o) => { if (o instanceof Phaser.GameObjects.Image && o.texture.key === "lock") o.y += shift; });

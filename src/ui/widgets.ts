@@ -49,8 +49,31 @@ function tiledFrameTexture(scene: Phaser.Scene, spec: TiledSpec, w: number, h: n
     c.drawImage(src, sx, sy, sw, sh, 0, 0, dw, dh);
     c.restore();
   };
-  // centre fill (interior leather), drawn first so edges overlap it by a hair
-  draw(C, C, SW - 2 * C, SH - 2 * C, cd - 0.5, cd - 0.5, ow - 2 * cd + 1, oh - 2 * cd + 1);
+  // One continuous leather fill behind the transparent-centred border, tucked under the middle of each rail.
+  const inner = spec.key === "ui_inner_ornate";
+  const inset = Math.min((inner ? 18 : 16) * s * res * k, ow / 4, oh / 4);
+  const x1 = ow - inset, y1 = oh - inset;
+  const radius = Math.min(4 * res, (ow - 2 * inset) / 2, (oh - 2 * inset) / 2);
+  c.save();
+  c.beginPath();
+  c.moveTo(inset + radius, inset);
+  c.arcTo(x1, inset, x1, y1, radius);
+  c.arcTo(x1, y1, inset, y1, radius);
+  c.arcTo(inset, y1, inset, inset, radius);
+  c.arcTo(inset, inset, x1, inset, radius);
+  c.closePath();
+  c.clip();
+  c.fillStyle = "#1c1230";
+  c.fillRect(0, 0, ow, oh);
+  if (scene.textures.exists("ui_frame_leather")) {
+    const leather = scene.textures.get("ui_frame_leather").getSourceImage() as HTMLImageElement;
+    c.drawImage(leather, inset, inset, ow - 2 * inset, oh - 2 * inset);
+  }
+  if (inner) {
+    c.fillStyle = "rgba(117, 83, 157, 0.12)";
+    c.fillRect(0, 0, ow, oh);
+  }
+  c.restore();
   // corners
   draw(0, 0, C, C, 0, 0, cd, cd);
   draw(SW - C, 0, C, C, ow - cd, 0, cd, cd);
@@ -253,6 +276,23 @@ function innerCardTexture(scene: Phaser.Scene, accent: number, tone: "normal" | 
  * v0.10.6 v2: painted capsule. The carved gold rail of the ornate inner-card art is wrapped around a
  * rounded pill (sampled by distance to the capsule edge), over the same recessed leather interior.
  */
+const leatherCache = new WeakMap<Phaser.Textures.TextureManager, Uint8ClampedArray>();
+function continuousLeather(scene: Phaser.Scene): Uint8ClampedArray {
+  const cached = leatherCache.get(scene.textures);
+  if (cached) return cached;
+  const lc = document.createElement("canvas");
+  lc.width = 512; lc.height = 512;
+  const lctx = lc.getContext("2d", { willReadFrequently: true })!;
+  lctx.fillStyle = "#1c1230";
+  lctx.fillRect(0, 0, 512, 512);
+  if (scene.textures.exists("ui_frame_leather")) {
+    lctx.drawImage(scene.textures.get("ui_frame_leather").getSourceImage() as HTMLImageElement, 0, 0, 512, 512);
+  }
+  const data = lctx.getImageData(0, 0, 512, 512).data;
+  leatherCache.set(scene.textures, data);
+  return data;
+}
+
 function paintedPillTexture(scene: Phaser.Scene, w: number, h: number, fill?: number): string {
   const res = 3;
   const key = "ui_pill_painted_" + Math.round(w * 4) + "x" + Math.round(h * 4) + (fill !== undefined ? "_" + fill.toString(16) : "");
@@ -264,6 +304,7 @@ function paintedPillTexture(scene: Phaser.Scene, w: number, h: number, fill?: nu
   const sctx = sc.getContext("2d", { willReadFrequently: true })!;
   sctx.drawImage(srcImg, 0, 0);
   const src = sctx.getImageData(0, 0, SW, SH).data;
+  const leather = continuousLeather(scene);
   const W = Math.max(2, Math.round(w * res)), H = Math.max(2, Math.round(h * res));
   const tex = scene.textures.createCanvas(key, W, H)!;
   const ctx = tex.getContext();
@@ -300,9 +341,9 @@ function paintedPillTexture(scene: Phaser.Scene, w: number, h: number, fill?: nu
       sample(sx, RAIL0 + depth * RAIL, dst);
       const t = Math.max(0, Math.min(1, (d - band) * res + 0.5));
       if (t > 0) {
-        const lx = 260 + ((px * 1.3) % 400), ly = 260 + ((py * 1.3) % 400);
-        const li = (Math.floor(ly) * SW + Math.floor(lx)) * 4;
-        let lr = src[li], lg = src[li + 1], lb = src[li + 2];
+        const lx = Math.min(511, Math.floor(px / W * 512)), ly = Math.min(511, Math.floor(py / H * 512));
+        const li = (ly * 512 + lx) * 4;
+        let lr = leather[li], lg = leather[li + 1], lb = leather[li + 2];
         if (fill !== undefined) {
           const lum = (lr + lg + lb) / 3 / 30;
           lr = Math.min(255, fr * lum); lg = Math.min(255, fg * lum); lb = Math.min(255, fb * lum);

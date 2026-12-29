@@ -88,12 +88,18 @@ export function openPassModal(scene: Phaser.Scene, W: number, H: number, o: Opts
       c.add(g);
 
       const lt = text(scene, cx, ry + rowH / 2 - 10, label, 12, { fontStyle: "900", color: claimed ? "#8d82a8" : "#fff2d6", stroke: "#000", strokeThickness: 2 });
-      if (lt.width > colW - 14) lt.setScale((colW - 14) / lt.width);
+      const labelMax = colW - 36;
+      if (lt.width > labelMax) lt.setScale(labelMax / lt.width);
       c.add(lt);
 
       const stateLabel = claimed ? "CLAIMED" : claimable ? "CLAIM" : locked ? "LOCKED" : "TIER " + t.tier;
       const stateCol = claimed ? "#8d82a8" : claimable ? "#7effa8" : locked ? "#ffd08a" : "#9c8ec0";
-      c.add(text(scene, cx, ry + rowH / 2 + 10, stateLabel, 11, { fontStyle: "900", color: stateCol, stroke: "#000", strokeThickness: 2 }));
+      const st = text(scene, cx, ry + rowH / 2 + 10, stateLabel, 11, { fontStyle: "900", color: stateCol, stroke: "#000", strokeThickness: 2 });
+      if (st.width > labelMax) st.setScale(labelMax / st.width);
+      c.add(st);
+      // Centre both lines vertically, keeping them away from the top and bottom corner ornaments.
+      lt.setY(ry + rowH / 2 - Math.min(8, rowH * 0.14));
+      st.setY(ry + rowH / 2 + Math.min(8, rowH * 0.14));
 
       if (claimable) {
         const hit = scene.add.zone(cx, ry + rowH / 2, colW, rowH).setInteractive({ useHandCursor: true });

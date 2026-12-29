@@ -821,7 +821,7 @@ export class MapScene extends Phaser.Scene {
       this.go("Level", { id: def.id, boosters: [...chosen] });
     }, "gold", 24);
     this.tweens.add({ targets: play, scale: 1.04, duration: 700, yoyo: true, repeat: -1, ease: "Sine.inOut" });
-    const close = this.add.container(px + pw - 18, py + 18);
+    const close = this.add.container(px + pw - 64, t1.y);
     const cg = this.add.graphics(); cg.fillStyle(0x5e1020, 1).fillCircle(0, 0, 15); cg.lineStyle(2.5, GOLD, 1).strokeCircle(0, 0, 15); cg.lineStyle(3, 0xffffff, 1).lineBetween(-5, -5, 5, 5).lineBetween(5, -5, -5, 5);
     close.add(cg); close.setSize(34, 34).setInteractive({ useHandCursor: true });
     close.on("pointerup", () => { sfx.click(); m.close(() => (this.popup = null)); });
