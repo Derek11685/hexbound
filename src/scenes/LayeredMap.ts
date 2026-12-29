@@ -752,37 +752,30 @@ function createAtmosphere(scene: Phaser.Scene, def: LayeredChapterDef, cx: Atmos
         });
       }
     }
-    // Pressurized white-grey steam plumes from painted brick smokestacks & boiler/summit chimneys
-    const steamVents: [number, number][] = [
-      [0.910, 0.935],
-      [0.905, 0.855],
-      [0.905, 0.795],
-      [0.905, 0.718],
-      [0.785, 0.580],
-      [0.915, 0.455],
-      [0.805, 0.382],
-      [0.910, 0.315],
-      [0.910, 0.215],
-      [0.785, 0.145],
-      [0.165, 0.018],
-      [0.875, 0.018],
+    // Pressurized steam plumes aligned to ch4f smokestacks & boiler chimneys
+    const steamVents: [number, number][] = cx.chimneys.length ? cx.chimneys : [
+      [0.135, 0.840],
+      [0.935, 0.892],
+      [0.125, 0.722],
+      [0.895, 0.724],
+      [0.880, 0.500],
     ];
     for (const [nx, ny] of steamVents) {
       for (let k = 0; k < 5; k++) {
         const x = wx(nx), y = wy(ny);
         add("lm_smoke", K_SMOKE, x, y, 22, 22, 9.2, {
-          ph: k / 5, sp: 0.20, a: 22 * bgS, b: 118 * bgS, alpha: 0.46, yMin: y - 165, yMax: y + 35,
+          ph: k / 5, sp: 0.20, a: 22 * bgS, b: 118 * bgS, alpha: 0.44, yMin: y - 165, yMax: y + 35,
         });
       }
     }
-    // Rising molten forge embers & sparks around furnaces, slag canal, gear-pit, boilers, casting yard & Forge Hall
+    // Rising molten forge embers & sparks aligned to ch4f magma channels, molten cascades, boilers & boss braziers
     const emberSources: [number, number, number, number, number][] = [
-      [0.80, 0.94, 0.18, 0.04, 12],
-      [0.50, 0.68, 0.44, 0.04, 18],
-      [0.34, 0.55, 0.16, 0.04, 10],
-      [0.80, 0.43, 0.18, 0.05, 14],
-      [0.30, 0.31, 0.18, 0.04, 16],
-      [0.50, 0.06, 0.36, 0.04, 22],
+      [0.24, 0.92, 0.16, 0.04, 12],
+      [0.28, 0.81, 0.14, 0.03, 10],
+      [0.52, 0.69, 0.36, 0.03, 20],
+      [0.78, 0.58, 0.14, 0.03, 10],
+      [0.24, 0.26, 0.12, 0.05, 10],
+      [0.50, 0.068, 0.32, 0.035, 22],
     ];
     for (const [nx, ny, rx, ry, n] of emberSources) {
       for (let i = 0; i < n; i++) {
@@ -790,7 +783,7 @@ function createAtmosphere(scene: Phaser.Scene, def: LayeredChapterDef, cx: Atmos
         add("spark", K_RUNE, x, y, 5 + rnd() * 4, 5 + rnd() * 4, 9.3, {
           blend: ADD, tint: i % 3 === 0 ? 0xffe078 : (i % 2 ? 0xff9828 : 0xff5a18),
           ph: rnd(), sp: 0.18 + rnd() * 0.18, b: 105 * bgS, a: 15 * bgS,
-          alpha: 0.84, yMin: y - 145, yMax: y + 35,
+          alpha: 0.82, yMin: y - 145, yMax: y + 35,
         });
       }
     }
