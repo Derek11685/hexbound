@@ -5,6 +5,7 @@ import { save } from "../meta/save";
 import { alignInk, alignContainerText, inkHeight, topbarWell, distributeRows } from "../ui/textAlign";
 import { sfx } from "../audio/sfx";
 import { RELICS, Relic, relicOwned, unclaimedRelics, claimRelic, RELIC_GOLD } from "../meta/relics";
+import { RelicDetail } from "./relicDetail";
 
 /** v0.8: the Trophy Hall - boss relics on an arcane display cabinet. */
 export class TrophyScene extends Phaser.Scene {
@@ -18,6 +19,7 @@ export class TrophyScene extends Phaser.Scene {
   private chapter = 1;
   private claimButton?: Phaser.GameObjects.Container;
   private info!: Phaser.GameObjects.Container;
+  private detail?: RelicDetail;
   constructor() { super("Trophy"); }
   init(d: { chapter?: number }) { this.chapter = d?.chapter ?? save.chapter ?? 1; }
   create() {
@@ -53,7 +55,9 @@ export class TrophyScene extends Phaser.Scene {
       else this.tweens.add({ targets: [im], y: y - 4, duration: 1500 + k * 90, yoyo: true, repeat: -1, ease: "Sine.inOut" });
       if (have) this.tweens.add({ targets: gl, alpha: 0.15, duration: 1300 + k * 70, yoyo: true, repeat: -1 });
       void sh;
-      im.setInteractive({ useHandCursor: true }).on("pointerup", () => { sfx.select(); this.showInfo(r); });
+      // trophy-hall-v16: every relic (locked ones too) opens its boss detail view; a generous tap area covers the shelf slot
+      const zone = this.add.zone(x, y, Math.max(rs + 16, 70), Math.max(rs + 14, 64)).setInteractive({ useHandCursor: true });
+      zone.on("pointerup", () => { sfx.select(); this.showInfo(r); this.openDetail(k); });
     });
     // info + claim panel at the cabinet base
     const pw = W - 24, ph = TrophyScene.PH, py = Math.min(H - this.v.bottom - 12 - ph, iy(0.735));
@@ -73,9 +77,18 @@ export class TrophyScene extends Phaser.Scene {
     }
     const firstOwned = RELICS.filter(relicOwned).at(-1) ?? RELICS[0];
     this.showInfo(firstOwned, un.length > 0);
+    // subtle hint that the relics can be tapped: sits in the header under the count, clear of the cabinet art
+    const hint = alignInk(text(this, W / 2, top + 60, "Tap a relic to meet its boss", 11, { fontStyle: "900", color: "#f1ddb0" }));
+    const hr3 = distributeRows(hw.top, hw.bottom, [inkHeight(headerTitle), inkHeight(headerSub), inkHeight(hint)]);
+    headerTitle.setY(hr3[0]); headerSub.setY(hr3[1]); hint.setY(hr3[2]);
+    this.tweens.add({ targets: hint, alpha: 0.5, duration: 1200, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     this.cameras.main.fadeIn(300, 5, 3, 12);
   }
   update() { settleCam(this); }
+  private openDetail(k: number) {
+    if (this.detail && !this.detail.closed) return;
+    this.detail = new RelicDetail(this, this.v, k, this.chapter, () => { this.detail = undefined; });
+  }
   private showInfo(r: Relic, compact = unclaimedRelics().length > 0) {
     const { W } = this.v;
     this.info.removeAll(true);
