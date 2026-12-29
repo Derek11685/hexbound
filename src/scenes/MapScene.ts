@@ -228,19 +228,19 @@ export class MapScene extends Phaser.Scene {
       if (cdef.id === "c3d") best = { x: Phaser.Math.Clamp(p.x - 84, 52, W - 52), y: p.y - 66, d: best.d };
       // Ch4 chests placed on open basalt ledges with clear breathing room from nodes and machinery
       if (cdef.id === "c4a") {
-        const spot = toWorld([0.625, 0.754]);
+        const spot = toWorld([0.735, 0.805]);
         best = { x: Phaser.Math.Clamp(spot.x, 52, W - 52), y: spot.y, d: best.d };
       }
       if (cdef.id === "c4b") {
-        const spot = toWorld([0.565, 0.596]);
+        const spot = toWorld([0.805, 0.642]);
         best = { x: Phaser.Math.Clamp(spot.x, 52, W - 52), y: spot.y, d: best.d };
       }
       if (cdef.id === "c4c") {
-        const spot = toWorld([0.840, 0.285]);
+        const spot = toWorld([0.775, 0.282]);
         best = { x: Phaser.Math.Clamp(spot.x, 52, W - 52), y: spot.y, d: best.d };
       }
       if (cdef.id === "c4d") {
-        const spot = toWorld([0.265, 0.105]);
+        const spot = toWorld([0.285, 0.145]);
         best = { x: Phaser.Math.Clamp(spot.x, 52, W - 52), y: spot.y, d: best.d };
       }
       this.makeChest(best.x, best.y, cdef.id, cdef.stars);
