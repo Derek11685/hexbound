@@ -3,6 +3,7 @@ import { setupView, text, goldText, View, tween, wait, buzz, shakeCam, punchCam,
 import { openSettings } from "../ui/settings";
 import { panel, button, iconButton, drawPause, modal, ornateFrame, innerCard, GOLD, circleTexture } from "../ui/widgets";
 import { addJaggedIceTrim, addRaggedWebTrim } from "../ui/frameTrim";
+import { MonsterRig } from "../ui/monsterRig";
 import { alignInk, inkHeight, inkWidth, stackRows, modalWell, alignContainerText, distributeRows } from "../ui/textAlign";
 import { GEM_PAL } from "../ui/textures";
 import { sfx } from "../audio/sfx";
@@ -69,6 +70,8 @@ export class LevelScene extends Phaser.Scene {
   private def!: LevelDef;
   private betaPreview = false;
   private enemyInfoY = 0;
+  private hudTop = 94;
+  private rig?: MonsterRig;
   private dragon?: {
     rig: Phaser.GameObjects.Container;
     parts: Phaser.GameObjects.Image[];
@@ -149,7 +152,7 @@ export class LevelScene extends Phaser.Scene {
     this.views = new Map(); this.iceV = new Map(); this.stoneV = new Map(); this.chainV = new Map(); this.corruptV = new Map(); this.webV = new Map(); this.cocoonV = new Map(); this.armorV = new Map(); this.swampV = new Map(); this.gearV = []; this.portalV = [];
     this.heroes = []; this.fx = {}; this.colorFx = []; this.hud = {}; this.busy = true; this.ended = false; this.selected = null; this.shownScore = 0; this.hintTweens = [];
     this.mode = "none"; this.boosterBtns = {}; this.modeText = undefined;
-    this.dragon = undefined; this.monsterCallout = undefined; this.monsterBonusState = undefined; this.pendingMonsterKills = 0; this.monsterBonusLastFrame = undefined; this.pendingMinion = undefined; this.minionEntering = false; this.minionAttacking = false; this.enemyTintVersion = 0;
+    this.rig = undefined; this.dragon = undefined; this.monsterCallout = undefined; this.monsterBonusState = undefined; this.pendingMonsterKills = 0; this.monsterBonusLastFrame = undefined; this.pendingMinion = undefined; this.minionEntering = false; this.minionAttacking = false; this.enemyTintVersion = 0;
     this.party = (save.party ?? [0, 1, 2]).slice(0, 3); this.cloudV = new Map(); this.currentV = []; this.winExtra = {}; this.advancedFrontier = false;
   }
 
@@ -262,10 +265,20 @@ export class LevelScene extends Phaser.Scene {
     const arenaH = this.boardRect.y + 4;
     const useForestArena = !this.isBoss && k === "forest_bg2" && this.textures.exists("arena_forest");
     const arenaKey = useForestArena ? "arena_forest" : k;
-    const arenaImg = this.add.image(W / 2, arenaH + (useForestArena ? 18 : 42), arenaKey).setOrigin(0.5, 1);
-    const aScale = useForestArena
-      ? Math.max(fullW / arenaImg.width, (arenaH + 22) / arenaImg.height)
-      : Math.max(fullW / arenaImg.width, (arenaH + 46) / arenaImg.height);
+    // Align each chapter's 3D painted ground floor / path plane directly beneath the monster's feet
+    const floorFracByBg: Record<string, number> = {
+      arena_forest: 0.90,
+      frost_bg: 0.84,
+      webwood_bg: 0.85,
+      foundry_bg: 0.82,
+      mirefen_bg: 0.86,
+      dunes_bg: 0.82,
+      tides_bg: 0.83,
+      storm_bg: 0.84,
+    };
+    const floorFrac = floorFracByBg[arenaKey] ?? 0.86;
+    const arenaImg = this.add.image(W / 2, arenaH, arenaKey).setOrigin(0.5, floorFrac);
+    const aScale = Math.max(fullW / arenaImg.width, (arenaH + 24) / (arenaImg.height * floorFrac));
     arenaImg.setScale(aScale);
     const arenaMaskG = this.make.graphics({}, false);
     arenaMaskG.fillStyle(0xffffff).fillRect(-bx, 0, fullW, arenaH);
@@ -558,10 +571,10 @@ export class LevelScene extends Phaser.Scene {
     const cells = this.g.board.all();
     // Decorative rims belong to the displayed chapter (including Daily Trials), not to mixed obstacles.
     const trimChapter = this.def.chapter ?? 1;
-    if (trimChapter === 2 && cells.some((c) => c.ice > 0)) this.addIceFrameTrim(r);
-    if (trimChapter === 3 && cells.some((c) => c.web)) this.addWebFrameTrim(r);
-    if (trimChapter === 5 && cells.some((c) => c.swamp)) this.addSwampFrameTrim(r);
-    if ((trimChapter === 6 || trimChapter === 8) && cells.some((c) => c.corrupt)) this.addCorruptFrameTrim(r);
+    if (trimChapter === 2 && (this.isBoss || cells.some((c) => c.ice > 0))) this.addIceFrameTrim(r);
+    if (trimChapter === 3 && (this.isBoss || cells.some((c) => c.web || c.cocoon))) this.addWebFrameTrim(r);
+    if (trimChapter === 5 && (this.isBoss || cells.some((c) => c.swamp))) this.addSwampFrameTrim(r);
+    if ((trimChapter === 6 || trimChapter === 8) && (this.isBoss || cells.some((c) => c.corrupt))) this.addCorruptFrameTrim(r);
     // mask so spawning gems above the board are hidden
     const m = this.make.graphics({}, false);
     m.fillStyle(0xffffff).fillRect(0, r.y + 10, this.v.W, r.h + 600);
@@ -968,6 +981,38 @@ export class LevelScene extends Phaser.Scene {
     return cont;
   }
 
+  /** Shared ornate gold box matching the SCORE box design (hudcard11 nine-slice) with unstretched corners at compact heights. */
+  private makeScoreStyleBox(x: number, y: number, w: number, h: number, fillColor = 0x0b0718, fillAlpha = 0.72) {
+    const key = "hudcard11";
+    if (!this.textures.exists(key)) {
+      const src = this.textures.get("ui_card").getSourceImage() as CanvasImageSource & { width: number; height: number };
+      const SW = src.width, SH = src.height;
+      const mod = document.createElement("canvas"); mod.width = SW; mod.height = SH;
+      const mc = mod.getContext("2d")!;
+      mc.drawImage(src, 0, 0);
+      const CUT = 518, TOPH = SH - CUT;
+      mc.clearRect(0, CUT, SW, SH - CUT);
+      mc.save(); mc.translate(0, SH); mc.scale(1, -1); mc.drawImage(src, 0, 0, SW, TOPH, 0, 0, SW, TOPH); mc.restore();
+      const SC0 = 0.2, R = 3;
+      const tex = this.textures.createCanvas(key, Math.round(SW * SC0 * R), Math.round(SH * SC0 * R))!;
+      const c = tex.getContext();
+      c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
+      c.drawImage(mod, 0, 0, tex.width, tex.height);
+      tex.refresh();
+    }
+    const L = 70, Rr = 70, T = 80, B = 80;
+    const sc = Math.min(0.15, (h - 2) / (T + B + 8), (w - 2) / (L + Rr + 8));
+    const ix = Math.max(3, 24 * sc), iy = Math.max(3, 40 * sc);
+    const bg = this.add.graphics();
+    bg.fillStyle(fillColor, fillAlpha);
+    bg.fillRoundedRect(x + ix, y + iy, Math.max(2, w - 2 * ix), Math.max(2, h - 2 * iy), 3);
+    const vg = this.add.image(x + w / 2, y + h / 2, "vignette")
+      .setDisplaySize(Math.max(4, w - 2 * ix + 4), Math.max(4, (h - 2 * iy) * 1.4))
+      .setAlpha(0.45);
+    const n = this.add.nineslice(x + w / 2, y + h / 2, key, undefined, w / sc, h / sc, L, Rr, T, B).setScale(sc);
+    return this.add.container(0, 0, [bg, vg, n]);
+  }
+
   /** gameplay-redesign-v4: sculpted fantasy HP bar frame with pointed gold diamond/chevron endcaps. */
   private makeHpFrame(x: number, y: number, w: number, h: number) {
     const key = "hpframe_v15_" + Math.round(w) + "x" + Math.round(h);
@@ -1052,6 +1097,7 @@ export class LevelScene extends Phaser.Scene {
   }
 
   private buildEnemy(y0: number, _boardTop: number) {
+    this.hudTop = y0;
     const { W } = this.v;
     const M = 8;
     const box = this.add.container(0, 0);
@@ -1063,10 +1109,11 @@ export class LevelScene extends Phaser.Scene {
     let img: Phaser.GameObjects.Image, shadow: Phaser.GameObjects.Image, x = W / 2, y: number, h: number;
     const NPH = 34;
     // gameplay-redesign-v3: monster feet planted solidly ON the scenic clearing floor (just above nameplate/HP row)
-    const isSpider = !this.isBoss && this.g.enemyId === "spider";
-    const isAerial = !this.isBoss && (this.g.enemyId === "spider" || this.g.enemyId === "webwraith" || this.g.enemyId === "stormwisp" || this.g.enemyId === "puffer");
-    const feetY = by - NPH / 2 - (isAerial ? 26 : 10);
-    const stageTop = y0 + (this.v.H >= 800 ? 38 : this.v.H >= 720 ? 28 : 16);
+    // stage-v18: grounded 3D floor plane for all monsters & bosses; bosses clear WEAK/PHASE banners cleanly
+    const weakY = by - 32;
+    const feetY = this.isBoss ? (weakY - 14) : (by - NPH / 2 - 8);
+    const medallionBottom = y0 + 14;
+    const stageTop = this.isBoss ? (medallionBottom + 6) : (y0 + (this.v.H >= 800 ? 26 : this.v.H >= 720 ? 20 : 16));
     const accent = (CHAPTER_STYLE[this.def.chapter ?? 1] ?? CHAPTER_STYLE[1]).accent;
     if (this.unifiedDragon) {
       // The clean Emberwood Vale clearing stays still while the separate Shadow Dragon animates on its perch.
@@ -1157,173 +1204,74 @@ export class LevelScene extends Phaser.Scene {
       const base = this.lBg.list;
       const vigIndex = base.findIndex(o => (o as Phaser.GameObjects.Image).texture?.key === "vignette");
       this.lBg.addAt(full, vigIndex >= 0 ? vigIndex : base.length);
-    } else if (this.isBoss) {
-      // boss-hud-overlays-v13: boss paintings are 960x540 full-bleed widescreen scenes with dark vignette borders.
-      // Scale them full-size to span the full upper clearing width & height cleanly (no narrow horizontal squishing!),
-      // masked cleanly at the top of the stone board so they never bleed below the clearing.
-      const art0 = this.def.boss?.art ?? "boss_dragon";
-      // Feather the painting edges so a fitted boss portrait blends into the clearing instead of reading as a pasted rectangle.
-      const art = art0 + "_feather_v13";
-      if (!this.textures.exists(art)) {
-        const src = this.textures.get(art0).getSourceImage() as HTMLImageElement;
-        const tex = this.textures.createCanvas(art, src.width, src.height)!;
-        const c = tex.getContext();
-        c.drawImage(src, 0, 0);
-        c.globalCompositeOperation = "destination-in";
-        const gx = c.createLinearGradient(0, 0, src.width, 0);
-        gx.addColorStop(0, "rgba(0,0,0,0)");
-        gx.addColorStop(0.22, "rgba(0,0,0,1)");
-        gx.addColorStop(0.78, "rgba(0,0,0,1)");
-        gx.addColorStop(1, "rgba(0,0,0,0)");
-        c.fillStyle = gx;
-        c.fillRect(0, 0, src.width, src.height);
-        const gy = c.createLinearGradient(0, 0, 0, src.height);
-        gy.addColorStop(0, "rgba(0,0,0,0)");
-        gy.addColorStop(0.10, "rgba(0,0,0,1)");
-        gy.addColorStop(0.62, "rgba(0,0,0,1)");
-        gy.addColorStop(1, "rgba(0,0,0,0)");
-        c.fillStyle = gy;
-        c.fillRect(0, 0, src.width, src.height);
-        tex.refresh();
-      }
-      const bleed = this.v.bleedX ?? 0;
-      const fullW = W + 2 * bleed;
-      const arenaH = this.boardRect.y + 4;
-      const bossTop = Math.max(0, y0 - 10);
-      img = this.add.image(x, 0, art);
-      // Keep the crest below the MOVES medallion and the jaw above the nameplate, while staying as large as that gap allows.
-      // buildHud runs after buildEnemy, so derive the medallion bottom from y0 (moves centre = y0 - 28, radius 42).
-      const medallionBottom = y0 + 14;
-      const plateTop = by - NPH / 2 - 8;
-      const crestClear = medallionBottom + 5;
-      const jawClear = plateTop - 5;
-      const jawFrac = 0.60; // Shadow Dragon jaw ends near 60% of the 540px painting
-      const fitH = Math.max(80, (jawClear - crestClear) / jawFrac);
-      const sc = Math.min(fitH / img.height, (fullW * 1.02) / img.width);
-      img.setScale(sc);
-      h = img.displayHeight;
-      // Pin the painting top (crest) just under the MOVES medallion.
-      y = crestClear + h / 2;
-      if (y - h / 2 < bossTop && crestClear < bossTop) y = bossTop + h / 2;
-      img.setY(y);
-      const bossMaskG = this.make.graphics({}, false);
-      bossMaskG.fillStyle(0xffffff).fillRect(-bleed, 0, fullW, arenaH);
-      img.setMask(bossMaskG.createGeometryMask());
-      shadow = this.add.image(x, feetY + 2, "glow").setDisplaySize(Math.min(fullW * 0.9, img.displayWidth * 0.85), 34).setTint(0x000000).setAlpha(0.45);
     } else {
-      const id = this.g.enemyId;
-      img = this.add.image(x, 0, ENEMIES[id]?.art ?? "goblin").setOrigin(0.5, 1);
-      h = Math.max(108, feetY - stageTop);
-      img.setScale(h / img.height);
-      // Heroic presence in the clearing while keeping staff/limbs clear of LEVEL title (left) and boosters (right)
-      const maxW = this.v.H >= 800 ? W * 0.56 : W * 0.50;
-      if (img.displayWidth > maxW) { img.setScale(maxW / img.width); h = img.displayHeight; }
-      // v0.10.0: on compact (iPhone SE) screens keep clear breathing space between the monster's head and the MOVES medallion.
-      // The sprite's top ~26% is ears / staff crystal that rise beside the medallion, so size by the hood/forehead line instead.
-      if (this.v.H < 720) {
-        const shrink = 0.86;
-        img.setScale(img.scaleX * shrink, img.scaleY * shrink);
-        h = img.displayHeight;
-      }
-      y = feetY;
-      img.setY(y);
-      shadow = this.add.image(x, y - 1, "glow").setDisplaySize(Math.max(104, img.displayWidth * 0.92), 26).setTint(0x000000).setAlpha(isAerial ? 0.42 : 0.78);
-    }
-    // Subtle glowing arcane mist behind the monster
-    const aura = this.add.image(x, feetY - h * 0.50, "glow")
-      .setDisplaySize(Math.max(160, img.displayWidth * 1.38), Math.max(140, h * 1.08))
-      .setTint(accent)
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setAlpha(0.20);
-    this.tweens.add({ targets: aura, alpha: { from: 0.14, to: 0.25 }, scaleX: aura.scaleX * 1.05, scaleY: aura.scaleY * 1.03, duration: 2400, yoyo: true, repeat: -1, ease: "Sine.inOut" });
-    // Crisp dark contact shadow right beneath the monster's boots on the clearing floor
-    const contact = this.add.image(x, feetY - 1, "glow")
-      .setDisplaySize(Math.max(66, img.displayWidth * 0.62), 12)
-      .setTint(0x000000)
-      .setAlpha(isAerial ? 0.25 : 0.72);
-    // Hanging silk threads from the upper canopy for Webwood Spider so it hangs naturally instead of floating
-    if (isSpider) {
-      const silk = this.add.graphics();
-      silk.lineStyle(1.4, 0xe8efff, 0.55);
-      silk.beginPath(); silk.moveTo(x - 6, 0); silk.lineTo(x - 2, y - h * 0.72); silk.strokePath();
-      silk.lineStyle(0.9, 0xd8e4ff, 0.38);
-      silk.beginPath(); silk.moveTo(x + 14, 0); silk.lineTo(x + 8, y - h * 0.68); silk.strokePath();
-      box.add(silk);
+      // stage-v18: unified MonsterRig for ALL bosses (transparent cutouts, no flat backdrop) & ALL minions
+      const rigId = this.isBoss ? (this.def.boss?.art ?? "boss_dragon") : this.g.enemyId;
+      const texKey = this.isBoss ? rigId : (ENEMIES[rigId]?.art ?? "goblin");
+      const maxW = this.isBoss ? (W * 0.88) : (this.v.H >= 800 ? W * 0.56 : W * 0.50);
+      this.rig = new MonsterRig({
+        scene: this,
+        parent: box,
+        id: rigId,
+        texKey,
+        x,
+        groundY: feetY,
+        topY: stageTop,
+        maxW,
+        accent,
+        isBoss: this.isBoss,
+      });
+      img = this.rig.coreImg;
+      shadow = this.rig.castShadow;
+      h = this.rig.displayH;
+      y = this.isBoss ? (feetY - h * 0.5) : feetY;
     }
     if (this.unifiedDragon) {
-      this.tweens.killTweensOf(aura);
-      aura.destroy();
-      contact.destroy();
       const bleed = this.v.bleedX ?? 0;
       const fade = this.add.graphics();
       fade.fillGradientStyle(0x070411, 0x070411, 0x070411, 0x070411, 0, 0, 0.65, 0.65);
       fade.fillRect(-bleed, this.boardRect.y - 22, W + 2 * bleed, 26);
       const d = this.dragon!;
       box.add([d.aura, d.shadow, d.rig, fade]);
-    } else if (this.isBoss) {
-      const bleed = this.v.bleedX ?? 0;
-      const fullW = W + 2 * bleed;
-      const arenaH = this.boardRect.y + 4;
-      const bossFade = this.add.graphics();
-      bossFade.fillGradientStyle(0x070411, 0x070411, 0x070411, 0x070411, 0, 0, 0.85, 0.85);
-      bossFade.fillRect(-bleed, arenaH - 44, fullW, 46);
-      box.add([img, bossFade, aura, shadow]);
-    } else {
-      box.add([aura, shadow, contact, img]);
     }
-    // nameplate: enemy name + weakness gem, anchored at the left of the HP bar
-    const NW = 164, PH = 24;
-    // Measure to the tips of the protruding chevrons. Both outer margins match the HP bar's right margin.
-    const hpCap = 11.6, nameCap = 11;
+    // stage-v18: Monster Name Box, Health Bar, and WEAK Box all match the SCORE box ornate gold border design
     const hudMargin = M;
-    const plateX = hudMargin + nameCap;
-    const plateRight = M + NW + 2 + 24;
-    const plate = this.makeNameplate(plateX, by - NPH / 2, plateRight - plateX, NPH);
+    const barGap = 8;
+    const rowH = 30;
+    const plateX = hudMargin;
+    const plateW = Math.round((W - 2 * hudMargin - barGap) * 0.51);
+    const plateRight = plateX + plateW;
+    const plate = this.makeScoreStyleBox(plateX, by - rowH / 2, plateW, rowH, 0x0b0718, 0.76);
 
-    // The weakness pill sits above the left side of the nameplate, opposite the boss attack status.
-    const weakY = by - 33;
-    const weakLbl = alignInk(text(this, 0, weakY, "WEAK", 11, { fontFamily: "Arial, Helvetica, sans-serif", fontStyle: "900", color: "#fff8df" }));
+    // WEAK badge matching SCORE box border design, seated cleanly above the left side of the nameplate
+    const weakLbl = alignInk(text(this, 0, weakY, "WEAK", 10.5, { fontFamily: "Arial, Helvetica, sans-serif", fontStyle: "900", color: "#fff8df", stroke: "#0a0614", strokeThickness: 2 }));
     const labelW = Math.ceil(inkWidth(weakLbl));
-    const badgeH = 23;
-    const badgePad = 8, badgeGap = 5, gemSize = 16;
+    const badgeH = 24;
+    const badgePad = 10, badgeGap = 5, gemSize = 15;
     const badgeW = badgePad * 2 + labelW + badgeGap + gemSize;
     const badgeX = plateX;
-    const badgeKey = "weak_badge_" + badgeW;
-    if (!this.textures.exists(badgeKey)) {
-      const R = 4, pad = 1;
-      const tex = this.textures.createCanvas(badgeKey, (badgeW + pad * 2) * R, (badgeH + pad * 2) * R)!;
-      const c = tex.getContext();
-      c.scale(R, R); c.translate(pad, pad);
-      c.beginPath(); c.roundRect(0, 0, badgeW, badgeH, 5);
-      const bg = c.createLinearGradient(0, 0, 0, badgeH);
-      bg.addColorStop(0, "#321638"); bg.addColorStop(0.5, "#210e2b"); bg.addColorStop(1, "#10091b");
-      c.fillStyle = bg; c.fill();
-      c.lineWidth = 0.9; c.strokeStyle = "#e5bd65"; c.stroke();
-      tex.refresh();
-    }
-    const weakBadge = this.add.image(badgeX - 1, weakY - badgeH / 2 - 1, badgeKey).setOrigin(0).setDisplaySize(badgeW + 2, badgeH + 2);
+    const weakBadge = this.makeScoreStyleBox(badgeX, weakY - badgeH / 2, badgeW, badgeH, 0x160a24, 0.84);
     weakLbl.setPosition(badgeX + badgePad + labelW / 2, weakY);
     const weakX = badgeX + badgePad + labelW + badgeGap + gemSize / 2;
     const weakIcon = this.add.image(weakX, weakY, "gem" + this.g.weak).setDisplaySize(gemSize, gemSize);
-    const nameLeft = plateX + 9, nameRight = plateRight - 9;
-    const name = alignInk(text(this, (plateX + plateRight) / 2, by, "", 13, { fontStyle: "900", color: "#ffe7a6", stroke: "#000", strokeThickness: 3 }));
+    const nameLeft = plateX + 12, nameRight = plateRight - 12;
+    const name = alignInk(text(this, (plateX + plateRight) / 2, by, "", 12.5, { fontStyle: "900", color: "#ffe7a6", stroke: "#000", strokeThickness: 3 }));
     this.hud.nameMaxWidth = nameRight - nameLeft;
     this.lUi.add([plate, name, weakBadge, weakIcon, weakLbl]);
     this.hud.weakIcon = weakIcon;
     this.tweens.add({ targets: weakIcon, scale: weakIcon.scale * 1.1, duration: 600, yoyo: true, repeat: -1 });
-    // HP bar: preserve a clean dark gap between the nameplate and the pointed left gold chevron.
-    const bx = plateRight + 6.4 + hpCap, bw = W - hudMargin - hpCap - bx;
-    // v0.7.3: ornate gold-framed HP bar with end caps and a glossy red fill
-    const HPH = 24, inset = 6;
-    const gsh = this.add.image(bx + bw / 2 + 1, by + 2, "glow").setDisplaySize(bw + 10, HPH + 8).setTint(0x000000).setAlpha(0.45);
-    const g = this.makeHpFrame(bx, by - HPH / 2, bw, HPH);
-    this.lUi.add([gsh, g]);
-    // gameplay-redesign-v4: rich shaded crimson-ruby fill
-    const bar = this.add.rectangle(bx + inset, by, bw - 2 * inset, 14, 0xb4162a).setOrigin(0, 0.5);
-    const barLo = this.add.rectangle(bx + inset, by + 4, bw - 2 * inset, 6, 0x5e0814, 0.7).setOrigin(0, 0.5);
-    const barHi = this.add.rectangle(bx + inset, by - 3.6, bw - 2 * inset, 3.6, 0xff8f86, 0.62).setOrigin(0, 0.5);
-    this.lUi.add(barLo); this.hud.barLo = barLo;
-    this.lUi.add([bar, barHi]); this.hud.barHi = barHi;
+
+    // HP bar matching SCORE box ornate gold border design, with shaded crimson fill seated inside the gold rails
+    const bx = plateRight + barGap, bw = W - hudMargin - bx;
+    const inset = 7;
+    const gsh = this.add.image(bx + bw / 2 + 1, by + 2, "glow").setDisplaySize(bw + 10, rowH + 8).setTint(0x000000).setAlpha(0.45);
+    const g = this.makeScoreStyleBox(bx, by - rowH / 2, bw, rowH, 0x0b0718, 0.85);
+    const bar = this.add.rectangle(bx + inset, by, bw - 2 * inset, 15, 0xb4162a).setOrigin(0, 0.5);
+    const barLo = this.add.rectangle(bx + inset, by + 4.2, bw - 2 * inset, 6.5, 0x5e0814, 0.72).setOrigin(0, 0.5);
+    const barHi = this.add.rectangle(bx + inset, by - 3.8, bw - 2 * inset, 3.8, 0xff8f86, 0.65).setOrigin(0, 0.5);
+    this.lUi.add([gsh, g, barLo, bar, barHi]);
+    this.hud.barLo = barLo;
+    this.hud.barHi = barHi;
     const hpText = text(this, bx + bw / 2, by + 0.5, "", 11, { fontStyle: "900", color: "#ffffff", stroke: "#000", strokeThickness: 3 });
     // boss status (phase / next attack / armor) lifted cleanly above the HP bar with visible clearance
     this.enemyInfoY = by - 31;
@@ -1339,7 +1287,7 @@ export class LevelScene extends Phaser.Scene {
     const e = this.enemy;
     for (const t of e.idle) t.stop();
     e.idle = [];
-    if (this.unifiedDragon) return; // driven continuously by updateDragon()
+    if (this.unifiedDragon || this.rig) return; // driven continuously at 60fps by updateDragon() / MonsterRig.update()
     if (!e.img.active) return;
     const base = e.img.getData("idleBase") as { x: number; y: number; sx: number; sy: number } | undefined;
     if (!base) e.img.setData("idleBase", { x: e.x, y: e.y, sx: e.img.scaleX, sy: e.img.scaleY });
@@ -1557,16 +1505,13 @@ export class LevelScene extends Phaser.Scene {
         d.hit = 1; d.hitDir = dir; d.flash = 330;
         this.dragonGlow(weak ? 0xffe6ff : 0xc9a0ff, weak ? 0.38 : 0.28);
       }
+    } else if (this.rig) {
+      this.rig.triggerHit(weak, weak ? 0xff9a7a : 0xffb0b0);
     } else {
       const version = ++this.enemyTintVersion;
       img.setTintFill(0xffffff);
       this.time.delayedCall(60, () => { if (img.active && version === this.enemyTintVersion && !img.getData("dying")) img.setTint(weak ? 0xff9a7a : 0xffb0b0); });
       this.time.delayedCall(170, () => { if (img.active && version === this.enemyTintVersion && !img.getData("dying")) img.clearTint(); });
-      this.tweens.killTweensOf(e.box);
-      e.box.setPosition(0, 0).setAngle(0);
-      this.tweens.add({ targets: e.box, x: dir * (weak ? 9 : 5), y: -4, angle: dir * (this.isBoss ? 0.8 : 3), duration: 60, yoyo: true, ease: "Quad.out", onComplete: () => { e.box.setPosition(0, 0).setAngle(0); } });
-      // A hit never leaves an enemy without its idle animation.
-      if (!killed && !this.minionEntering && !this.minionAttacking && !e.idle.some(t => t.isPlaying())) this.startIdle();
     }
     const hx = e.x + (Math.random() - 0.5) * 80, hy = this.isBoss ? e.y - 10 : e.y - e.h * 0.6;
     this.burst(this.colorFx[color], 6, hx, hy);
@@ -1592,23 +1537,18 @@ export class LevelScene extends Phaser.Scene {
       this.pendingMinion = undefined;
       this.spawnNextMinion();
     }
-    const old = e.img, oldShadow = e.shadow;
-    for (const t of e.idle) t.stop();
-    e.idle = [];
-    this.tweens.killTweensOf(old);
     this.minionEntering = false;
     this.minionAttacking = false;
-    old.setData("dying", true);
     sfx.enemyDie(); buzz(30);
     this.burst(this.fx.shadow, 14, e.x, e.y - e.h * 0.5);
     this.burst(this.fx.coins, 10, e.x, e.y - e.h * 0.5);
     this.burst(this.fx.stars, 10, e.x, e.y - e.h * 0.5);
-    old.setTintFill(0xffffff);
-    old.setOrigin(0.5, 1);
-    this.time.delayedCall(70, () => { if (old.active) old.setTintFill(0x8a4fd0); });
     for (let k = 0; k < 4; k++) this.time.delayedCall(k * 90, () => { this.burst(this.fx.shadow, 5, e.x + (Math.random() - 0.5) * e.h * 0.4, e.y - e.h * (0.15 + k * 0.22)); this.burst(this.fx.glow, 3, e.x + (Math.random() - 0.5) * e.h * 0.4, e.y - e.h * (0.15 + k * 0.22)); });
-    this.tweens.add({ targets: old, alpha: 0, y: old.y - 22, scaleY: old.scaleY * 0.55, scaleX: old.scaleX * 1.12, angle: 6, duration: 520, ease: "Quad.in", onComplete: () => old.destroy() });
-    this.tweens.add({ targets: oldShadow, alpha: 0, duration: 300, onComplete: () => oldShadow.destroy() });
+    if (this.rig) {
+      const dyingRig = this.rig;
+      this.rig = undefined;
+      dyingRig.playDeath();
+    }
     this.showMonsterBonus();
     // the next minion charges in from the side
     this.pendingMinion = this.time.delayedCall(650, () => {
@@ -1621,20 +1561,31 @@ export class LevelScene extends Phaser.Scene {
   private spawnNextMinion() {
     const e = this.enemy;
     const id = this.g.enemyId;
-    const img = this.add.image(this.v.W + 120, e.y, ENEMIES[id]?.art ?? "goblin").setOrigin(0.5, 1);
-    img.setScale(e.h / img.height);
-    const maxW = this.v.H >= 800 ? this.v.W * 0.56 : this.v.W * 0.50;
-    if (img.displayWidth > maxW) img.setScale(maxW / img.width);
-    const shadow = this.add.image(e.x, e.y - 4, "glow").setDisplaySize(e.h * 0.9, 22).setTint(0x000000).setAlpha(0);
-    e.box.add([shadow, img]); e.img = img; e.shadow = shadow; e.id = id;
+    const { W } = this.v;
+    const accent = (CHAPTER_STYLE[this.def.chapter ?? 1] ?? CHAPTER_STYLE[1]).accent;
+    const maxW = this.v.H >= 800 ? W * 0.56 : W * 0.50;
+    const by = this.boardRect.y - 26;
+    const stageTop = this.hudTop + (this.v.H >= 800 ? 26 : this.v.H >= 720 ? 20 : 16);
+    if (this.rig) { this.rig.destroy(); this.rig = undefined; }
+    this.rig = new MonsterRig({
+      scene: this,
+      parent: e.box,
+      id,
+      texKey: ENEMIES[id]?.art ?? "goblin",
+      x: e.x,
+      groundY: by - 17 - 8,
+      topY: stageTop,
+      maxW,
+      accent,
+      isBoss: false,
+    });
+    e.img = this.rig.coreImg;
+    e.shadow = this.rig.castShadow;
+    e.h = this.rig.displayH;
+    e.id = id;
     this.minionEntering = true;
     sfx.roar(ENEMIES[id]?.roar ?? "roar_beast");
-    this.tweens.add({ targets: img, x: e.x, duration: 420, ease: "Back.out", onComplete: () => {
-      if (e.img !== img || !img.active) return;
-      this.minionEntering = false;
-      this.startIdle();
-    } });
-    this.tweens.add({ targets: shadow, alpha: 0.55, duration: 420 });
+    this.rig.playEntrance(W + 120, () => { this.minionEntering = false; });
     this.refreshEnemy(true);
   }
 
@@ -1877,54 +1828,84 @@ export class LevelScene extends Phaser.Scene {
    * rectangle; the card's own bottom band (gold nameplate + lower gold rail) is re-drawn on top so the nameplate
    * and mana bar stay crisp over the portrait. Rendered at 4x for sharp Retina output.
    */
+  private ensureCardFrameOverlay(): HTMLCanvasElement {
+    const k = "ui_card_frame_overlay_v18";
+    if (!this.textures.exists(k)) {
+      const card = this.textures.get("ui_card").getSourceImage() as HTMLImageElement;
+      const SW = card.width, SH = card.height; // 420 x 631
+      const tex = this.textures.createCanvas(k, SW, SH)!;
+      const c = tex.getContext();
+      c.drawImage(card, 0, 0);
+      const imgData = c.getImageData(0, 0, SW, SH);
+      const d = imgData.data;
+      // Punch out the dark interior window (x: 16..404, y: 38..524) so the portrait sits UNDERNEATH the entire gold frame,
+      // while preserving every gold rail, inner corner ornament, top diamond, and bottom nameplate ribbon!
+      for (let y = 36; y <= 526; y++) {
+        for (let x = 14; x <= 406; x++) {
+          const i = (y * SW + x) * 4;
+          const r = d[i], g = d[i + 1], b = d[i + 2];
+          const bright = (r + g + b) / 3;
+          const isGold = r > 76 && (r - b) > 18 && g > 50;
+          const inCore = x >= 24 && x <= 396 && y >= 48 && y <= 518;
+          if ((inCore && !isGold && bright < 68) || (!isGold && bright < 48)) {
+            d[i + 3] = 0;
+          }
+        }
+      }
+      c.putImageData(imgData, 0, 0);
+      tex.refresh();
+    }
+    return this.textures.get(k).getSourceImage() as HTMLCanvasElement;
+  }
+
   private makeHeroPortrait(key: string, w: number, h: number) {
     const cw = Math.round(w), ch = Math.round(h);
-    const out = "herocard_" + key + "_" + cw + "x" + ch;
+    const out = "herocard_v18_" + key + "_" + cw + "x" + ch;
     if (!this.textures.exists(out)) {
       const R = 4;
       const tex = this.textures.createCanvas(out, cw * R, ch * R)!;
       const c = tex.getContext();
       c.scale(R, R);
-      // card nine-slice geometry (widgets.panel kind "card": ui_card 420x631, borders l/r 70, t 80, b 120, scale <= 0.3)
       const s = Math.min(0.3, w / (70 + 70 + 4), h / (80 + 120 + 4));
-      // inner opening measured on the ui_card art (source px): x 27..393, y 50..612 (bottom is under the nameplate band)
-      const ix0 = 27 * s, ix1 = w - 27 * s, iy0 = 50 * s, iy1 = h - 19 * s;
-      const rad = 16 * s;
+      // Full-bleed portrait clipped UNDERNEATH the gold outer rails (no dark gap on any side!)
+      const ix0 = 10 * s, ix1 = w - 10 * s, iy0 = 26 * s, iy1 = h - 18 * s;
       c.save();
       c.beginPath();
-      c.roundRect(ix0, iy0, ix1 - ix0, iy1 - iy0, rad);
+      c.roundRect(ix0, iy0, ix1 - ix0, iy1 - iy0, 8 * s);
       c.clip();
-      c.fillStyle = "#14100c"; c.fillRect(ix0, iy0, ix1 - ix0, iy1 - iy0);
+      c.fillStyle = "#0e0a18";
+      c.fillRect(ix0, iy0, ix1 - ix0, iy1 - iy0);
       const src = this.textures.get(key).getSourceImage() as CanvasImageSource & { width: number; height: number };
       const iw = ix1 - ix0, ih = iy1 - iy0;
-      // zoom in slightly past cover so the transparent rounded corners of the source art never show inside the card
-      const k = Math.max(iw / src.width, ih / src.height) * 1.07;
+      // Cover-zoom past transparent rounded corners of hero art so all 4 edges fill completely
+      const k = Math.max(iw / src.width, ih / src.height) * 1.15;
       const dw = src.width * k, dh = src.height * k;
-      // top-anchored: keep the top of the art (heads / hats) just inside the top inner edge
-      const dx = ix0 + (iw - dw) / 2, dy = iy0 - dh * 0.015;
+      const dx = ix0 + (iw - dw) / 2, dy = iy0 - dh * 0.03;
       c.drawImage(src, dx, dy, dw, dh);
-      // soft shading at the bottom so the portrait melts into the nameplate area
-      const sg = c.createLinearGradient(0, iy1 - 26, 0, iy1);
-      sg.addColorStop(0, "rgba(0,0,0,0)"); sg.addColorStop(1, "rgba(0,0,0,0.35)");
-      c.fillStyle = sg; c.fillRect(ix0, iy1 - 26, iw, 26);
+      // Soft bottom shading behind the nameplate band
+      const sg = c.createLinearGradient(0, iy1 - 30, 0, iy1);
+      sg.addColorStop(0, "rgba(0,0,0,0)"); sg.addColorStop(1, "rgba(0,0,0,0.42)");
+      c.fillStyle = sg; c.fillRect(ix0, iy1 - 30, iw, 30);
       c.restore();
 
-      // re-draw the card frame's bottom band (nameplate + bottom rail) over the portrait
-      const card = this.textures.get("ui_card").getSourceImage() as CanvasImageSource & { width: number; height: number };
-      const bandTop = h - 120 * s; // top of the bottom nine-slice border
+      // Composite ALL 9 slices of the transparent-interior ornate gold ui_card frame OVER the portrait
+      const card = this.ensureCardFrameOverlay();
       const SW = card.width, SH = card.height;
+      const L = 70, Rr = 70, T = 80, B = 120;
+      const lD = L * s, rD = Rr * s, tD = T * s, bD = B * s;
+      const midW = Math.max(0, w - lD - rD), midH = Math.max(0, h - tD - bD);
       const drawSlice = (sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number) => {
         if (sw <= 0 || sh <= 0 || dw <= 0 || dh <= 0) return;
         c.drawImage(card, sx, sy, sw, sh, dx, dy, dw, dh);
       };
-      const L = 70, Rr = 70, B = 120;
-      const lD = L * s, rD = Rr * s, bD = B * s;
-      // bottom-left corner, bottom edge, bottom-right corner
-      drawSlice(0, SH - B, L, B, 0, bandTop, lD, bD);
-      drawSlice(L, SH - B, SW - L - Rr, B, lD, bandTop, w - lD - rD, bD);
-      drawSlice(SW - Rr, SH - B, Rr, B, w - rD, bandTop, rD, bD);
-      // left / right rails between the inner opening top and the bottom band are covered by the portrait only inside
-      // the opening, so the side gold rails stay untouched (the portrait clip starts at ix0/ix1 inside them).
+      drawSlice(0, 0, L, T, 0, 0, lD, tD);
+      drawSlice(L, 0, SW - L - Rr, T, lD, 0, midW, tD);
+      drawSlice(SW - Rr, 0, Rr, T, w - rD, 0, rD, tD);
+      drawSlice(0, T, L, SH - T - B, 0, tD, lD, midH);
+      drawSlice(SW - Rr, T, Rr, SH - T - B, w - rD, tD, rD, midH);
+      drawSlice(0, SH - B, L, B, 0, h - bD, lD, bD);
+      drawSlice(L, SH - B, SW - L - Rr, B, lD, h - bD, midW, bD);
+      drawSlice(SW - Rr, SH - B, Rr, B, w - rD, h - bD, rD, bD);
       tex.refresh();
     }
     return this.add.image(0, 0, out).setDisplaySize(cw, ch);
@@ -1938,8 +1919,7 @@ export class LevelScene extends Phaser.Scene {
       const x = M + i * (w + gap);
       const box = this.add.container(x + w / 2, y + h / 2);
       const glow = this.add.image(0, 0, "glow").setDisplaySize(w * 1.6, h * 1.4).setTint(hero.tint).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
-      const fr = panel(this, -w / 2, -h / 2, w, h, "card");
-      // gameplay-polish-v10: full-bleed hero portrait filling the whole inner card (edge-to-edge inside the gold frame)
+      // stage-v18: full-bleed hero portrait clipped cleanly underneath the full ornate ui_card frame
       const por = this.makeHeroPortrait(HERO_KEYS[this.party[i]], w, h);
       const aura = this.add.image(0, 0, "glow").setDisplaySize(w * 1.05, h * 1.05).setTint(hero.tint).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
       // hero level: a small medallion tucked inside the portrait's top-left corner
@@ -1959,7 +1939,7 @@ export class LevelScene extends Phaser.Scene {
       const fill = this.add.rectangle(-barW / 2 + 1.5, barTop + barH2 / 2, 0, barH2 - 3, hero.tint).setOrigin(0, 0.5);
       const fillHi = this.add.rectangle(-barW / 2 + 1.5, barTop + 2.6, 0, 1.8, 0xffffff, 0.45).setOrigin(0, 0.5);
       const tap = text(this, 0, -h * 0.06, "CAST!", 22, { fontStyle: "900", color: "#ffffff", stroke: "#" + hero.tint.toString(16).padStart(6, "0"), strokeThickness: 5, shadow: { offsetX: 0, offsetY: 2, color: "#000", blur: 6, fill: true, stroke: true } }).setVisible(false);
-      box.add([glow, fr, por, aura, nm, bg, fill, fillHi, lvBg, lvl, tap]);
+      box.add([glow, por, aura, nm, bg, fill, fillHi, lvBg, lvl, tap]);
       box.setSize(w, h);
       box.setInteractive();
       box.on("pointerup", () => this.castHero(i));
@@ -2404,7 +2384,7 @@ export class LevelScene extends Phaser.Scene {
   }
 
   /** Safety net: whenever no camera effect is running, the camera sits exactly on its rest pose. */
-  update(_time: number, delta: number) { settleCam(this); this.updateDragon(delta); this.updateMonsterBonus(delta); }
+  update(_time: number, delta: number) { settleCam(this); this.updateDragon(delta); this.rig?.update(delta); this.updateMonsterBonus(delta); }
 
   /** Called when the real screen size changes mid-level. */
   relayout() {
@@ -2839,33 +2819,11 @@ export class LevelScene extends Phaser.Scene {
   }
   /** Minion lunges toward the board (idle menace / when the player is losing). */
   private lunge() {
-    const e = this.enemy; if (!e || this.isBoss || this.ended) return;
-    const img = e.img;
-    if (!img.active || img.getData("dying")) return;
-    if (this.minionEntering || this.minionAttacking) {
-      this.time.delayedCall(450, () => {
-        if (!this.ended && e.img === img && img.active && !img.getData("dying") && !this.minionEntering && !this.minionAttacking) this.lunge();
-      });
-      return;
-    }
+    const e = this.enemy; if (!e || this.isBoss || this.ended || !this.rig || this.rig.dead) return;
+    if (this.minionEntering || this.minionAttacking) return;
     this.minionAttacking = true;
-    for (const t of e.idle) t.stop();
-    e.idle = [];
-    const b = (img.getData("idleBase") as { x: number; y: number; sx: number; sy: number } | undefined)
-      ?? { x: e.x, y: e.y, sx: img.scaleX, sy: img.scaleY };
-    img.setData("idleBase", b);
-    const sx = b.sx, sy = b.sy;
-    img.setAngle(0);
-    this.tweens.chain({ targets: img, tweens: [
-      { scaleY: sy * 0.86, scaleX: sx * 1.1, duration: 140, ease: "Sine.easeOut" },
-      { scaleY: sy * 1.12, scaleX: sx * 1.12, y: e.y + 6, duration: 120, ease: "Back.easeOut" },
-      { scaleY: sy, scaleX: sx, y: e.y, duration: 260, ease: "Sine.easeInOut" },
-    ], onComplete: () => {
-      if (e.img !== img || !img.active || img.getData("dying")) return;
-      this.minionAttacking = false;
-      this.startIdle();
-    } });
     if (this.g.movesMade % 8 === 0) sfx.roar(ENEMIES[this.g.enemyId]?.roar ?? "roar_beast"); else sfx.play("whoosh", { vol: 0.3, rate: 0.7 });
+    void this.rig.playAttack().then(() => { this.minionAttacking = false; });
   }
 
   private freezeBoss() {
@@ -2876,9 +2834,9 @@ export class LevelScene extends Phaser.Scene {
       this.fx.frost.explode(20, this.enemy.x, this.enemy.y);
       return;
     }
-    img.setTint(0x9fdcff);
+    if (this.rig) this.rig.triggerFreeze(900);
+    else { img.setTint(0x9fdcff); this.time.delayedCall(900, () => img.active && img.clearTint()); }
     this.fx.frost.explode(20, this.enemy.x, this.enemy.y);
-    this.time.delayedCall(900, () => img.active && img.clearTint());
   }
 
   private async bossAttack(att: BossAttack) {
@@ -2903,13 +2861,9 @@ export class LevelScene extends Phaser.Scene {
     shakeCam(this, 600, 0.01);
     if (this.unifiedDragon) {
       await this.dragonAttack();
-    } else {
-      img.setTint(L.tint);
-      this.tweens.killTweensOf(e.box);
-      e.box.setPosition(0, 0).setAngle(0);
-      await tween(this, { targets: e.box, y: -10, duration: 260, yoyo: true, ease: "Quad.out" });
-      if (img.active) img.clearTint();
-      if (!this.ended && !e.idle.some(t => t.isPlaying())) this.startIdle();
+    } else if (this.rig) {
+      this.rig.triggerHit(false, L.tint);
+      await this.rig.playAttack();
     }
     await this.banner(L.title, L.sub, 450);
     if (att.portals?.length) {
@@ -2982,7 +2936,10 @@ export class LevelScene extends Phaser.Scene {
     e.bar.width = 0; this.hud.barHi.width = 0; this.hud.barLo.width = 0;
     await wait(this, 250);
     // move the boss above the overlay for the reveal
-    const spot = this.add.image(e.x, e.y, this.unifiedDragon ? "boss_shadow_dragon" : e.img.texture.key).setScale(e.img.scaleX).setTint(0x000000);
+    const spot = this.add.image(e.x, e.y, this.unifiedDragon ? "boss_shadow_dragon" : (this.rig ? this.rig.texKey : e.img.texture.key)).setScale(this.rig ? this.rig.baseScale : e.img.scaleX).setTint(0x000000);
+    if (this.rig) {
+      spot.setPosition(this.rig.x, this.rig.groundY).setOrigin(this.rig.bounds.cxFrac, this.rig.bounds.botFrac).setScale(this.rig.baseScale);
+    }
     if (this.unifiedDragon && this.dragon) {
       const d = this.dragon;
       spot.setPosition(d.x, d.y).setOrigin(e.img.originX, e.img.originY).setScale(d.base, d.base);
@@ -3157,7 +3114,7 @@ export class LevelScene extends Phaser.Scene {
       this.dragonGlow(0x9b3dff, 0.35, 700);
       void this.dragonAttack();
     }
-    else this.tweens.add({ targets: this.enemy.box, y: -12, duration: 160, yoyo: true, repeat: 2 });
+    else if (this.rig) void this.rig.playAttack();
     await this.banner("Out of Moves", "", 550);
     await this.waitForMonsterBonus();
     if (!this.sys.isActive()) return;
