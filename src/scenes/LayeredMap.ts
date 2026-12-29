@@ -770,13 +770,13 @@ function createAtmosphere(scene: Phaser.Scene, def: LayeredChapterDef, cx: Atmos
     }
     // Rising molten forge embers & sparks aligned to ch4f magma channels, molten cascades, boilers & boss braziers
     const emberSources: [number, number, number, number, number][] = [
-      [0.24, 0.92, 0.16, 0.04, 12],
-      [0.28, 0.81, 0.14, 0.03, 10],
-      [0.52, 0.69, 0.36, 0.03, 20],
-      [0.78, 0.58, 0.14, 0.03, 10],
-      [0.24, 0.26, 0.12, 0.05, 10],
-      [0.50, 0.068, 0.32, 0.035, 22],
-    ];
+        [0.72, 0.955, 0.16, 0.035, 14],
+        [0.48, 0.720, 0.24, 0.04, 12],
+        [0.72, 0.560, 0.12, 0.05, 12],
+        [0.49, 0.296, 0.14, 0.03, 18],
+        [0.34, 0.242, 0.14, 0.03, 12],
+        [0.50, 0.048, 0.30, 0.03, 22],
+      ];
     for (const [nx, ny, rx, ry, n] of emberSources) {
       for (let i = 0; i < n; i++) {
         const x = wx(nx + (rnd() - 0.5) * rx * 2), y = wy(ny + (rnd() - 0.5) * ry * 2);

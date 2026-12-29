@@ -228,19 +228,19 @@ export class MapScene extends Phaser.Scene {
       if (cdef.id === "c3d") best = { x: Phaser.Math.Clamp(p.x - 84, 52, W - 52), y: p.y - 66, d: best.d };
       // Ch4 chests centered on dedicated foundry bronze platforms off the walkway and clear of screen edges
       if (cdef.id === "c4a") {
-        const spot = toWorld([0.775, 0.801]);
+        const spot = toWorld([0.727, 0.796]);
         best = { x: Phaser.Math.Clamp(spot.x, 52, W - 52), y: spot.y, d: best.d };
       }
       if (cdef.id === "c4b") {
-        const spot = toWorld([0.725, 0.614]);
+        const spot = toWorld([0.688, 0.560]);
         best = { x: Phaser.Math.Clamp(spot.x, 52, W - 52), y: spot.y, d: best.d };
       }
       if (cdef.id === "c4c") {
-        const spot = toWorld([0.775, 0.178]);
+        const spot = toWorld([0.250, 0.208]);
         best = { x: Phaser.Math.Clamp(spot.x, 52, W - 52), y: spot.y, d: best.d };
       }
       if (cdef.id === "c4d") {
-        const spot = toWorld([0.767, 0.112]);
+        const spot = toWorld([0.711, 0.113]);
         best = { x: Phaser.Math.Clamp(spot.x, 52, W - 52), y: spot.y, d: best.d };
       }
       this.makeChest(best.x, best.y, cdef.id, cdef.stars);
