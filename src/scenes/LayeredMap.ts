@@ -733,7 +733,7 @@ function createAtmosphere(scene: Phaser.Scene, def: LayeredChapterDef, cx: Atmos
 
   if (def.chapter === 4) {
     // Clockwork Foundry (Chapter 4): drifting warm furnace haze, pressurized steam plumes,
-    // molten lava-fall cascade, and rising forge embers & sparks.
+    // and rising forge embers & sparks realigned to the ch4b hand-painted master.
     const foundryHaze: [number, number, string, number][] = [
       [0.74, 0.98, "lm_fog_warm", 0.08],
       [0.44, 0.74, "lm_fog_warm", 0.09],
@@ -752,43 +752,37 @@ function createAtmosphere(scene: Phaser.Scene, def: LayeredChapterDef, cx: Atmos
         });
       }
     }
-    // Pressurized white-grey steam plumes from painted exhaust pipes & boiler vents
+    // Pressurized white-grey steam plumes from painted brick smokestacks & boiler/summit chimneys
     const steamVents: [number, number][] = [
-      [0.855, 0.785],
-      [0.042, 0.519],
-      [0.165, 0.435],
-      [0.945, 0.420],
-      [0.264, 0.334],
-      [0.842, 0.334],
-      [0.920, 0.255],
+      [0.910, 0.935],
+      [0.905, 0.855],
+      [0.905, 0.795],
+      [0.905, 0.718],
+      [0.785, 0.580],
+      [0.915, 0.455],
+      [0.805, 0.382],
+      [0.910, 0.315],
+      [0.910, 0.215],
+      [0.785, 0.145],
+      [0.165, 0.018],
+      [0.875, 0.018],
     ];
     for (const [nx, ny] of steamVents) {
-      for (let k = 0; k < 6; k++) {
+      for (let k = 0; k < 5; k++) {
         const x = wx(nx), y = wy(ny);
         add("lm_smoke", K_SMOKE, x, y, 22, 22, 9.2, {
-          ph: k / 6, sp: 0.20, a: 22 * bgS, b: 120 * bgS, alpha: 0.48, yMin: y - 170, yMax: y + 35,
+          ph: k / 5, sp: 0.20, a: 22 * bgS, b: 118 * bgS, alpha: 0.46, yMin: y - 165, yMax: y + 35,
         });
       }
     }
-    // Molten lava-fall cascading streaks down the upper-right chasm (nx 0.77..0.81, ny 0.140..0.186)
-    const lfTop = wy(0.140), lfBot = wy(0.186), lfH = lfBot - lfTop;
-    for (let i = 0; i < 14; i++) {
-      const x = wx(0.768 + ((i * 29) % 100) / 100 * 0.044);
-      add("lm_wf_streak", K_LEAF, x, lfTop, 8 + (i % 3) * 3, 36 + (i % 3) * 12, 8.2, {
-        blend: ADD, tint: i % 2 ? 0xffaa30 : 0xff6218,
-        ph: i / 14, sp: 0.55 + (i % 4) * 0.12, b: lfH, a: 0,
-        alpha: 0.68, yMin: lfTop - 40, yMax: lfBot + 40,
-      });
-    }
-    // Rising molten forge embers & sparks around furnaces, slag channels, crucibles, lava-fall & boss moat
+    // Rising molten forge embers & sparks around furnaces, slag canal, gear-pit, boilers, casting yard & Forge Hall
     const emberSources: [number, number, number, number, number][] = [
-      [0.48, 0.94, 0.42, 0.05, 12],
-      [0.26, 0.76, 0.20, 0.04, 10],
-      [0.50, 0.68, 0.44, 0.04, 16],
-      [0.76, 0.43, 0.18, 0.05, 12],
-      [0.18, 0.26, 0.18, 0.04, 14],
-      [0.78, 0.17, 0.12, 0.04, 16],
-      [0.51, 0.06, 0.36, 0.04, 20],
+      [0.80, 0.94, 0.18, 0.04, 12],
+      [0.50, 0.68, 0.44, 0.04, 18],
+      [0.34, 0.55, 0.16, 0.04, 10],
+      [0.80, 0.43, 0.18, 0.05, 14],
+      [0.30, 0.31, 0.18, 0.04, 16],
+      [0.50, 0.06, 0.36, 0.04, 22],
     ];
     for (const [nx, ny, rx, ry, n] of emberSources) {
       for (let i = 0; i < n; i++) {
@@ -821,11 +815,6 @@ function createAtmosphere(scene: Phaser.Scene, def: LayeredChapterDef, cx: Atmos
           const sc = 0.45 + u * 1.45;
           img.setScale(p.s0 * sc, p.s0 * sc);
           img.setAlpha(p.alpha * Math.sin(u * Math.PI) * (1 - u * 0.45));
-        } else if (p.kind === K_LEAF) {
-          const u = (p.ph + t * p.sp) % 1;
-          img.y = p.y0 + u * p.b;
-          img.x = p.x0 + Math.sin(u * 4 + p.ph * 6.28) * 2.5 * bgS;
-          img.setAlpha(p.alpha * Math.sin(u * Math.PI));
         } else if (p.kind === K_RUNE) {
           const u = (p.ph + t * p.sp) % 1;
           img.y = p.y0 - u * p.b;

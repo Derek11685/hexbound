@@ -226,21 +226,21 @@ export class MapScene extends Phaser.Scene {
       }
       // Ch3 345-star chest sits on the open mossy clearing above the fallen root left of node 119, clear of roots and the boss arena
       if (cdef.id === "c3d") best = { x: Phaser.Math.Clamp(p.x - 84, 52, W - 52), y: p.y - 66, d: best.d };
-      // Ch4 chests placed on open flat quarry terraces with clear breathing room from nodes and machinery
+      // Ch4 chests placed on open basalt ledges with clear breathing room from nodes and machinery
       if (cdef.id === "c4a") {
-        const spot = toWorld([0.855, 0.752]);
+        const spot = toWorld([0.625, 0.754]);
         best = { x: Phaser.Math.Clamp(spot.x, 52, W - 52), y: spot.y, d: best.d };
       }
       if (cdef.id === "c4b") {
-        const spot = toWorld([0.735, 0.501]);
+        const spot = toWorld([0.565, 0.596]);
         best = { x: Phaser.Math.Clamp(spot.x, 52, W - 52), y: spot.y, d: best.d };
       }
       if (cdef.id === "c4c") {
-        const spot = toWorld([0.305, 0.289]);
+        const spot = toWorld([0.840, 0.285]);
         best = { x: Phaser.Math.Clamp(spot.x, 52, W - 52), y: spot.y, d: best.d };
       }
       if (cdef.id === "c4d") {
-        const spot = toWorld([0.285, 0.091]);
+        const spot = toWorld([0.265, 0.105]);
         best = { x: Phaser.Math.Clamp(spot.x, 52, W - 52), y: spot.y, d: best.d };
       }
       this.makeChest(best.x, best.y, cdef.id, cdef.stars);
