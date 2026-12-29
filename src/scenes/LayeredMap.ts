@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { LayeredChapterDef, LayeredWaterfallDef, LAYERED_CHAPTERS } from "../data/layeredCh1";
 import { LAYERED_CH2 } from "../data/layeredCh2";
 import { LAYERED_CH3 } from "../data/layeredCh3";
+import { LAYERED_CH4 } from "../data/layeredCh4";
 
 interface SwaySprite { img: Phaser.GameObjects.Image; y: number; s0x: number; s0y: number; ph: number; sp: number; }
 interface SpinSprite { img: Phaser.GameObjects.Image; y: number; degPerSec: number; }
@@ -29,7 +30,7 @@ export interface LayeredMapHandle {
   update(time: number, delta: number, scrollY: number, viewH: number): void;
 }
 
-const ALL_LAYERED_CHAPTERS: Record<number, LayeredChapterDef> = { ...LAYERED_CHAPTERS, 2: LAYERED_CH2, 3: LAYERED_CH3 };
+const ALL_LAYERED_CHAPTERS: Record<number, LayeredChapterDef> = { ...LAYERED_CHAPTERS, 2: LAYERED_CH2, 3: LAYERED_CH3, 4: LAYERED_CH4 };
 export function getLayeredChapter(chapter: number): LayeredChapterDef | undefined {
   return ALL_LAYERED_CHAPTERS[chapter];
 }
@@ -199,7 +200,9 @@ export function createLayeredMap(scene: Phaser.Scene, def: LayeredChapterDef, W:
     }
   };
   // Upper river (east of stone bridge), lower river (west of bridge past watermill), mountain stream (from waterfall plunge pool)
-  if (def.chapter === 3) {
+  if (def.chapter === 4) {
+    // Clockwork Foundry channels carry molten slag, not blue water; animated in Ch4 ambient block below.
+  } else if (def.chapter === 3) {
     // Webwood brooks are narrow: keep animated glints inside their painted banks.
     addWaterShimmer(def.riverPoints, 16, 28, 0.055, 16);
     if (def.riverLowerPoints?.length) addWaterShimmer(def.riverLowerPoints, 14, 26, 0.060, 14);
@@ -726,6 +729,112 @@ function createAtmosphere(scene: Phaser.Scene, def: LayeredChapterDef, cx: Atmos
       }
     };
     return { update: updateCh3 };
+  }
+
+  if (def.chapter === 4) {
+    // Clockwork Foundry (Chapter 4): drifting warm furnace haze, pressurized steam plumes,
+    // molten lava-fall cascade, and rising forge embers & sparks.
+    const foundryHaze: [number, number, string, number][] = [
+      [0.74, 0.98, "lm_fog_warm", 0.08],
+      [0.44, 0.74, "lm_fog_warm", 0.09],
+      [0.16, 0.44, "lm_fog_warm", 0.10],
+      [0.00, 0.16, "lm_fog_storm", 0.12],
+    ];
+    for (const [n0, n1, tex, al] of foundryHaze) {
+      const count = Math.round((n1 - n0) * 8) + 1;
+      for (let i = 0; i < count; i++) {
+        const ny = n0 + (n1 - n0) * ((i + 0.5) / count);
+        const y = wy(ny);
+        const dir = i % 2 ? -1 : 1;
+        add(tex, K_FOG, left + rnd() * mapW, y, 500 + rnd() * 220, 130 + rnd() * 55, 9.1, {
+          a: dir * (8 + rnd() * 7) * bgS, alpha: al * (0.8 + rnd() * 0.4), yMin: y - 120, yMax: y + 120,
+          blend: tex === "lm_fog_storm" ? Phaser.BlendModes.NORMAL : Phaser.BlendModes.SCREEN,
+        });
+      }
+    }
+    // Pressurized white-grey steam plumes from painted exhaust pipes & boiler vents
+    const steamVents: [number, number][] = [
+      [0.855, 0.785],
+      [0.042, 0.519],
+      [0.165, 0.435],
+      [0.945, 0.420],
+      [0.264, 0.334],
+      [0.842, 0.334],
+      [0.920, 0.255],
+    ];
+    for (const [nx, ny] of steamVents) {
+      for (let k = 0; k < 6; k++) {
+        const x = wx(nx), y = wy(ny);
+        add("lm_smoke", K_SMOKE, x, y, 22, 22, 9.2, {
+          ph: k / 6, sp: 0.20, a: 22 * bgS, b: 120 * bgS, alpha: 0.48, yMin: y - 170, yMax: y + 35,
+        });
+      }
+    }
+    // Molten lava-fall cascading streaks down the upper-right chasm (nx 0.77..0.81, ny 0.140..0.186)
+    const lfTop = wy(0.140), lfBot = wy(0.186), lfH = lfBot - lfTop;
+    for (let i = 0; i < 14; i++) {
+      const x = wx(0.768 + ((i * 29) % 100) / 100 * 0.044);
+      add("lm_wf_streak", K_LEAF, x, lfTop, 8 + (i % 3) * 3, 36 + (i % 3) * 12, 8.2, {
+        blend: ADD, tint: i % 2 ? 0xffaa30 : 0xff6218,
+        ph: i / 14, sp: 0.55 + (i % 4) * 0.12, b: lfH, a: 0,
+        alpha: 0.68, yMin: lfTop - 40, yMax: lfBot + 40,
+      });
+    }
+    // Rising molten forge embers & sparks around furnaces, slag channels, crucibles, lava-fall & boss moat
+    const emberSources: [number, number, number, number, number][] = [
+      [0.48, 0.94, 0.42, 0.05, 12],
+      [0.26, 0.76, 0.20, 0.04, 10],
+      [0.50, 0.68, 0.44, 0.04, 16],
+      [0.76, 0.43, 0.18, 0.05, 12],
+      [0.18, 0.26, 0.18, 0.04, 14],
+      [0.78, 0.17, 0.12, 0.04, 16],
+      [0.51, 0.06, 0.36, 0.04, 20],
+    ];
+    for (const [nx, ny, rx, ry, n] of emberSources) {
+      for (let i = 0; i < n; i++) {
+        const x = wx(nx + (rnd() - 0.5) * rx * 2), y = wy(ny + (rnd() - 0.5) * ry * 2);
+        add("spark", K_RUNE, x, y, 5 + rnd() * 4, 5 + rnd() * 4, 9.3, {
+          blend: ADD, tint: i % 3 === 0 ? 0xffe078 : (i % 2 ? 0xff9828 : 0xff5a18),
+          ph: rnd(), sp: 0.18 + rnd() * 0.18, b: 105 * bgS, a: 15 * bgS,
+          alpha: 0.84, yMin: y - 145, yMax: y + 35,
+        });
+      }
+    }
+    const updateCh4 = (t: number, yLo: number, yHi: number) => {
+      const span = mapW + 360 * bgS;
+      for (let i = 0; i < parts.length; i++) {
+        const p = parts[i];
+        const vis = p.yMax >= yLo && p.yMin <= yHi;
+        if (p.img.visible !== vis) p.img.setVisible(vis);
+        if (!vis) continue;
+        const img = p.img;
+        if (p.kind === K_FOG) {
+          let x = p.x0 + t * p.a;
+          x = left - 180 * bgS + (((x - left + 180 * bgS) % span) + span) % span;
+          img.x = x;
+          img.y = p.y0 + Math.sin(t * 0.22 + p.ph * 6.28) * 9 * bgS;
+          img.setAlpha(p.alpha * (0.75 + 0.25 * Math.sin(t * 0.31 + p.ph * 6.28)));
+        } else if (p.kind === K_SMOKE) {
+          const u = (p.ph + t * p.sp) % 1;
+          img.y = p.y0 - u * p.b;
+          img.x = p.x0 + Math.sin(u * 5 + p.ph * 6.28) * p.a * 0.45 + u * p.a;
+          const sc = 0.45 + u * 1.45;
+          img.setScale(p.s0 * sc, p.s0 * sc);
+          img.setAlpha(p.alpha * Math.sin(u * Math.PI) * (1 - u * 0.45));
+        } else if (p.kind === K_LEAF) {
+          const u = (p.ph + t * p.sp) % 1;
+          img.y = p.y0 + u * p.b;
+          img.x = p.x0 + Math.sin(u * 4 + p.ph * 6.28) * 2.5 * bgS;
+          img.setAlpha(p.alpha * Math.sin(u * Math.PI));
+        } else if (p.kind === K_RUNE) {
+          const u = (p.ph + t * p.sp) % 1;
+          img.y = p.y0 - u * p.b;
+          img.x = p.x0 + Math.sin(u * 6 + p.ph * 6.28) * p.a;
+          img.setAlpha(p.alpha * Math.sin(u * Math.PI) * (0.75 + 0.25 * Math.sin(t * 9 + p.ph * 25)));
+        }
+      }
+    };
+    return { update: updateCh4 };
   }
 
 
