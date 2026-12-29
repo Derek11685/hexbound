@@ -618,6 +618,108 @@ function createAtmosphere(scene: Phaser.Scene, def: LayeredChapterDef, cx: Atmos
     return { update: updateCh2 };
   }
 
+  if (def.chapter === 3) {
+    // Webwood Hollow (Chapter 3): drifting woodland mist, cabin chimney smoke, campfire embers, gossamer silk motes, fireflies & eerie wisps
+    const webwoodFog: [number, number, string, number][] = [
+      [0.74, 0.98, "lm_fog_warm", 0.09],
+      [0.48, 0.74, "lm_fog_cool", 0.12],
+      [0.20, 0.48, "lm_fog_cool", 0.15],
+      [0.00, 0.20, "lm_fog_storm", 0.18],
+    ];
+    for (const [n0, n1, tex, al] of webwoodFog) {
+      const count = Math.round((n1 - n0) * 10) + 1;
+      for (let i = 0; i < count; i++) {
+        const ny = n0 + (n1 - n0) * ((i + 0.5) / count);
+        const y = wy(ny);
+        const dir = i % 2 ? -1 : 1;
+        add(tex, K_FOG, left + rnd() * mapW, y, 520 + rnd() * 240, 140 + rnd() * 60, 9.1, {
+          a: dir * (7 + rnd() * 8) * bgS, alpha: al * (0.8 + rnd() * 0.4), yMin: y - 120, yMax: y + 120,
+          blend: tex === "lm_fog_storm" ? Phaser.BlendModes.NORMAL : Phaser.BlendModes.SCREEN,
+        });
+      }
+    }
+    // Rising woodsmoke from the ranger stilt-cabin stone chimneys
+    for (const [nx, ny] of cx.chimneys) {
+      for (let k = 0; k < 6; k++) {
+        const x = wx(nx), y = wy(ny);
+        add("lm_smoke", K_SMOKE, x, y, 22, 22, 9.2, {
+          ph: k / 6, sp: 0.15, a: 26 * bgS, b: 115 * bgS, alpha: 0.52, yMin: y - 165, yMax: y + 40,
+        });
+      }
+    }
+    // Warm rising ember sparks above the ranger campfire
+    for (let i = 0; i < 8; i++) {
+      const x = wx(0.545 + (rnd() - 0.5) * 0.03), y = wy(0.927);
+      add("spark", K_RUNE, x, y, 5 + rnd() * 3, 5 + rnd() * 3, 9.3, {
+        blend: ADD, tint: i % 2 ? 0xffb848 : 0xff7828, ph: rnd(), sp: 0.28 + rnd() * 0.18,
+        b: 85 * bgS, a: 12 * bgS, alpha: 0.85, yMin: y - 120, yMax: y + 25,
+      });
+    }
+    // Drifting pale gossamer silk motes floating gently through the canopy
+    for (let i = 0; i < 34; i++) {
+      const ny = 0.02 + rnd() * 0.95;
+      const y = wy(ny);
+      const sz = 4 + rnd() * 5;
+      add("lm_drop", K_LEAF, left + rnd() * mapW, y, sz, sz, 9.3, {
+        tint: i % 3 === 0 ? 0xd8f8ee : 0xeef4ff,
+        a: 260 * bgS, b: (24 + rnd() * 20) * bgS, c: (8 + rnd() * 12) * bgS,
+        alpha: 0.52 + rnd() * 0.24, sp: 0.35 + rnd() * 0.45, yMin: y - 240, yMax: y + 240,
+      });
+    }
+    // Golden-emerald forest fireflies (lower/mid woods) & eerie jade/violet wisps (Weaver's Grove, Chasm & Widow's Hollow)
+    for (const [nx, ny, rx, ry, n, tA, tB] of [
+      [0.48, 0.82, 0.42, 0.14, 14, 0xd8ff78, 0xffe070],
+      [0.50, 0.56, 0.42, 0.14, 14, 0xa8ff90, 0x80f0d8],
+      [0.50, 0.30, 0.42, 0.12, 14, 0x88f5d8, 0xc4a8ff],
+      [0.50, 0.07, 0.40, 0.06, 16, 0x90f8d8, 0xc8a4ff],
+    ] as number[][]) {
+      for (let i = 0; i < n; i++) {
+        const x = wx(nx + (rnd() - 0.5) * rx * 2), y = wy(ny + (rnd() - 0.5) * ry * 2);
+        add("spark", K_RUNE, x, y, 7 + rnd() * 4, 7 + rnd() * 4, 9.3, {
+          blend: ADD, tint: i % 2 ? tA : tB, ph: rnd(), sp: 0.12 + rnd() * 0.11,
+          b: 120 * bgS, a: 18 * bgS, alpha: 0.78, yMin: y - 160, yMax: y + 40,
+        });
+      }
+    }
+    const updateCh3 = (t: number, yLo: number, yHi: number) => {
+      const span = mapW + 360 * bgS;
+      for (let i = 0; i < parts.length; i++) {
+        const p = parts[i];
+        const vis = p.yMax >= yLo && p.yMin <= yHi;
+        if (p.img.visible !== vis) p.img.setVisible(vis);
+        if (!vis) continue;
+        const img = p.img;
+        if (p.kind === K_FOG) {
+          let x = p.x0 + t * p.a;
+          x = left - 180 * bgS + (((x - left + 180 * bgS) % span) + span) % span;
+          img.x = x;
+          img.y = p.y0 + Math.sin(t * 0.21 + p.ph * 6.28) * 10 * bgS;
+          img.setAlpha(p.alpha * (0.75 + 0.25 * Math.sin(t * 0.29 + p.ph * 6.28)));
+        } else if (p.kind === K_SMOKE) {
+          const u = (p.ph + t * p.sp) % 1;
+          img.y = p.y0 - u * p.b;
+          img.x = p.x0 + Math.sin(u * 5 + p.ph * 6.28) * p.a * 0.5 + u * p.a;
+          const sc = 0.5 + u * 1.5;
+          img.setScale(p.s0 * sc, p.s0 * sc);
+          img.setAlpha(p.alpha * Math.sin(u * Math.PI) * (1 - u * 0.5));
+        } else if (p.kind === K_LEAF) {
+          const u = (p.ph + t * 0.032 * p.sp) % 1;
+          img.y = p.y0 - 200 * bgS + u * 400 * bgS;
+          let x = p.x0 + Math.sin(t * p.sp + p.ph * 6.28) * p.b + t * p.c;
+          x = left - 20 + (((x - left + 20) % (mapW + 40)) + mapW + 40) % (mapW + 40);
+          img.x = x;
+          img.setAlpha(p.alpha * Math.min(1, Math.sin(u * Math.PI) * 2));
+        } else if (p.kind === K_RUNE) {
+          const u = (p.ph + t * p.sp) % 1;
+          img.y = p.y0 - u * p.b;
+          img.x = p.x0 + Math.sin(u * 6 + p.ph * 6.28) * p.a;
+          img.setAlpha(p.alpha * Math.sin(u * Math.PI));
+        }
+      }
+    };
+    return { update: updateCh3 };
+  }
+
 
   // 1) Subtle non-milky biome-tinted drifting fog ribbons
   const fogBands: [number, number, string, number][] = [
