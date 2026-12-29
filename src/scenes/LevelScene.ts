@@ -255,10 +255,7 @@ export class LevelScene extends Phaser.Scene {
     const k = this.unifiedDragon ? "arena_forest" : this.isBoss ? (this.def.boss?.bg ?? (this.def.boss?.art === "boss_wyrm" ? "frost_bg" : "level_bg")) : bgKey;
     // Lower full-screen backdrop (behind the board and hero cards)
     const bg = this.add.image(W / 2, H / 2, k);
-    // stage-v18b: overscan so the landscape still covers the whole screen while the boss intro
-    // camera pans/zooms (1.25x) or the camera shakes; never expose the flat clear colour.
-    const bgOver = Math.ceil(H * 0.3);
-    bg.setScale(Math.max((fullW + 2 * bgOver) / bg.width, (H + 2 * bgOver) / bg.height) * 1.04);
+    bg.setScale(Math.max(fullW / bg.width, H / bg.height) * 1.04);
     this.lBg.add(bg);
     const lowerShade = this.add.rectangle(W / 2, H * 0.72, fullW, H * 0.62, 0x070411, 0.36);
     this.lBg.add(lowerShade);
@@ -281,17 +278,40 @@ export class LevelScene extends Phaser.Scene {
     };
     const floorFrac = floorFracByBg[arenaKey] ?? 0.86;
     const arenaImg = this.add.image(W / 2, arenaH, arenaKey).setOrigin(0.5, floorFrac);
-    const aScale = Math.max((fullW + 2 * bgOver) / arenaImg.width, (arenaH + bgOver + 24) / (arenaImg.height * floorFrac));
+    const aScale = Math.max(fullW / arenaImg.width, (arenaH + 24) / (arenaImg.height * floorFrac));
     arenaImg.setScale(aScale);
-    const arenaMaskG = this.make.graphics({}, false);
-    arenaMaskG.fillStyle(0xffffff).fillRect(-bx, 0, fullW, arenaH);
-    arenaImg.setMask(arenaMaskG.createGeometryMask());
+    // stage-v18e: no hard mask cut. Bake a soft vertical alpha fade into the arena texture so its lower
+    // edge dissolves into the full-screen backdrop instead of ending in a hard horizontal seam.
+    const fadeLen = 96;
+    const fadeKey = "arena_fade_" + arenaKey + "_" + Math.round(arenaH) + "_" + Math.round(aScale * 1000) + "_" + Math.round(W) + "x" + Math.round(H);
+    if (!this.textures.exists(fadeKey)) {
+      const src = this.textures.get(arenaKey).getSourceImage() as HTMLImageElement;
+      const tex = this.textures.createCanvas(fadeKey, src.width, src.height)!;
+      const fc = tex.getContext();
+      fc.drawImage(src, 0, 0);
+      const top = arenaH - floorFrac * src.height * aScale; // screen y of the image top
+      const yFor = (sy: number) => (sy - top) / aScale;
+      const grad = fc.createLinearGradient(0, yFor(arenaH - fadeLen), 0, yFor(arenaH + 2));
+      grad.addColorStop(0, "rgba(0,0,0,1)");
+      grad.addColorStop(0.5, "rgba(0,0,0,0.5)");
+      grad.addColorStop(1, "rgba(0,0,0,0)");
+      fc.globalCompositeOperation = "destination-in";
+      fc.fillStyle = grad;
+      fc.fillRect(0, 0, src.width, src.height);
+      tex.refresh();
+    }
+    arenaImg.setTexture(fadeKey);
     this.lBg.add(arenaImg);
 
     // Soft atmospheric ground-edge transition right behind the nameplate/HP divider row
     const edgeGrad = this.add.graphics();
-    edgeGrad.fillGradientStyle(0x070411, 0x070411, 0x070411, 0x070411, 0, 0, 0.82, 0.82);
-    edgeGrad.fillRect(-bx, arenaH - 26, fullW, 28);
+    // stage-v18e: the old gradient ended at 0.82 alpha on its bottom edge, leaving a hard horizontal line
+    // just above the board. Fade in and back out so the transition has no edge.
+    for (let i = 0; i < 36; i++) {
+      const t = i / 35;
+      const a = 0.5 * Math.sin(Math.PI * t) ** 1.2;
+      edgeGrad.fillStyle(0x070411, a).fillRect(-bx, arenaH - 40 + i * 2, fullW, 2.2);
+    }
     this.lBg.add(edgeGrad);
 
     // drifting motes for depth

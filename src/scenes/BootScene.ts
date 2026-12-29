@@ -15,7 +15,7 @@ const V2 = ["box", "boss_wyrm", "btn_gold", "btn_purple", "chest", "chest_open",
   "scarab", "jackal", "sandgolem", "puffer", "naga", "crabturtle", "stormwisp", "gargoyle", "stormknight", "sand", "coral", "cloud", "hero_valka",
   "relic_dragon", "relic_wyrm", "relic_widow", "relic_golem", "relic_witch", "relic_sphinx", "relic_kraken", "relic_lich",
   // stage-v18: transparent boss cutouts for unified 3D landscape stage
-  "boss_wyrm_sprite", "boss_widow_sprite", "boss_golem_sprite", "boss_witch_sprite", "boss_sphinx_sprite", "boss_kraken_sprite", "boss_lich_sprite", "frost_strip", "frost_corner"];
+  "boss_wyrm_sprite", "boss_widow_sprite", "boss_golem_sprite", "boss_witch_sprite", "boss_sphinx_sprite", "boss_kraken_sprite", "boss_lich_sprite", "frost_strip", "frost_corner", "ice_frame"];
 
 export class BootScene extends Phaser.Scene {
   constructor() { super("Boot"); }
