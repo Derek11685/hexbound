@@ -240,7 +240,7 @@ export class MapScene extends Phaser.Scene {
         best = { x: Phaser.Math.Clamp(spot.x, 52, W - 52), y: spot.y, d: best.d };
       }
       if (cdef.id === "c4d") {
-        const spot = toWorld([0.285, 0.145]);
+        const spot = toWorld([0.89193, 0.12641]);
         best = { x: Phaser.Math.Clamp(spot.x, 52, W - 52), y: spot.y, d: best.d };
       }
       this.makeChest(best.x, best.y, cdef.id, cdef.stars);
