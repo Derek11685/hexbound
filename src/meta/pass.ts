@@ -1,6 +1,6 @@
 // v0.9.0: Arcane Pass (Season Pass) — 24 tiers earned via stars & level wins, Free + Premium ($4.99) tracks.
 import { economy, BoosterId } from "./economy";
-import { save, persist } from "./save";
+import { save, persist, previewItem, writePreviewItem } from "./save";
 import { grantUnlimitedLives } from "./lives";
 
 export type PassReward =
@@ -49,7 +49,7 @@ const PASS_KEY = "hexbound.pass.v1";
 interface PassState { claimedFree: number[]; claimedPrem: number[]; }
 function readPass(): PassState {
   try {
-    const raw = localStorage.getItem(PASS_KEY);
+    const raw = previewItem(PASS_KEY);
     if (raw) {
       const p = JSON.parse(raw);
       return {
@@ -61,6 +61,7 @@ function readPass(): PassState {
   return { claimedFree: [], claimedPrem: [] };
 }
 function writePass(s: PassState) {
+  if (writePreviewItem(PASS_KEY, JSON.stringify(s))) return;
   try { localStorage.setItem(PASS_KEY, JSON.stringify(s)); } catch { /* ignore */ }
 }
 
