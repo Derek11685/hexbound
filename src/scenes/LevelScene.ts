@@ -169,7 +169,18 @@ export class LevelScene extends Phaser.Scene {
     this.tweens.add({ targets: glow, alpha: 0, duration, ease: "Quad.out", onComplete: () => glow.destroy() });
   }
 
+
+  /** Drop map paintings and cached rig/frame canvases that the battle does not draw.
+   *  They otherwise stay resident and grow with every monster and boss visited, which can
+   *  push iOS Safari over its memory limit when a boss allocates its rig parts. */
+  private releaseIdleTextures() {
+    const drop = (k: string) => /^(ch\d+_base_|ch\d+_prop_|mapw\d|rig_|arena_fade_|arena_boss_ch1_full_|stoneframe_)/.test(k)
+      || /_frame_v\d/.test(k);
+    for (const k of this.textures.getTextureKeys()) if (drop(k)) this.textures.remove(k);
+  }
+
   create() {
+    this.releaseIdleTextures();
     // se-compact-scale-v12: on short/compact screens (e.g. iPhone SE 375x667, rawH ~694), zoom out the
     // entire gameplay layout proportionally so H >= 800 design units, giving the monster clearing the same
     // generous room as modern tall iPhones while full-bleed scenery fills the extra horizontal margin.
@@ -211,7 +222,8 @@ export class LevelScene extends Phaser.Scene {
     const gapBelow = 6; // gap between the board frame bottom and the hero cards
     const maxFrameH = heroTop - gapBelow - minBoardTop;
     const sHeight = (maxFrameH - framePad) / (SQ3 * (b.rows + 0.5));
-    const S = Math.max(12, Math.min(32, sFill, sWidth, sHeight));
+    // Leave more vertical room for the monster stage by easing the board down slightly.
+    const S = Math.max(12, Math.min(32, sFill, sWidth, sHeight) * 0.90);
     this.S = S;
     const bw = S * span, bh = S * SQ3 * (b.rows + 0.5);
     const frameH = bh + framePad;
@@ -1138,7 +1150,7 @@ export class LevelScene extends Phaser.Scene {
     // stage-v18b: tall, narrow Frost Wyrm stand lower, just above the nameplate, in the clear gap
     // between the WEAK badge and the phase banner, so they use more of the stage height.
     const tallBoss = this.isBoss && ["boss_wyrm"].includes(this.def.boss?.art ?? "");
-    const feetY = this.isBoss ? (tallBoss ? by - NPH / 2 - 6 : weakY - 14) : (by - NPH / 2 - 8);
+    const feetY = this.isBoss ? (by - NPH / 2 - 5) : (by - NPH / 2 - 6);
     const medallionBottom = y0 + 14;
     const stageTop = this.isBoss ? (medallionBottom + 6) : (y0 + (this.v.H >= 800 ? 26 : this.v.H >= 720 ? 20 : 16));
     const accent = (CHAPTER_STYLE[this.def.chapter ?? 1] ?? CHAPTER_STYLE[1]).accent;
@@ -1151,12 +1163,12 @@ export class LevelScene extends Phaser.Scene {
       const dragonKey = "arena_boss_ch1";
       const faceX = 0.503, perchFrac = 718 / 1024;
       const crestClear = y0 + 18; // horns rise into the open centre beneath the MOVES medallion
-      const lowerClear = by - NPH / 2 - 5; // feet rest on the perch just above the nameplate
+      const lowerClear = by - NPH / 2 - 3; // feet rest on the perch just above the nameplate
       const dragonTex = this.textures.get("boss_shadow_dragon").getSourceImage() as HTMLImageElement;
       const footFrac = 525 / dragonTex.height;
       const availH = Math.max(60, lowerClear - crestClear);
       // Reserve room above and beside the dragon for breathing, wing beats and lunges.
-      const dragonScale = Math.min((availH - 4) / (dragonTex.height * 1.06), (W * 0.82) / dragonTex.width);
+      const dragonScale = Math.min((availH - 2) / (dragonTex.height * 1.02), (W * 0.92) / dragonTex.width);
       const dragonFeet = lowerClear - (1 - footFrac) * dragonTex.height * dragonScale - 2;
       const bgTex = this.textures.get(dragonKey).getSourceImage() as HTMLImageElement;
       const cover = Math.max((fullW + 2 * overscan) / bgTex.width, (arenaH + 2 * overscan) / bgTex.height);
@@ -1236,7 +1248,7 @@ export class LevelScene extends Phaser.Scene {
       const rigId = this.isBoss ? (this.def.boss?.art ?? "boss_dragon") : this.g.enemyId;
       const texKey = this.isBoss ? rigId : (ENEMIES[rigId]?.art ?? "goblin");
       // stage-v18b: Widow's raised legs reach toward the booster icons; cap her width so a clear gap remains.
-      const maxW = this.isBoss ? (rigId === "boss_widow" ? W * 0.54 : W * 0.88) : (this.v.H >= 800 ? W * 0.56 : W * 0.50);
+      const maxW = this.isBoss ? (rigId === "boss_widow" ? W * 0.78 : W * 0.94) : (this.v.H >= 800 ? W * 0.72 : W * 0.66);
       this.rig = new MonsterRig({
         scene: this,
         parent: box,

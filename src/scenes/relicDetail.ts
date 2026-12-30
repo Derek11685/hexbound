@@ -8,6 +8,8 @@ import { RELICS, Relic, relicOwned, RELIC_GOLD } from "../meta/relics";
 import { LEVELS_PER_CHAPTER } from "../meta/levels";
 import { levelById, CHAPTERS } from "../meta/progression";
 import { COLORS, COLOR_ELEMENT, BossAttackKind, BossDef, LevelDef } from "../engine/types";
+import { MonsterRig } from "../ui/monsterRig";
+import { CHAPTER_STYLE } from "../meta/progression";
 
 /**
  * trophy-hall-v16: tappable relic detail. Shows the boss animated in its arena (the rigged Shadow Dragon on its
@@ -149,6 +151,7 @@ export class RelicDetail {
   private dragon?: DragonRig;
   private bossImg?: Phaser.GameObjects.Image;
   private bossBox?: Phaser.GameObjects.Container;
+  private rig?: MonsterRig;
   private attacking = false;
   private stageRect = { x: 0, y: 0, w: 0, h: 0 };
   private masks: Phaser.Display.Masks.GeometryMask[] = [];
@@ -167,6 +170,7 @@ export class RelicDetail {
   get current() { return RELICS[this.index]; }
 
   private tick(_t: number, delta: number) {
+    this.rig?.update(delta);
     const d = this.dragon;
     if (!d || !d.rig.active) return;
     d.time += Math.min(delta, 100);
@@ -186,6 +190,8 @@ export class RelicDetail {
   }
 
   private clearStage() {
+    this.rig?.destroy();
+    this.rig = undefined;
     this.dragon = undefined; this.bossImg = undefined; this.bossBox = undefined; this.attacking = false;
     for (const m of this.masks) m.destroy();
     for (const g of this.maskGfx) g.destroy();
@@ -266,158 +272,237 @@ export class RelicDetail {
   private buildInfo(d: BossDossier, px: number, pw: number, bottom: number, compact: boolean, maxPanelH: number) {
     const s = this.scene;
     const { boss, def, relic } = d;
-    const padX = compact ? 26 : 28;
+    const padX = compact ? 22 : 24;
     const innerW = pw - padX * 2;
-    const fs = compact ? 10.5 : 11.5;
-    type Row = { objs: Phaser.GameObjects.GameObject[]; h: number; place: (y: number) => void };
+    const bodySize = compact ? 15 : 16;
+    type Row = { objs: Phaser.GameObjects.GameObject[]; h: number; head?: boolean; place: (y: number) => void };
     const rows: Row[] = [];
     const cx0 = px + pw / 2;
-    const mk = (str: string, size: number, o: any = {}) =>
-      alignInk(text(s, cx0, 0, str, size, { align: "center", wordWrap: { width: innerW }, ...o }));
-    const textRow = (t: Phaser.GameObjects.Text, gapAfter = 2, extra = 0) => {
-      const h = inkHeight(t) + extra;
-      rows.push({ objs: [t], h, place: (y) => t.setY(y + h / 2) });
-      if (gapAfter) rows.push({ objs: [], h: gapAfter, place: () => {} });
-      return t;
-    };
     const spacer = (h: number) => rows.push({ objs: [], h, place: () => {} });
 
-    // title: boss name centred across the full panel (the relic icon lives in the Relic section)
-    const name = goldText(mk(boss.name.replace(/^The /, ""), compact ? 18 : 20, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 }));
+    const name = alignInk(goldText(text(s, cx0, 0, boss.name.replace(/^The /, ""), compact ? 24 : 26, { deco: true, fontStyle: "900", stroke: "#1a0b04", strokeThickness: 4 })));
     if (name.width > innerW) name.setScale(innerW / name.width);
-    const sub = mk("Chapter " + d.chapter + " · " + d.chapterName + " · Level " + def.id, fs, { color: "#ecd9ad" });
-    const status = mk(d.owned ? "DEFEATED · RELIC EARNED" : "NOT YET EARNED · LOCKED RELIC", fs - 0.5, { fontStyle: "900", color: d.owned ? "#9dffb0" : "#d3c0ee", stroke: "#000", strokeThickness: 2.5 });
-    spacer(compact ? 2 : 3);
-    textRow(name, compact ? 4 : 5);
-    textRow(sub, compact ? 3 : 4);
-    textRow(status, 0);
-    spacer(compact ? 7 : 9);
+    const sub = alignInk(text(s, cx0, 0, "Chapter " + d.chapter + " · " + d.chapterName + " · Level " + def.id, compact ? 14 : 15, { fontStyle: "700", color: "#ffe7b0", stroke: "#000", strokeThickness: 3 }));
+    const status = alignInk(text(s, cx0, 0, d.owned ? "Defeated · Relic earned" : "Not yet earned · Locked relic", compact ? 14 : 15, { fontStyle: "900", color: d.owned ? "#9dffb0" : "#f0e4ff", stroke: "#000", strokeThickness: 3 }));
+    spacer(4);
+    rows.push({ objs: [name], h: 30, place: (y) => name.setY(y + 15) });
+    spacer(4);
+    rows.push({ objs: [sub], h: 20, place: (y) => sub.setY(y + 10) });
+    spacer(2);
+    rows.push({ objs: [status], h: 20, place: (y) => status.setY(y + 10) });
+    spacer(10);
 
-    // stat tiles: 4 ornate inner cards, label and value centred with clear padding
     const weak = boss.weak ?? 0;
     const phases = boss.phases ?? [];
     const every = phases.length ? [...new Set(phases.map((p) => p.attackEvery ?? boss.attackEvery))] : [boss.attackEvery];
     const stats: [string, string, string?][] = [
-      ["HEALTH", boss.hp.toLocaleString() + " HP"],
-      ["WEAKNESS", COLORS[weak][0].toUpperCase() + COLORS[weak].slice(1) + " · " + COLOR_ELEMENT[weak], "gem" + weak],
-      ["MOVES", def.moves + " moves"],
-      ["ATTACKS", "Every " + every.join(", then ") + " moves"],
+      ["Health", boss.hp.toLocaleString() + " HP"],
+      ["Weakness", COLORS[weak][0].toUpperCase() + COLORS[weak].slice(1) + " · " + COLOR_ELEMENT[weak], "gem" + weak],
+      ["Moves", def.moves + " moves"],
+      ["Attacks", "Every " + every.join(", then ") + " moves"],
     ];
-    const gap = 8, cellW = (innerW - gap) / 2, cellH = compact ? 38 : 42;
-    const rowGap = 7;
+    const gap = 8, cellW = (innerW - gap) / 2, cellH = compact ? 48 : 52;
+    const rowGap = 8;
     const cells: Phaser.GameObjects.GameObject[] = [];
     const placers: ((y: number) => void)[] = [];
     stats.forEach(([k, val, gem], i) => {
       const col = i % 2, row = Math.floor(i / 2);
       const fr = innerCard(s, 0, 0, cellW, cellH);
-      const kt = alignInk(text(s, 0, 0, k, compact ? 8.5 : 9.5, { fontStyle: "900", color: "#dcb866" }));
-      const vt = alignInk(text(s, 0, 0, val, compact ? 11.5 : 12.5, { fontStyle: "900", color: "#fff1cc", stroke: "#000", strokeThickness: 2.5 }));
-      const gi = gem ? s.add.image(0, 0, gem).setDisplaySize(compact ? 15 : 17, compact ? 15 : 17) : undefined;
+      const kt = alignInk(text(s, 0, 0, k, compact ? 12 : 13, { fontStyle: "900", color: "#ffd98a", stroke: "#000", strokeThickness: 2 }));
+      const vt = alignInk(text(s, 0, 0, val, compact ? 14 : 15, { fontStyle: "900", color: "#fff8e8", stroke: "#000", strokeThickness: 3 }));
+      const gi = gem ? s.add.image(0, 0, gem).setDisplaySize(18, 18) : undefined;
       cells.push(fr, kt, vt); if (gi) cells.push(gi);
       placers.push((y) => {
         const x = px + padX + col * (cellW + gap), cy = y + row * (cellH + rowGap);
         fr.setPosition(x + cellW / 2, cy + cellH / 2);
-        const inset = 9;
-        const [ky, vy] = distributeRows(cy + inset, cy + cellH - inset, [inkHeight(kt), inkHeight(vt)]);
-        kt.setPosition(x + cellW / 2, ky);
+        kt.setPosition(x + cellW / 2, cy + 15);
         const gw = gi ? gi.displayWidth + 4 : 0;
         vt.setScale(1);
-        if (vt.width + gw > cellW - 2 * inset) vt.setScale((cellW - 2 * inset - gw) / vt.width);
-        vt.setPosition(x + cellW / 2 + gw / 2, vy);
-        gi?.setPosition(vt.x - (vt.width * vt.scaleX) / 2 - gw / 2 - 1, vy);
+        if (vt.width + gw > cellW - 16) vt.setScale((cellW - 16 - gw) / vt.width);
+        vt.setPosition(x + cellW / 2 + gw / 2, cy + cellH - 16);
+        gi?.setPosition(vt.x - (vt.width * vt.scaleX) / 2 - gw / 2 - 1, cy + cellH - 16);
       });
     });
     rows.push({ objs: cells, h: cellH * 2 + rowGap, place: (y) => placers.forEach((p) => p(y)) });
-    spacer(compact ? 7 : 9);
+    spacer(12);
 
     const head = (label: string) => {
-      const t = alignInk(goldText(text(s, cx0, 0, label, compact ? 11 : 12, { fontStyle: "900", stroke: "#1a0b04", strokeThickness: 3 })));
-      const l = s.add.graphics();
-      const h = compact ? 14 : 16;
-      rows.push({ objs: [t, l], h, place: (y) => {
-        t.setY(y + h / 2);
-        const half = (t.width * t.scaleX) / 2 + 8;
-        l.clear(); l.lineStyle(1, 0xc9973f, 0.75);
-        l.lineBetween(px + padX + 4, t.y, cx0 - half, t.y);
-        l.lineBetween(cx0 + half, t.y, px + pw - padX - 4, t.y);
+      const t = alignInk(goldText(text(s, cx0, 0, label, compact ? 15 : 16, { fontStyle: "900", stroke: "#1a0b04", strokeThickness: 3 })));
+      rows.push({ objs: [t], h: 22, head: true, place: (y) => t.setY(y + 11) });
+      spacer(8);
+    };
+    head(phases.length ? "Phases & special moves" : "Special moves");
+
+    const card = (title: string | undefined, when: string | undefined, body: string, fill: number) => {
+      const titleT = title ? alignInk(goldText(text(s, 0, 0, title, compact ? 15 : 16, { fontStyle: "900", stroke: "#1a0b04", strokeThickness: 3 }))) : undefined;
+      const whenT = when ? alignInk(text(s, 0, 0, when, compact ? 13 : 14, { fontStyle: "700", color: "#e4d4ff", stroke: "#000", strokeThickness: 2 })) : undefined;
+      const bodyT = alignInk(text(s, 0, 0, body, bodySize, { fontStyle: "700", color: "#fff6e4", stroke: "#000", strokeThickness: 2.5, align: "left", wordWrap: { width: innerW - 28 } }));
+      const titleH = titleT ? 22 : 0;
+      const bodyH = Math.max(20, bodyT.height);
+      const h = 12 + titleH + bodyH + 12;
+      const bg = s.add.graphics();
+      const objs: Phaser.GameObjects.GameObject[] = [bg];
+      if (titleT) objs.push(titleT);
+      if (whenT) objs.push(whenT);
+      objs.push(bodyT);
+      rows.push({ objs, h, place: (y) => {
+        bg.clear();
+        bg.fillStyle(fill, 0.92);
+        bg.fillRoundedRect(px + padX, y, innerW, h, 10);
+        bg.lineStyle(1.5, 0xc9973f, 0.9);
+        bg.strokeRoundedRect(px + padX, y, innerW, h, 10);
+        let ty = y + 12;
+        if (titleT) {
+          titleT.setOrigin(0, 0.5).setPosition(px + padX + 14, ty + 10);
+          if (whenT) whenT.setOrigin(1, 0.5).setPosition(px + padX + innerW - 14, ty + 10);
+          ty += titleH;
+        }
+        bodyT.setOrigin(0, 0).setPosition(px + padX + 14, ty);
       } });
-      spacer(compact ? 3 : 4);
+      spacer(8);
     };
 
-    head(phases.length ? "PHASES & SPECIAL MOVES" : "SPECIAL MOVES");
     for (const ln of specialMoveLines(d)) {
-      if (ln.name) {
-        // gold phase name + muted "when", centred together on one line
-        const nt = alignInk(goldText(text(s, 0, 0, ln.name.toUpperCase(), fs, { fontStyle: "900", stroke: "#1a0b04", strokeThickness: 2.5 })));
-        const wt = ln.when ? alignInk(text(s, 0, 0, "  ·  " + ln.when, fs - 0.5, { color: "#d9c8f0" })) : undefined;
-        const total = nt.width + (wt ? wt.width : 0);
-        const sc = total > innerW ? innerW / total : 1;
-        const h = Math.max(inkHeight(nt), wt ? inkHeight(wt) : 0);
-        rows.push({ objs: wt ? [nt, wt] : [nt], h, place: (y) => {
-          nt.setScale(sc); wt?.setScale(sc);
-          const left = cx0 - (total * sc) / 2;
-          nt.setPosition(left + (nt.width * sc) / 2, y + h / 2);
-          if (wt) wt.setPosition(left + nt.width * sc + (wt.width * sc) / 2, y + h / 2);
-        } });
-        spacer(1.5);
-      }
-      const body = mk(ln.body, fs, { color: ln.tone === "shared" ? "#e2d3f5" : ln.tone === "note" ? "#d9c8f0" : "#f6ead2", fontStyle: ln.tone ? "700" : "700" });
-      textRow(body, 0);
-      spacer(ln.name ? (compact ? 4 : 5) : (compact ? 4 : 5));
+      card(ln.name, ln.when, ln.body, ln.tone === "shared" ? 0x1a1230 : 0x160e28);
     }
 
-    spacer(compact ? 1 : 3);
-    head("RELIC");
+    spacer(4);
+    head("Relic");
     const stars = save.stars[def.id] ?? 0;
     const best = save.best[def.id] ?? 0;
     const claimed = (save.relicsClaimed ?? []).includes(relic.id);
-    const nb = (str: string) => str.replace(/ /g, "\u00A0");
-    // relic icon sits beside the relic name, the pair centred as a group
-    const iconS = compact ? 28 : 32;
+    const iconS = 36;
     const icon = s.add.image(0, 0, relic.icon).setDisplaySize(iconS, iconS);
     if (!d.owned) icon.setTint(0x4a3a66).setAlpha(0.95);
-    const rn = alignInk(goldText(text(s, 0, 0, relic.name, compact ? 12.5 : 13.5, { fontStyle: "900", stroke: "#1a0b04", strokeThickness: 3 })));
-    if (rn.width > innerW - iconS - 8) rn.setScale((innerW - iconS - 8) / rn.width);
-    {
-      const h = Math.max(iconS, inkHeight(rn));
-      rows.push({ objs: [icon, rn], h, place: (y) => {
-        const total = iconS + 8 + rn.width * rn.scaleX;
-        const left = cx0 - total / 2;
-        icon.setPosition(left + iconS / 2, y + h / 2);
-        rn.setPosition(left + iconS + 8 + (rn.width * rn.scaleX) / 2, y + h / 2);
-      } });
-      spacer(compact ? 3 : 4);
-    }
-    textRow(mk((d.owned ? "Active: " : "Grants: ") + relic.bonus, fs, { fontStyle: "900", color: d.owned ? "#9dffb0" : "#ecd9ad" }), compact ? 3 : 4);
+    const rn = alignInk(goldText(text(s, 0, 0, relic.name, compact ? 17 : 18, { fontStyle: "900", stroke: "#1a0b04", strokeThickness: 3 })));
+    const bonus = alignInk(text(s, 0, 0, (d.owned ? "Active: " : "Grants: ") + relic.bonus, bodySize, { fontStyle: "900", color: d.owned ? "#9dffb0" : "#ffe7b0", stroke: "#000", strokeThickness: 2.5, wordWrap: { width: innerW - 28 } }));
     let reward: string;
-    if (d.owned) {
-      reward = nb(stars + "★ on this boss") + " · " + (best ? nb("best score " + best.toLocaleString()) + " · " : "") + nb(RELIC_GOLD + " gold " + (claimed ? "collected" : "waiting in the hall"));
-    } else reward = nb("First defeat drops it with " + RELIC_GOLD + " gold") + " · " + nb("defeat it at Level " + def.id);
-    textRow(mk(reward, fs - 0.5, { color: "#d9c8f0" }), 0);
-    spacer(compact ? 2 : 3);
+    if (d.owned) reward = stars + " stars on this boss" + (best ? " · best score " + best.toLocaleString() : "") + " · " + RELIC_GOLD + " gold " + (claimed ? "collected" : "waiting in the hall");
+    else reward = "First defeat drops it with " + RELIC_GOLD + " gold · defeat it at Level " + def.id;
+    const rewardT = alignInk(text(s, 0, 0, reward, compact ? 14 : 15, { fontStyle: "700", color: "#f3e8ff", stroke: "#000", strokeThickness: 2.5, wordWrap: { width: innerW - 28 } }));
+    const relicH = 14 + Math.max(iconS, 24) + 8 + bonus.height + 6 + rewardT.height + 14;
+    const relicBg = s.add.graphics();
+    rows.push({ objs: [relicBg, icon, rn, bonus, rewardT], h: relicH, place: (y) => {
+      relicBg.clear();
+      relicBg.fillStyle(0x24160a, 0.94);
+      relicBg.fillRoundedRect(px + padX, y, innerW, relicH, 10);
+      relicBg.lineStyle(2, 0xe0b45a, 0.95);
+      relicBg.strokeRoundedRect(px + padX, y, innerW, relicH, 10);
+      icon.setPosition(px + padX + 14 + iconS / 2, y + 14 + iconS / 2);
+      rn.setOrigin(0, 0.5).setPosition(px + padX + 14 + iconS + 10, y + 14 + iconS / 2);
+      if (rn.width > innerW - iconS - 40) rn.setScale((innerW - iconS - 40) / rn.width);
+      bonus.setOrigin(0, 0).setPosition(px + padX + 14, y + 14 + iconS + 8);
+      rewardT.setOrigin(0, 0).setPosition(px + padX + 14, bonus.y + bonus.height + 6);
+    } });
+    spacer(4);
 
     const contentH = rows.reduce((a, r) => a + r.h, 0);
-    const vpadTop = compact ? 18 : 20;
-    const vpadBot = compact ? 22 : 22;
+    const vpadTop = compact ? 16 : 18;
+    const vpadBot = compact ? 18 : 18;
     let panelH = contentH + vpadTop + vpadBot;
     const scroll = panelH > maxPanelH;
-    if (scroll) panelH = Math.max(160, maxPanelH);
+    if (scroll) panelH = Math.max(180, maxPanelH);
     const top = bottom - panelH;
     this.root.add(solidBack(s, px, top, pw, panelH, 8));
     this.root.add(panel(s, px, top, pw, panelH, "panel"));
 
     const content = s.add.container(0, 0);
     this.root.add(content);
+    const blocks: { top: number; bot: number }[] = [];
     let y = top + vpadTop;
-    for (const r of rows) { for (const o of r.objs) content.add(o as any); r.place(y); y += r.h; }
+    let headTop: number | undefined;
+    for (const r of rows) {
+      for (const o of r.objs) content.add(o as any);
+      r.place(y);
+      if (r.head) headTop = y;
+      else if (r.objs.length) {
+        // A section heading belongs to the card under it, so a page never leaves the heading alone.
+        blocks.push({ top: headTop ?? y, bot: y + r.h });
+        headTop = undefined;
+      }
+      y += r.h;
+    }
+    const contentEnd = y;
 
     if (scroll) {
-      // Fit the whole dossier by scaling it down slightly instead of scrolling: keeps every line inside the frame.
-      const avail = panelH - vpadTop - vpadBot;
-      const sc = Math.max(0.7, avail / contentH);
-      const cx = px + pw / 2, y0 = top + vpadTop;
-      content.setScale(sc);
-      content.setPosition(cx * (1 - sc), y0 * (1 - sc));
+      const mg = s.make.graphics({}, false);
+      mg.fillStyle(0xffffff);
+      const maskTop = top + 22;
+      const maskBot = top + 22 + (panelH - 58);
+      mg.fillRect(px + 16, maskTop, pw - 32, Math.max(40, maskBot - maskTop));
+      const mask = mg.createGeometryMask();
+      content.setMask(mask);
+      this.masks.push(mask);
+      this.maskGfx.push(mg);
+      const baseBot = maskBot;
+      const minY = Math.min(0, baseBot - 8 - contentEnd);
+      // Each page starts on a card top. The mask bottom is then raised to the gap above
+      // the first card that does not fully fit, so no page slices a card.
+      const pages = [0];
+      for (let guard = 0; guard < 16; guard++) {
+        const off = pages[pages.length - 1];
+        if (contentEnd + off <= baseBot + 2) break;
+        const next = blocks.find((b) => b.bot + off > baseBot + 1 && b.bot + off > maskTop + 8);
+        if (!next) break;
+        let nextOff = maskTop + 4 - next.top;
+        if (nextOff >= off - 2) break;
+        if (nextOff < minY) nextOff = minY;
+        pages.push(nextOff);
+        if (nextOff <= minY + 1) break;
+      }
+      // Last page: prefer a card-top start that still shows the end.
+      const aligned = blocks.map((b) => maskTop + 4 - b.top).filter((off) => off < -1 && contentEnd + off <= baseBot + 2 && contentEnd + off > maskTop + 20);
+      let scrollMin = minY;
+      if (aligned.length) {
+        const best = Math.max(...aligned); // least scroll that starts on a card and still shows the end
+        const last = pages[pages.length - 1];
+        if (Math.abs(last - best) > 2) {
+          if (last <= minY + 2) pages[pages.length - 1] = best;
+          else pages.push(best);
+        }
+        scrollMin = Math.min(minY, best);
+      } else if (pages[pages.length - 1] > minY + 2 && contentEnd + pages[pages.length - 1] > baseBot + 2) {
+        pages.push(minY);
+      }
+      scrollMin = Math.min(scrollMin, ...pages);
+      const botFor = (off: number) => {
+        let bot = baseBot;
+        const cut = blocks.find((b) => b.top + off < bot - 2 && b.bot + off > bot + 2);
+        if (cut && cut.top + off - 4 > maskTop + 60) bot = cut.top + off - 4;
+        return bot;
+      };
+      const applyMask = (off: number) => {
+        const bot = botFor(off);
+        mg.clear();
+        mg.fillStyle(0xffffff);
+        mg.fillRect(px + 16, maskTop, pw - 32, Math.max(40, bot - maskTop));
+        if (hint) hint.setVisible(off > pages[pages.length - 1] + 2 && (top + panelH - 28) - bot > 12);
+      };
+      let startY = 0, base = 0;
+      let hint: Phaser.GameObjects.Text | undefined;
+      const zone = s.add.zone(px + pw / 2, top + panelH / 2, pw - 16, panelH - 16).setInteractive();
+      this.root.add(zone);
+      const down = (p: Phaser.Input.Pointer) => { startY = p.y; base = content.y; };
+      const move = (p: Phaser.Input.Pointer) => {
+        if (!p.isDown) return;
+        content.y = Phaser.Math.Clamp(base + (p.y - startY), scrollMin, 0);
+      };
+      const up = () => {
+        let best = pages[0];
+        for (const pg of pages) if (Math.abs(pg - content.y) < Math.abs(best - content.y)) best = pg;
+        if (Math.abs(best - content.y) > 0.5) s.tweens.add({ targets: content, y: best, duration: 160, ease: "Cubic.out", onComplete: () => applyMask(best) });
+        else applyMask(best);
+      };
+      zone.on("pointerdown", down);
+      s.input.on("pointermove", move);
+      s.input.on("pointerup", up);
+      this.scrollOff.push(() => { s.input.off("pointermove", move); s.input.off("pointerup", up); zone.destroy(); });
+      applyMask(0);
+      if (pages.length > 1) {
+        hint = alignInk(text(s, px + pw / 2, top + panelH - 36, "Swipe up for more", 13, { fontStyle: "700", color: "#ffe7b0", stroke: "#000", strokeThickness: 2 }));
+        this.root.add(hint);
+        applyMask(0);
+      }
     }
     return { top, panelH };
   }
@@ -505,30 +590,33 @@ export class RelicDetail {
   private buildPaintedStage(stage: Phaser.GameObjects.Container, mask: Phaser.Display.Masks.GeometryMask, d: BossDossier, art: string) {
     const s = this.scene;
     const { x, y, w, h } = this.stageRect;
-    // The boss paintings are full arena scenes. Fill the framed stage with the painting (cover). When the stage is
-    // wider than the painting, anchor the crop to the top so the boss's head is never cut off.
-    const box = s.add.container(x + w / 2, y + h / 2);
-    const img = s.add.image(0, 0, art);
-    const sc = Math.max(w / img.width, h / img.height) * 1.01;
-    img.setScale(sc);
-    // Keep the top of the painting (the boss's head) just inside the frame, including idle bob and attack lift.
-    const dispH = img.height * sc;
-    const wantTop = y + 15;
-    let imgTop = y + h / 2 - dispH / 2;
-    if (imgTop < wantTop) imgTop = wantTop;
-    img.setY(imgTop + dispH / 2 - (y + h / 2));
-    box.add(img);
+    const bgKey = d.def.boss?.bg ?? (art === "boss_wyrm" ? "frost_bg" : "level_bg");
+    const bg = s.add.image(x + w / 2, y + h / 2, s.textures.exists(bgKey) ? bgKey : art);
+    const cover = Math.max(w / bg.width, h / bg.height) * 1.02;
+    bg.setScale(cover);
+    bg.setMask(mask);
+    stage.add(bg);
+
+    const box = s.add.container(0, 0);
+    const groundY = y + h - 68; // feet and low legs stay above the SEE ATTACK button
+    const topY = y + 14;
+    const accent = (CHAPTER_STYLE[d.chapter] ?? CHAPTER_STYLE[1]).accent;
+    this.rig = new MonsterRig({
+      scene: s,
+      parent: box,
+      id: art,
+      texKey: art,
+      x: x + w / 2,
+      groundY,
+      topY,
+      maxW: w * (art === "boss_widow" ? 0.86 : 0.92),
+      accent,
+      isBoss: true,
+    });
     box.setMask(mask);
     stage.add(box);
-    this.bossImg = img; this.bossBox = box;
-    // idle: gentle breathing from the lower part of the scene, same spirit as the fight idle
-    s.tweens.add({ targets: img, scaleY: sc * 1.02, scaleX: sc * 1.006, duration: 1300, yoyo: true, repeat: -1, ease: "Sine.inOut" });
-    s.tweens.add({ targets: box, y: box.y - 2.5, duration: 2100, yoyo: true, repeat: -1, ease: "Sine.inOut" });
-    // drifting motes in the arena's accent colour for life
-    const motes = s.add.particles(0, 0, "spark", { x: { min: x, max: x + w }, y: { min: y + h * 0.3, max: y + h }, lifespan: 3200, speedY: { min: -14, max: -5 }, speedX: { min: -5, max: 5 }, scale: { start: 0.22, end: 0 }, alpha: { start: 0.7, end: 0 }, frequency: 220, blendMode: "ADD", tint: 0xffe2a0 });
-    motes.setMask(mask);
-    stage.add(motes);
-    void d;
+    this.bossBox = box;
+    this.bossImg = this.rig.coreImg;
   }
   private async playAttack(d: BossDossier) {
     if (this.attacking || this.closed) return;
@@ -564,14 +652,8 @@ export class RelicDetail {
       await tween(s, { targets: dr, attack: 1, duration: 150, ease: "Cubic.out" });
       if (this.closed || this.dragon !== dr) return;
       await tween(s, { targets: dr, attack: 0, duration: 300, ease: "Sine.inOut" });
-    } else if (this.bossBox && this.bossImg) {
-      const box = this.bossBox, img = this.bossImg;
-      img.setTint(L.tint);
-      s.tweens.killTweensOf(box);
-      const by = box.y;
-      await tween(s, { targets: box, y: by - 3, scaleX: 1.025, scaleY: 1.025, duration: 260, yoyo: true, ease: "Quad.out" });
-      if (img.active) img.clearTint();
-      box.setPosition(x + w / 2, by).setScale(1);
+    } else if (this.rig) {
+      await this.rig.playAttack();
     }
     if (this.closed) return;
     // attack callout banner, same words as the fight, on a solid ornate card so it reads over any arena
