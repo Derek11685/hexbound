@@ -524,10 +524,10 @@ export class RelicDetail {
     const mask = mg.createGeometryMask();
     this.maskGfx.push(mg); this.masks.push(mask);
 
-    // SEE ATTACK sits centred at the bottom of the stage; the boss stays above it
-    const btnH = 32, btnW = 132;
+    // SEE ATTACK sits in a corner, leaving the full stage height for the boss.
+    const btnH = 28, btnW = 116;
     const btnY = y + h - 10 - btnH / 2;
-    const floor = btnY - btnH / 2 - 6;
+    const floor = dragon ? btnY - btnH / 2 - 6 : y + h - 6;
 
     // slim painted frame behind the arena art (its leather centre is opaque), then the boss on top
     this.root.add(panel(s, x, y, w, h, "panel"));
@@ -536,13 +536,14 @@ export class RelicDetail {
     if (dragon) this.buildDragonStage(stage, mask, floor);
     else this.buildPaintedStage(stage, mask, d, art);
 
-    const btn = stdButton(s, W / 2, btnY, btnW, btnH, "SEE ATTACK", () => this.playAttack(d), "gold", 13);
+    const btn = stdButton(s, x + w - 11 - btnW / 2, btnY, btnW, btnH, "SEE ATTACK", () => this.playAttack(d), "gold", 12);
     this.root.add(btn);
 
     // tap the boss / stage (still attacks; the hint pill was removed)
     const zone = s.add.zone(x + w / 2, y + (floor - y) / 2, w - 12, Math.max(40, floor - y - 6)).setInteractive({ useHandCursor: true });
     zone.on("pointerup", () => this.playAttack(d));
     this.root.add(zone);
+    this.root.bringToTop(btn);
   }
 
   private buildDragonStage(stage: Phaser.GameObjects.Container, mask: Phaser.Display.Masks.GeometryMask, floor: number) {
@@ -598,8 +599,8 @@ export class RelicDetail {
     stage.add(bg);
 
     const box = s.add.container(0, 0);
-    const groundY = y + h - 68; // feet and low legs stay above the SEE ATTACK button
-    const topY = y + 14;
+    const groundY = y + h - 11;
+    const topY = y + 12;
     const accent = (CHAPTER_STYLE[d.chapter] ?? CHAPTER_STYLE[1]).accent;
     this.rig = new MonsterRig({
       scene: s,
@@ -609,7 +610,7 @@ export class RelicDetail {
       x: x + w / 2,
       groundY,
       topY,
-      maxW: w * (art === "boss_widow" ? 0.86 : 0.92),
+      maxW: w * 0.96,
       accent,
       isBoss: true,
     });

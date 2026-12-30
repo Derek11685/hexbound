@@ -271,6 +271,8 @@ export interface MonsterRigConfig {
   topY: number;
   /** Maximum allowed display width on screen. */
   maxW: number;
+  /** Lower top limit for wider battle monsters, keeping them below the side title and boosters. */
+  wideTopY?: number;
   /** Chapter accent tint for subtle ambient rim/ground glow. */
   accent: number;
   /** True for bosses (larger presence, deeper ground shadows). */
@@ -339,9 +341,14 @@ export class MonsterRig {
     this.profile = MONSTER_PROFILES[cfg.id] ?? { archetype: "biped" };
     this.bounds = measureSpriteBounds(cfg.scene, this.texKey);
 
-    const availH = Math.max(76, cfg.groundY - cfg.topY);
+    let stageTop = cfg.topY;
+    if (cfg.wideTopY !== undefined) {
+      const fullWidth = (cfg.groundY - cfg.topY) * this.bounds.visW / this.bounds.visH;
+      if (fullWidth > 108) stageTop = Math.max(stageTop, cfg.wideTopY);
+    }
+    const availH = Math.max(76, cfg.groundY - stageTop);
     const bias = this.profile.scaleBias ?? 1.0;
-    const fitH = (availH * (cfg.isBoss ? 0.96 : 0.94)) / this.bounds.visH;
+    const fitH = (availH * 0.98) / this.bounds.visH;
     const fitW = (cfg.maxW * bias) / this.bounds.visW;
     this.baseScale = Math.min(fitH, fitW);
     this.displayW = this.bounds.visW * this.baseScale;

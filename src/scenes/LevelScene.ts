@@ -219,7 +219,7 @@ export class LevelScene extends Phaser.Scene {
     // keep a minimum grounded clearing for the monster on short screens
     const minArena = compact ? 100 : tall ? 132 : 120;
     const minBoardTop = top + barH + minArena + statusH;
-    const gapBelow = 6; // gap between the board frame bottom and the hero cards
+    const gapBelow = 1; // hero card images have transparent padding above their visible frame
     const maxFrameH = heroTop - gapBelow - minBoardTop;
     const sHeight = (maxFrameH - framePad) / (SQ3 * (b.rows + 0.5));
     // Leave more vertical room for the monster stage by easing the board down slightly.
@@ -1138,21 +1138,14 @@ export class LevelScene extends Phaser.Scene {
     const M = 8;
     const box = this.add.container(0, 0);
     this.lBg.add(box);
-    // status row (nameplate + HP bar) sits just above the board frame, with a clear gap
-    // hud-stone-polish-v11: lift the nameplate/HP row so its bottom (incl. the weakness shield & drop shadow)
-    // keeps a clear gap of dark background above the board frame's top edge.
-    const by = this.boardRect.y - 26;
+    // One status row above the board combines the name, weakness, health and boss phase.
+    const rowH = this.isBoss ? 38 : 30;
+    const by = this.boardRect.y - 6 - rowH / 2;
     let img: Phaser.GameObjects.Image, shadow: Phaser.GameObjects.Image, x = W / 2, y: number, h: number;
-    const NPH = 34;
-    // gameplay-redesign-v3: monster feet planted solidly ON the scenic clearing floor (just above nameplate/HP row)
-    // stage-v18: grounded 3D floor plane for all monsters & bosses; bosses clear WEAK/PHASE banners cleanly
-    const weakY = by - 32;
-    // stage-v18b: tall, narrow Frost Wyrm stand lower, just above the nameplate, in the clear gap
-    // between the WEAK badge and the phase banner, so they use more of the stage height.
-    const tallBoss = this.isBoss && ["boss_wyrm"].includes(this.def.boss?.art ?? "");
-    const feetY = this.isBoss ? (by - NPH / 2 - 5) : (by - NPH / 2 - 6);
-    const medallionBottom = y0 + 14;
-    const stageTop = this.isBoss ? (medallionBottom + 6) : (y0 + (this.v.H >= 800 ? 26 : this.v.H >= 720 ? 20 : 16));
+    const NPH = rowH;
+    const weakY = this.isBoss ? by + 9 : by;
+    const feetY = by - NPH / 2 - 4;
+    const stageTop = y0 + 17;
     const accent = (CHAPTER_STYLE[this.def.chapter ?? 1] ?? CHAPTER_STYLE[1]).accent;
     if (this.unifiedDragon) {
       // The clean Emberwood Vale clearing stays still while the separate Shadow Dragon animates on its perch.
@@ -1162,13 +1155,13 @@ export class LevelScene extends Phaser.Scene {
       const overscan = 12;
       const dragonKey = "arena_boss_ch1";
       const faceX = 0.503, perchFrac = 718 / 1024;
-      const crestClear = y0 + 18; // horns rise into the open centre beneath the MOVES medallion
+      const crestClear = y0 + 16; // horns rise into the open centre beneath the MOVES medallion
       const lowerClear = by - NPH / 2 - 3; // feet rest on the perch just above the nameplate
       const dragonTex = this.textures.get("boss_shadow_dragon").getSourceImage() as HTMLImageElement;
       const footFrac = 525 / dragonTex.height;
       const availH = Math.max(60, lowerClear - crestClear);
       // Reserve room above and beside the dragon for breathing, wing beats and lunges.
-      const dragonScale = Math.min((availH - 2) / (dragonTex.height * 1.02), (W * 0.92) / dragonTex.width);
+      const dragonScale = Math.min((availH - 2) / (dragonTex.height * 1.02), (W * 0.96) / dragonTex.width);
       const dragonFeet = lowerClear - (1 - footFrac) * dragonTex.height * dragonScale - 2;
       const bgTex = this.textures.get(dragonKey).getSourceImage() as HTMLImageElement;
       const cover = Math.max((fullW + 2 * overscan) / bgTex.width, (arenaH + 2 * overscan) / bgTex.height);
@@ -1248,7 +1241,7 @@ export class LevelScene extends Phaser.Scene {
       const rigId = this.isBoss ? (this.def.boss?.art ?? "boss_dragon") : this.g.enemyId;
       const texKey = this.isBoss ? rigId : (ENEMIES[rigId]?.art ?? "goblin");
       // stage-v18b: Widow's raised legs reach toward the booster icons; cap her width so a clear gap remains.
-      const maxW = this.isBoss ? (rigId === "boss_widow" ? W * 0.78 : W * 0.94) : (this.v.H >= 800 ? W * 0.72 : W * 0.66);
+      const maxW = this.isBoss ? (rigId === "boss_widow" ? W * 0.84 : W * 0.96) : W * 0.84;
       this.rig = new MonsterRig({
         scene: this,
         parent: box,
@@ -1257,6 +1250,7 @@ export class LevelScene extends Phaser.Scene {
         x,
         groundY: feetY,
         topY: stageTop,
+        wideTopY: y0 + 51,
         maxW,
         accent,
         isBoss: this.isBoss,
@@ -1274,49 +1268,45 @@ export class LevelScene extends Phaser.Scene {
       const d = this.dragon!;
       box.add([d.aura, d.shadow, d.rig, fade]);
     }
-    // stage-v18: Monster Name Box, Health Bar, and WEAK Box all match the SCORE box ornate gold border design
+    // Name and weakness share the left box; health and boss phase share the right box.
     const hudMargin = M;
     const barGap = 8;
-    const rowH = 30;
     const plateX = hudMargin;
-    const plateW = Math.round((W - 2 * hudMargin - barGap) * 0.51);
+    const plateW = this.isBoss ? 142 : 216;
     const plateRight = plateX + plateW;
     const plate = this.makeScoreStyleBox(plateX, by - rowH / 2, plateW, rowH, 0x0b0718, 0.76);
 
-    // WEAK badge matching SCORE box border design, seated cleanly above the left side of the nameplate
-    const weakLbl = alignInk(text(this, 0, weakY, "WEAK", 10.5, { fontFamily: "Arial, Helvetica, sans-serif", fontStyle: "900", color: "#fff8df", stroke: "#0a0614", strokeThickness: 2 }));
+    const weakLbl = alignInk(text(this, 0, weakY, "WEAK", 10, { fontFamily: "Arial, Helvetica, sans-serif", fontStyle: "900", color: "#fff8df", stroke: "#0a0614", strokeThickness: 2 }));
     const labelW = Math.ceil(inkWidth(weakLbl));
-    const badgeH = 24;
-    const badgePad = 10, badgeGap = 5, gemSize = 15;
-    const badgeW = badgePad * 2 + labelW + badgeGap + gemSize;
-    const badgeX = plateX;
-    const weakBadge = this.makeScoreStyleBox(badgeX, weakY - badgeH / 2, badgeW, badgeH, 0x160a24, 0.84);
-    weakLbl.setPosition(badgeX + badgePad + labelW / 2, weakY);
-    const weakX = badgeX + badgePad + labelW + badgeGap + gemSize / 2;
+    const badgeGap = 5, gemSize = 14;
+    const weakContentW = labelW + badgeGap + gemSize;
+    const weakStart = this.isBoss ? plateX + (plateW - weakContentW) / 2 : plateRight - 11 - weakContentW;
+    weakLbl.setPosition(weakStart + labelW / 2, weakY);
+    const weakX = weakStart + labelW + badgeGap + gemSize / 2;
     const weakIcon = this.add.image(weakX, weakY, "gem" + this.g.weak).setDisplaySize(gemSize, gemSize);
-    const nameLeft = plateX + 12, nameRight = plateRight - 12;
-    const name = alignInk(text(this, (plateX + plateRight) / 2, by, "", 12.5, { fontStyle: "900", color: "#ffe7a6", stroke: "#000", strokeThickness: 3 }));
+    const nameLeft = plateX + 10, nameRight = this.isBoss ? plateRight - 10 : weakStart - 7;
+    const name = alignInk(text(this, (nameLeft + nameRight) / 2, this.isBoss ? by - 7.5 : by, "", 12.5, { fontStyle: "900", color: "#ffe7a6", stroke: "#0a0614", strokeThickness: 3 }));
     this.hud.nameMaxWidth = nameRight - nameLeft;
-    this.lUi.add([plate, name, weakBadge, weakIcon, weakLbl]);
+    this.lUi.add([plate, name, weakIcon, weakLbl]);
     this.hud.weakIcon = weakIcon;
     this.tweens.add({ targets: weakIcon, scale: weakIcon.scale * 1.1, duration: 600, yoyo: true, repeat: -1 });
 
-    // HP bar matching SCORE box ornate gold border design, with shaded crimson fill seated inside the gold rails
     const bx = plateRight + barGap, bw = W - hudMargin - bx;
     const inset = 7;
+    const hpY = this.isBoss ? by - 7.5 : by;
     const gsh = this.add.image(bx + bw / 2 + 1, by + 2, "glow").setDisplaySize(bw + 10, rowH + 8).setTint(0x000000).setAlpha(0.45);
     const g = this.makeScoreStyleBox(bx, by - rowH / 2, bw, rowH, 0x0b0718, 0.85);
-    const bar = this.add.rectangle(bx + inset, by, bw - 2 * inset, 15, 0xb4162a).setOrigin(0, 0.5);
-    const barLo = this.add.rectangle(bx + inset, by + 4.2, bw - 2 * inset, 6.5, 0x5e0814, 0.72).setOrigin(0, 0.5);
-    const barHi = this.add.rectangle(bx + inset, by - 3.8, bw - 2 * inset, 3.8, 0xff8f86, 0.65).setOrigin(0, 0.5);
+    const bar = this.add.rectangle(bx + inset, hpY, bw - 2 * inset, this.isBoss ? 13 : 15, 0xb4162a).setOrigin(0, 0.5);
+    const barLo = this.add.rectangle(bx + inset, hpY + 3.8, bw - 2 * inset, this.isBoss ? 5 : 6.5, 0x5e0814, 0.72).setOrigin(0, 0.5);
+    const barHi = this.add.rectangle(bx + inset, hpY - 3.5, bw - 2 * inset, 3, 0xff8f86, 0.65).setOrigin(0, 0.5);
     this.lUi.add([gsh, g, barLo, bar, barHi]);
     this.hud.barLo = barLo;
     this.hud.barHi = barHi;
-    const hpText = text(this, bx + bw / 2, by + 0.5, "", 11, { fontStyle: "900", color: "#ffffff", stroke: "#000", strokeThickness: 3 });
-    // boss status (phase / next attack / armor) lifted cleanly above the HP bar with visible clearance
-    this.enemyInfoY = by - 31;
-    const info = text(this, W - M - 4, this.enemyInfoY, "", 10.5, { fontStyle: "900", color: "#f3e6ff", stroke: "#000", strokeThickness: 2.5, padding: { x: 12, y: 4 } }).setOrigin(1, 0.5);
+    const hpText = text(this, bx + bw / 2, hpY + 0.5, "", 11, { fontStyle: "900", color: "#ffffff", stroke: "#000", strokeThickness: 3 });
+    this.enemyInfoY = by + 9.5;
+    const info = text(this, bx + bw / 2, this.enemyInfoY, "", 10, { fontStyle: "900", color: "#f3e6ff", stroke: "#000", strokeThickness: 2.5, padding: { x: 2, y: 1 } }).setOrigin(0.5, 0.5);
     this.hud.infoFrame = ornateFrame(this, 0, 0, 40, 24, "bar").setVisible(false);
+    this.hud.infoMaxWidth = bw - 18;
     info.setVisible(this.isBoss);
     this.lUi.add([this.hud.infoFrame, hpText, info]);
     this.enemy = { box, img, shadow, bar, barW: bw - 2 * inset, hpText, name, info, x, y, h, id: this.isBoss ? "boss" : this.g.enemyId, idle: [] };
@@ -1506,14 +1496,10 @@ export class LevelScene extends Phaser.Scene {
       const ph = g.phaseDef; if (ph && g.phases.length > 1) parts.push("Phase " + (g.phase + 1) + ": " + ph.name);
       if (this.def.boss!.armored) parts.push(g.plateOpen > 0 ? "Plates OPEN" : "Armored");
       parts.push(g.frozenTurns > 0 ? "❄ Frozen " + g.frozenTurns : "Attacks in " + g.bossTimer);
-      e.info.setText(parts.join("  ·  ")).setVisible(true);
-      const ifr = this.hud.infoFrame as Phaser.GameObjects.NineSlice;
-      ifr.setVisible(true);
-      const iw = e.info.width + 8, ih = 24;
-      const isc = Math.min(ih / 64, iw / 100);
-      ifr.setSize(iw / isc, ih / isc).setScale(isc).setPosition(e.info.x - e.info.width / 2, this.enemyInfoY);
+      e.info.setText(parts.join(" · ")).setVisible(true);
+      this.hud.infoFrame.setVisible(false);
       e.info.setColor(g.bossTimer === 1 && g.frozenTurns === 0 ? "#ffb3a6" : g.plateOpen > 0 ? "#a6ffb8" : "#f3e6ff");
-      if (e.info.width > this.v.W - 16) e.info.setScale((this.v.W - 16) / e.info.width); else e.info.setScale(1);
+      e.info.setScale(Math.min(1, (this.hud.infoMaxWidth ?? this.v.W - 16) / e.info.width));
       if (this.def.boss!.armored) e.bar.setFillStyle(g.plateOpen > 0 ? 0xd02a3a : 0x8a8f9a);
     } else { e.info.setVisible(false); (this.hud.infoFrame as Phaser.GameObjects.NineSlice | undefined)?.setVisible(false); }
   }
@@ -1603,9 +1589,9 @@ export class LevelScene extends Phaser.Scene {
     const id = this.g.enemyId;
     const { W } = this.v;
     const accent = (CHAPTER_STYLE[this.def.chapter ?? 1] ?? CHAPTER_STYLE[1]).accent;
-    const maxW = this.v.H >= 800 ? W * 0.56 : W * 0.50;
-    const by = this.boardRect.y - 26;
-    const stageTop = this.hudTop + (this.v.H >= 800 ? 26 : this.v.H >= 720 ? 20 : 16);
+    const maxW = W * 0.84;
+    const by = this.boardRect.y - 21;
+    const stageTop = this.hudTop + 17;
     if (this.rig) { this.rig.destroy(); this.rig = undefined; }
     this.rig = new MonsterRig({
       scene: this,
@@ -1613,8 +1599,9 @@ export class LevelScene extends Phaser.Scene {
       id,
       texKey: ENEMIES[id]?.art ?? "goblin",
       x: e.x,
-      groundY: by - 17 - 8,
+      groundY: by - 15 - 4,
       topY: stageTop,
+      wideTopY: this.hudTop + 51,
       maxW,
       accent,
       isBoss: false,
@@ -1818,7 +1805,7 @@ export class LevelScene extends Phaser.Scene {
   /** Left of the enemy: menu button + level title. Right: in-level boosters with count badges. */
   private buildBoosters(y0: number, _boardTop: number) {
     const { W } = this.v;
-    const M = 8, cy = y0 + (this.unifiedDragon ? 23 : 28);
+    const M = 8, cy = y0 + 23;
     // gameplay-redesign: round gold pause button (opens the level menu)
     const pauseBtn = iconButton(this, M + 18, cy, 16, drawPause, () => this.openMenu());
     this.lUi.add(pauseBtn);
